@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c1210">
-<title>Subs Keeper</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232dd4bf'/%3E%3Ccircle cx='24' cy='32' r='10' fill='none' stroke='%230f141b' stroke-width='6'/%3E%3Cpath d='M34 32h20M48 32v10' stroke='%230f141b' stroke-width='6'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#052e22">
+<title>MD SubNest</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23052e22'/%3E%3Cpath d='M10 38c8 9 36 9 44 0-4 11-13 16-22 16S14 49 10 38z' fill='%2310b981'/%3E%3Cpath d='M14 34c7 7 29 7 36 0' fill='none' stroke='%23d7dee8' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='24' r='7' fill='none' stroke='%23e8eef5' stroke-width='5'/%3E%3Cpath d='M32 29l11 8M39 33l4-3' stroke='%23e8eef5' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#0c1210;--card:#16201c;--card2:#1e2b26;--line:#2a3a34;--tx:#e9f2ec;--mu:#9db3a8;--ac:#34d399;--ac2:#10b981;--onac:#04241a;--ok:#4ade80;--wa:#fbbf24;--no:#f87171;--shadow:0 6px 18px #0006}
-html[data-theme=light]{--bg:#f2f7f4;--card:#ffffff;--card2:#e7f0ea;--line:#cfded4;--tx:#15241c;--mu:#5c7266;--ac:#059669;--ac2:#10b981;--onac:#ffffff;--ok:#16a34a;--wa:#b45309;--no:#dc2626;--shadow:0 6px 16px #14532d14}
+:root{--bg:#052e22;--card:#0a3d2d;--card2:#0e4d3a;--line:#1c6b52;--tx:#eef7f2;--mu:#b7d3c6;--ac:#34d399;--ac2:#10b981;--silver:#d7dee8;--onac:#03251b;--ok:#4ade80;--wa:#fbbf24;--no:#f87171;--shadow:0 8px 22px #0007}
+html[data-theme=light]{--bg:#eef6f2;--card:#ffffff;--card2:#e2efe8;--line:#bcd8ca;--tx:#0b2e23;--mu:#527466;--ac:#059669;--ac2:#10b981;--silver:#7c8a99;--onac:#ffffff;--ok:#16a34a;--wa:#b45309;--no:#dc2626;--shadow:0 8px 20px #065f4620}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.6}
+body{background:radial-gradient(900px 420px at 85% -80px,#10b98133,transparent 60%),var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.6}
 body.lock-scroll{overflow:hidden}
 #app{max-width:640px;margin:auto;padding:0 14px 44px}
 header{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:8px;padding:12px 0;z-index:5}
@@ -31,7 +31,7 @@ label{display:block;color:var(--mu);font-size:13px;margin:10px 0 3px}
 label.ck{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px}
 .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.row>.i{flex:none}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.grid>:only-child{grid-column:1/-1}
-.card{display:block;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;text-align:start;box-shadow:var(--shadow)}
+.card{display:block;width:100%;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 0;text-align:start;box-shadow:var(--shadow)}
 button.card{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .card div{min-width:0;overflow-wrap:anywhere}
 small{color:var(--mu);display:block}
@@ -48,7 +48,12 @@ h2::before{content:'';width:4px;height:16px;border-radius:2px;background:linear-
 .seccard.accounts{background:linear-gradient(135deg,var(--ac2),#047857);border-color:transparent;color:#fff}
 .seccard.accounts small{color:#d1fae5}
 .seccard.accounts .chip{background:#ffffff26;color:#fff;border-color:#ffffff40}
-.seccard.accounts .tag{color:#fff}
+.seccard.accounts{background:linear-gradient(135deg,#334155,#64748b);border-color:#94a3b8;color:#fff}
+.seccard.accounts small{color:#e2e8f0}.seccard.accounts .chip{background:#ffffff26;color:#fff;border-color:#ffffff40}.seccard.accounts .tag{color:#fff}
+.seccard.mysubs{background:linear-gradient(135deg,#047857,#10b981);border-color:#34d399;color:#fff}
+.seccard.mysubs small{color:#d1fae5}.seccard.mysubs .chip{background:#ffffff26;color:#fff;border-color:#ffffff40}.seccard.mysubs .tag{color:#fff}
+.fixedtag{font-size:11px;border:1px solid #ffffff66;border-radius:20px;padding:0 8px}
+.dragrow{cursor:grab}.dragrow.dragging{opacity:.45}
 .seg{display:flex;gap:6px;margin:10px 0}
 .seg button{flex:1;min-width:0}
 .seg button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac);font-weight:700}
@@ -64,7 +69,7 @@ h2::before{content:'';width:4px;height:16px;border-radius:2px;background:linear-
 #lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px}
 #lock input{max-width:240px;text-align:center}
 #print{display:none}
-@media print{body{background:#fff;color:#111}#app,#ov,#toast,#lock{display:none!important}#print{display:block;padding:24px}#print h1{font-size:22px;border-bottom:3px solid #059669;padding-bottom:8px}#print p{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #ddd;padding:9px 0;overflow-wrap:anywhere}#print b{color:#047857}}
+@media print{body{background:#fff;color:#0b2e23}#app,#ov,#toast,#lock{display:none!important}#print{display:block;padding:24px}#print h1{font-size:22px;border-bottom:3px solid #059669;padding-bottom:8px}#print p{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #ddd;padding:9px 0;overflow-wrap:anywhere}#print b{color:#047857}}
 </style>
 </head>
 <body>
@@ -75,11 +80,11 @@ h2::before{content:'';width:4px;height:16px;border-radius:2px;background:linear-
 <div id="print"></div>
 <script>
 'use strict';
-const VER='1.2.1', SITE='https://mu95dw.github.io/subs-keeper/', APK_URL='https://github.com/mu95dw/subs-keeper/releases/download/latest/Subs-Keeper.apk', KEY='subskeeper.v1';
+const VER='1.3.0', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const I={back:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',gear:'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',copy:'M9 9h11v11H9zM5 15H4V4h11v1',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',share:'M12 3v12M8 7l4-4 4 4M5 12v9h14v-9',renew:'M20 11a8 8 0 10-2 6M20 5v6h-6',cal:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',up:'M6 15l6-6 6 6',down:'M6 9l6 6 6-6',key:'M14 10a5 5 0 10-4.9 6L3 22v-4h4v-4h4l1.1-1.1A5 5 0 0014 10zm3.5-.5h.01',wifi:'M2 9a15 15 0 0120 0M5.5 12.5a10 10 0 0113 0M9 16a5 5 0 016 0M12 19.5h.01',phone:'M5 4h4l2 5-2.5 1.5a12 12 0 005 5L15 13l5 2v4a2 2 0 01-2 2A17 17 0 013 6a2 2 0 012-2z',tv:'M3 6h18v12H3zM9 21h6',film:'M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',archive:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',search:'M11 5a6 6 0 104.2 10.2L21 21M11 8v3l2 2',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'};
+const I={back:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',gear:'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',copy:'M9 9h11v11H9zM5 15H4V4h11v1',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',share:'M12 3v12M8 7l4-4 4 4M5 12v9h14v-9',renew:'M20 11a8 8 0 10-2 6M20 5v6h-6',cal:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',up:'M6 15l6-6 6 6',down:'M6 9l6 6 6-6',key:'M14 10a5 5 0 10-4.9 6L3 22v-4h4v-4h4l1.1-1.1A5 5 0 0014 10zm3.5-.5h.01',wifi:'M2 9a15 15 0 0120 0M5.5 12.5a10 10 0 0113 0M9 16a5 5 0 016 0M12 19.5h.01',phone:'M5 4h4l2 5-2.5 1.5a12 12 0 005 5L15 13l5 2v4a2 2 0 01-2 2A17 17 0 013 6a2 2 0 012-2z',tv:'M3 6h18v12H3zM9 21h6',film:'M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',archive:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',search:'M11 5a6 6 0 104.2 10.2L21 21M11 8v3l2 2',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',nest:'M3 13c3 5 15 5 18 0-1.5 5-5 8-9 8s-7.5-3-9-8zM5 10c2.5 3.5 11.5 3.5 14 0M10 4a3 3 0 103 3M12.5 6.5L17 10'};
 const ic=n=>`<svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg>`;
 
 /* ---------- التواريخ ---------- */
@@ -109,35 +114,82 @@ function ensureTpls(f){
   syncTpl(f);
 }
 function fresh(){
-  const d={app:'SubsKeeper',v:1,sections:[{id:'s-accounts',name:'الحسابات',kind:'accounts'},{id:'s1',name:'إنترنت'},{id:'s2',name:'اتصالات'},{id:'s3',name:'IPTV'},{id:'s4',name:'ترفيه'},{id:'s5',name:'اشتراكاتي'}],folders:[],accounts:[],settings:{remind:[3,0],pin:'',first:today(),lastBackup:'',theme:'dark',autoArchive:30,v12:true}};
-  const F=(label,secret)=>({id:label==='اسم الحساب'?'name':'c'+uid(),label,hidden:false,secret:!!secret});
-  const demo=(sec,fname,type,mode,fields,values,endIn)=>{
-    const tpl={type,dur:{mode,days:30},fields};
-    const f={id:'demo-f'+d.folders.length,sec,name:fname,tpls:{sub:null,account:null},demo:true,updated:0};
-    f.tpls[type]=tpl;syncTpl(f);d.folders.push(f);
-    const vals={};fields.forEach((x,i)=>vals[x.id]=values[i]||'');
-    const a={id:'demo-a'+d.accounts.length,folder:f.id,type,values:vals,extra:[],history:[],stopped:false,archived:false,hiddenFields:[],dur:null,count:1,start:'',end:'',price:'',remind:null,demo:true,updated:0};
-    if(type==='sub'){a.end=addDays(today(),endIn);a.start=addDays(a.end,-30)}
-    d.accounts.push(a);
-  };
-  demo('s-accounts','شخص تجريبي (مثال)','account','d30',[F('اسم الحساب'),F('البريد'),F('كلمة المرور',1)],['بريد الشخص - مثال','person@example.com','example-pass'],0);
-  demo('s1','الوطني (مثال)','sub','d30',[F('اسم الحساب'),F('صاحب الحساب'),F('هاتف صاحب الحساب'),F('اسم المستخدم'),F('كلمة المرور',1)],['منزل - مثال','زبون تجريبي','07000000000','demo_user','demo1234'],2);
-  demo('s4','نتفلكس (مثال)','sub','cal',[F('اسم الحساب'),F('البريد'),F('كلمة المرور',1)],['حساب العائلة - مثال','demo@example.com','example-pass'],20);
-  demo('s5','البريد (مثال)','account','d30',[F('اسم الحساب'),F('البريد'),F('كلمة المرور',1)],['بريد تجريبي','test@example.com','test-pass'],0);
-  return d;
+  return {app:'SubsKeeper',v:1,
+    sections:[{id:'s-mysubs',name:'إشتراكاتي',kind:'mysubs',fixed:true,hidden:false},
+              {id:'s-accounts',name:'الحسابات',kind:'accounts',fixed:true,hidden:false}],
+    folders:[{id:'f-mysubs',sec:'s-mysubs',name:'إشتراكاتي',system:true,tpls:{sub:null,account:null},tpl:null,updated:0},
+             {id:'f-accounts',sec:'s-accounts',name:'الحسابات',system:true,tpls:{sub:null,account:null},tpl:null,updated:0}],
+    accounts:[],settings:{remind:[3,0],pin:'',first:today(),lastBackup:'',theme:'dark',autoArchive:30,v12:true,v13:true}};
 }
 /* ترحيل بيانات v1.1 دون كسرها: قالبان، قسم الحسابات، أرشفة، مظهر */
+const FIXED=[{id:'s-mysubs',name:'إشتراكاتي',kind:'mysubs'},{id:'s-accounts',name:'الحسابات',kind:'accounts'}];
+const sysFolder=(secId,name)=>({id:secId==='s-mysubs'?'f-mysubs':'f-accounts',sec:secId,name,system:true,tpls:{sub:null,account:null},tpl:null,updated:0});
+function mergeTplInto(dst,src){if(!src)return;ensureTpls(dst);ensureTpls(src);
+  ['sub','account'].forEach(ty=>{if(!dst.tpls[ty])dst.tpls[ty]=src.tpls[ty];
+    else if(src.tpls[ty])src.tpls[ty].fields.forEach(x=>{if(!dst.tpls[ty].fields.some(y=>y.id===x.id))dst.tpls[ty].fields.push(x)})});syncTpl(dst)}
 function migrate(d){
   d.settings=d.settings||{};
   if(!d.settings.theme)d.settings.theme='dark';
   if(d.settings.autoArchive===undefined)d.settings.autoArchive=30;
   d.sections.forEach(x=>{if(x.hidden===undefined)x.hidden=false});
-  if(!d.settings.v12){
-    if(!d.sections.some(x=>x.kind==='accounts'))d.sections.unshift({id:'s-accounts',name:'الحسابات',kind:'accounts',hidden:false});
-    d.settings.v12=true;
-  }
   d.folders.forEach(ensureTpls);
   d.accounts.forEach(a=>{if(a.archived===undefined)a.archived=false;if(!Array.isArray(a.hiddenFields))a.hiddenFields=[]});
+  if(!d.settings.v13){
+    /* إشتراكاتي والحسابات ثابتتان أولاً؛ اشتراكاته مباشرة دون مجلد */
+    const oldMine=d.sections.find(x=>x.kind==='mysubs'||/^[اإ]شتراكاتي$/.test(x.name.trim()));
+    const oldAcc=d.sections.find(x=>x.kind==='accounts');
+    const fixed=FIXED.map(fx=>({id:fx.id,name:fx.name,kind:fx.kind,fixed:true,hidden:false}));
+    const rest=d.sections.filter(x=>x!==oldMine&&x!==oldAcc);
+    /* بداية نظيفة: الأقسام الجاهزة وقوالبها وأمثلتها تذهب، وبيانات حقيقية أضافها المستخدم تبقى */
+    const ready=/^(إنترنت|اتصالات|IPTV|ترفيه)$/i;
+    const kept=[];
+    rest.forEach(sec=>{
+      const fols=d.folders.filter(f=>f.sec===sec.id);
+      const accs=d.accounts.filter(a=>fols.some(f=>f.id===a.folder));
+      const real=accs.filter(a=>!a.demo);
+      if(ready.test(sec.name.trim())&&!real.length){
+        const fids=new Set(fols.map(f=>f.id));
+        d.accounts=d.accounts.filter(a=>!fids.has(a.folder));
+        d.folders=d.folders.filter(f=>f.sec!==sec.id);
+      }else kept.push(sec);
+    });
+    d.sections=[...fixed,...kept];
+    /* مجلدا النظام المباشران */
+    [['s-mysubs','إشتراكاتي'],['s-accounts','الحسابات']].forEach(([sid,name])=>{
+      let f=d.folders.find(x=>x.id===(sid==='s-mysubs'?'f-mysubs':'f-accounts'));
+      if(!f){f=sysFolder(sid,name);d.folders.push(f)}
+      f.sec=sid;f.name=name;f.system=true;ensureTpls(f);
+    });
+    /* نقل حسابات إشتراكاتي القديمة وقالبها إلى المباشر، وحذف مجلداتها */
+    if(oldMine){
+      const dst=d.folders.find(f=>f.id==='f-mysubs');
+      d.folders.filter(f=>f.sec===oldMine.id&&f.id!=='f-mysubs').forEach(f=>{
+        mergeTplInto(dst,f);
+        d.accounts.forEach(a=>{if(a.folder===f.id&&!a.demo)a.folder='f-mysubs'});
+      });
+      d.accounts=d.accounts.filter(a=>!(a.demo&&d.folders.some(f=>f.sec===oldMine.id&&f.id===a.folder)));
+      d.folders=d.folders.filter(f=>!(f.sec===oldMine.id&&f.id!=='f-mysubs'));
+    }
+    /* مجلدات الحسابات القديمة تبقى اختيارية تحت القسم الثابت */
+    if(oldAcc)d.folders.forEach(f=>{if(f.sec===oldAcc.id)f.sec='s-accounts'});
+    /* أمثلة قسم الحسابات التجريبية تذهب لبداية نظيفة */
+    const demoFols=d.folders.filter(f=>f.sec==='s-accounts'&&f.demo&&!d.accounts.some(a=>a.folder===f.id&&!a.demo));
+    if(demoFols.length){const ids=new Set(demoFols.map(f=>f.id));
+      d.accounts=d.accounts.filter(a=>!ids.has(a.folder));
+      d.folders=d.folders.filter(f=>!ids.has(f.id));}
+    d.settings.v12=true;d.settings.v13=true;
+  }
+  /* تثبيت الترتيب والاسمين دائماً مهما جاء في نسخة مستوردة */
+  FIXED.forEach((fx,i)=>{
+    let x=d.sections.find(y=>y.kind===fx.kind);
+    if(!x){x={id:fx.id};d.sections.push(x)}
+    Object.assign(x,{name:fx.name,kind:fx.kind,fixed:true,hidden:false});
+    d.sections.splice(d.sections.indexOf(x),1);d.sections.splice(i,0,x);
+    let f=d.folders.find(y=>y.system&&y.sec===x.id)||d.folders.find(y=>y.id===(fx.kind==='mysubs'?'f-mysubs':'f-accounts'));
+    if(!f){f=sysFolder(x.id,fx.name);f.sec=x.id;d.folders.push(f)}
+    f.sec=x.id;f.name=fx.name;f.system=true;ensureTpls(f);
+  });
+  d.sections.forEach(x=>{if(!FIXED.some(fx=>fx.kind===x.kind))x.fixed=false});
   return d;
 }
 let DB, storageOK=true;
@@ -177,6 +229,9 @@ function fieldsOf(a){
 /* قيمة حقل صاحب الحساب/المشترك إن سماه المستخدم كذلك */
 function ownerVal(a){const f=fieldsOf(a).find(x=>!x.secret&&/صاحب|مشترك/.test(x.label));return f?f.value:''}
 const activeIn=secId=>inSec(secId).filter(a=>!a.archived).length;
+const isFixedSec=s=>!!(s&&(s.fixed||s.kind==='mysubs'||s.kind==='accounts'));
+const sysFolOf=secId=>DB.folders.find(f=>f.system&&f.sec===secId);
+const onlyTypeOf=sec=>sec&&sec.kind==='mysubs'?'sub':sec&&sec.kind==='accounts'?'account':null;
 
 /* ---------- أدوات الواجهة ---------- */
 let toastT;
@@ -233,7 +288,7 @@ addEventListener('popstate',()=>{if(exiting)return;history.pushState({app:1},'')
 
 /* ---------- الشاشات ---------- */
 const head=(title,btns='')=>`<header>${stack.length>1?`<button class="i" data-a="back" aria-label="رجوع">${ic('back')}</button>`:''}<h1>${esc(title)}</h1>${btns}</header>`;
-const secIcon=s=>s.kind==='accounts'?'key':/إنترنت|انترنت|wifi/i.test(s.name)?'wifi':/اتصال|هاتف|موبايل/.test(s.name)?'phone':/iptv|تلفز|قنوات/i.test(s.name)?'tv':/ترفيه|أفلام|افلام|مسلسل/.test(s.name)?'film':/اشتراكاتي|شخصي/.test(s.name)?'user':'layers';
+const secIcon=s=>s.kind==='mysubs'?'nest':s.kind==='accounts'?'key':/إنترنت|انترنت|wifi/i.test(s.name)?'wifi':/اتصال|هاتف|موبايل/.test(s.name)?'phone':/iptv|تلفز|قنوات/i.test(s.name)?'tv':/ترفيه|أفلام|افلام|مسلسل/.test(s.name)?'film':/إشتراكاتي|اشتراكاتي|شخصي/.test(s.name)?'user':'layers';
 const accCard=(a,path)=>{const st=status(a),f=folOf(a.folder);
   const sub=fieldsOf(a).find(x=>x.id!=='name'&&!x.secret&&x.value);
   return `<button class="card${a.archived?' is-arch':''}" data-a="acc" data-id="${a.id}"><div><b class="val">${esc(accName(a))}</b><small>${esc([path?f.name:'',sub?sub.value:'',a.end&&a.type==='sub'?'ينتهي '+a.end.replace(/-/g,'‑'):''].filter(Boolean).join(' • '))}</small></div><span class="tag ${st.k}">${st.t}</span></button>`};
@@ -254,7 +309,7 @@ function homeBody(){
   const r=results();
   if(r){
     const nq=norm(q);
-    const fols=nq?DB.folders.filter(f=>(!filt.sec||f.sec===filt.sec)&&norm(f.name+' '+secOf(f.sec).name).includes(nq)):[];
+    const fols=nq?DB.folders.filter(f=>!f.system&&(!filt.sec||f.sec===filt.sec)&&norm(f.name+' '+secOf(f.sec).name).includes(nq)):[];
     const folCards=fols.map(f=>{const n=DB.accounts.filter(a=>a.folder===f.id&&!a.archived).length;
       return `<button class="card" data-a="fol" data-id="${f.id}"><span><b class="val">${esc(f.name)}</b><small>${esc(secOf(f.sec).name)}</small></span><span class="tag account">${n}</span></button>`}).join('');
     return (folCards?`<h2>المجلدات (${fols.length})</h2>${folCards}`:'')+
@@ -268,8 +323,8 @@ function homeBody(){
   if(!storageOK)h+='<div class="card banner">هذا المتصفح لا يحفظ البيانات من الملف. افتح التطبيق بمتصفح آخر أو من رابط.</div>';
   h+=`<h2>قارب ينتهي (${soon.length})</h2>${soon.map(a=>accCard(a,true)).join('')||'<small>لا يوجد</small>'}`;
   if(exp)h+=`<button class="card" data-a="expired"><span>المنتهية</span><span class="tag expired">${exp}</span></button>`;
-  h+=`<h2>الأقسام</h2>${DB.sections.filter(x=>!x.hidden).map(x=>`<button class="card seccard${x.kind==='accounts'?' accounts':''}" data-a="sec" data-id="${x.id}"><span class="chip">${ic(secIcon(x))}</span><span class="grow"><b>${esc(x.name)}</b>${x.kind==='accounts'?'<small>حسابات الأشخاص، دون انتهاء</small>':''}</span><span class="tag account">${activeIn(x.id)}</span></button>`).join('')||'<small>كل الأقسام مخفية، أظهرها من ترتيب الأقسام</small>'}
-  <div class="grid"><button data-a="addSec">${ic('plus')}قسم جديد</button><button data-a="secMgr">ترتيب الأقسام</button></div>`;
+  h+=`<h2>الأقسام</h2>${DB.sections.filter(x=>!x.hidden).map(x=>`<button class="card seccard${x.kind==='accounts'?' accounts':x.kind==='mysubs'?' mysubs':''}" data-a="sec" data-id="${x.id}"><span class="chip">${ic(secIcon(x))}</span><span class="grow"><b>${esc(x.name)}</b>${x.kind==='mysubs'?'<small>اشتراكاتك مباشرة، بانتهاء وتذكير</small>':x.kind==='accounts'?'<small>معلومات حسابات فقط، دون انتهاء</small>':''}</span>${isFixedSec(x)?'<span class="fixedtag">ثابت</span>':''}<span class="tag account">${activeIn(x.id)}</span></button>`).join('')}
+  <div class="grid"><button class="p" data-a="addSec">${ic('plus')}قسم جديد</button><button data-a="secMgr">ترتيب الأقسام</button></div>`;
   return h;
 }
 const opts=(list,v,all)=>`<option value="">${all}</option>`+list.map(([id,n])=>`<option value="${esc(id)}" ${id===v?'selected':''}>${esc(n)}</option>`).join('');
@@ -277,7 +332,7 @@ function filtersHTML(){
   const owners=[...new Set(DB.accounts.filter(a=>!a.archived).map(ownerVal).filter(Boolean))];
   return `<div class="grid">
   <select data-f="sec">${opts(DB.sections.map(s=>[s.id,s.name]),filt.sec,'كل الأقسام')}</select>
-  <select data-f="fol">${opts(DB.folders.filter(f=>!filt.sec||f.sec===filt.sec).map(f=>[f.id,f.name]),filt.fol,'كل المجلدات')}</select>
+  <select data-f="fol">${opts(DB.folders.filter(f=>!f.system&&(!filt.sec||f.sec===filt.sec)).map(f=>[f.id,f.name]),filt.fol,'كل المجلدات')}</select>
   <select data-f="st">${opts([['active','فعال'],['soon','قارب ينتهي'],['expired','منتهي'],['stopped','متوقف'],['account','حساب فقط']],filt.st,'كل الحالات')}</select>
   <select data-f="days">${opts([['3','ينتهي خلال 3 أيام'],['7','خلال 7 أيام'],['30','خلال 30 يوماً']],filt.days,'أي موعد')}</select>
   ${owners.length?`<select data-f="owner">${opts(owners.map(o=>[o,o]),filt.owner,'كل المشتركين')}</select>`:''}
@@ -285,35 +340,41 @@ function filtersHTML(){
 }
 let folQ='', folType='all', showArch=false;
 function folBody(f){
-  const sec=secOf(f.sec), onlyAcc=sec&&sec.kind==='accounts';
+  const sec=secOf(f.sec), onlyAcc=sec&&sec.kind==='accounts', onlySub=sec&&sec.kind==='mysubs';
   const nq=norm(folQ);
   let list=DB.accounts.filter(a=>a.folder===f.id&&(showArch||!a.archived));
   if(nq)list=list.filter(a=>norm([f.name,...fieldsOf(a).filter(y=>!y.secret).flatMap(y=>[y.label,y.value])].join('')).includes(nq));
   const subs=list.filter(a=>a.type==='sub').sort((a,b)=>(a.end||'9999').localeCompare(b.end||'9999'));
   const accs=list.filter(a=>a.type!=='sub').sort((a,b)=>accName(a).localeCompare(accName(b),'ar'));
   let h='';
-  if(!onlyAcc&&folType!=='account')h+=`<h2>اشتراكات (${subs.length})</h2>${subs.map(a=>accCard(a)).join('')||'<small>لا توجد اشتراكات</small>'}`;
-  if(folType!=='sub')h+=`<h2>حسابات (${accs.length})</h2>${accs.map(a=>accCard(a)).join('')||'<small>لا توجد حسابات</small>'}`;
+  if((!onlyAcc||subs.length)&&folType!=='account')h+=`<h2>اشتراكات (${subs.length})</h2>${subs.map(a=>accCard(a)).join('')||'<small>لا توجد اشتراكات</small>'}`;
+  if((!onlySub||accs.length)&&folType!=='sub')h+=`<h2>حسابات (${accs.length})</h2>${accs.map(a=>accCard(a)).join('')||'<small>لا توجد حسابات</small>'}`;
   return h;
 }
 const V={
-  home(){return `<header><span class="brand"><span class="chip">${ic('key')}</span><h1>Subs Keeper</h1></span><button class="i" data-a="settings" aria-label="الإعدادات">${ic('gear')}</button></header>`+
+  home(){return `<header><span class="brand"><span class="chip">${ic('nest')}</span><h1>MD SubNest</h1></span><button class="i" data-a="settings" aria-label="الإعدادات">${ic('gear')}</button></header>`+
     `<div class="row"><input id="q" type="search" placeholder="بحث بالاسم أو الشخص أو الحساب" value="${esc(q)}"><button data-a="filters" style="flex:none">فلاتر</button></div>${showF?filtersHTML():''}<div id="res">${homeBody()}</div>
 `},
-  sec({id}){const s=secOf(id);const list=DB.folders.filter(f=>f.sec===id);const onlyAcc=s.kind==='accounts';
-    return head(s.name,`<button class="i" data-a="renSec" aria-label="تعديل">${ic('edit')}</button><button class="i d" data-a="delSec" aria-label="حذف">${ic('trash')}</button>`)+
-    (onlyAcc?'<small>مجلد لكل شخص، وداخله حساباته دون تاريخ انتهاء. ابحث باسم الشخص من الرئيسية لتظهر كل حساباته.</small>':'')+
+  sec({id}){const s=secOf(id);const fixed=isFixedSec(s);
+    if(s.kind==='mysubs'){const f=sysFolOf(id);return V.fol({id:f.id})}
+    const list=DB.folders.filter(f=>f.sec===id&&!f.system);const onlyAcc=s.kind==='accounts';
+    const direct=onlyAcc?DB.accounts.filter(a=>a.folder===sysFolOf(id).id&&!a.archived).sort((a,b)=>accName(a).localeCompare(accName(b),'ar')):[];
+    return head(s.name,fixed?'':`<button class="i" data-a="renSec" aria-label="تعديل">${ic('edit')}</button><button class="i d" data-a="delSec" aria-label="حذف">${ic('trash')}</button>`)+
+    (onlyAcc?'<small>معلومات حسابات فقط دون تاريخ انتهاء. أضف حساباً مباشرة، أو مجلداً اختيارياً تسميه براحتك.</small>':'')+
+    (onlyAcc?`<h2>حسابات مباشرة (${direct.length})</h2>${direct.map(a=>accCard(a)).join('')||'<small>لا توجد حسابات مباشرة</small>'}
+    <div class="grid"><button class="p" data-a="addDirect">${ic('plus')}حساب جديد</button><button data-a="tplDirect">تعديل القالب</button></div><h2>مجلدات اختيارية (${list.length})</h2>`:'')+
     (list.map(f=>{const n=DB.accounts.filter(a=>a.folder===f.id&&!a.archived).length,ar=DB.accounts.filter(a=>a.folder===f.id&&a.archived).length;
       return `<button class="card" data-a="fol" data-id="${f.id}"><span><b class="val">${esc(f.name)}</b>${ar?`<small>مؤرشف: ${ar}</small>`:''}</span><span class="tag account">${n}</span></button>`}).join('')||'<small>لا توجد مجلدات</small>')+
-    `<div class="grid"><button class="p" data-a="addFol">${ic('plus')}${onlyAcc?'شخص جديد':'مجلد جديد'}</button></div>`},
-  fol({id}){const f=folOf(id),sec=secOf(f.sec),onlyAcc=sec&&sec.kind==='accounts';
+    `<div class="grid"><button class="${onlyAcc?'':'p'}" data-a="addFol">${ic('plus')}مجلد جديد</button></div>`},
+  fol({id}){const f=folOf(id),sec=secOf(f.sec),onlyAcc=sec&&sec.kind==='accounts',onlySub=sec&&sec.kind==='mysubs';
     const archN=DB.accounts.filter(a=>a.folder===id&&a.archived).length;
-    return head(f.name,`<button class="i" data-a="renFol" aria-label="تعديل الاسم">${ic('edit')}</button><button class="i d" data-a="delFol" aria-label="حذف">${ic('trash')}</button>`)+
+    return head(f.name,f.system?'':`<button class="i" data-a="renFol" aria-label="تعديل الاسم">${ic('edit')}</button><button class="i d" data-a="delFol" aria-label="حذف">${ic('trash')}</button>`)+
+    (onlySub?'<small>اشتراكاتك مباشرة دون مجلد، بانتهاء وتذكير.</small>':'')+
     `<input id="fq" type="search" placeholder="بحث داخل المجلد" value="${esc(folQ)}">`+
-    (onlyAcc?'':`<div class="seg">${[['all','الكل'],['sub','اشتراكات'],['account','حسابات']].map(([v,t])=>`<button data-a="folType" data-id="${v}" class="${folType===v?'on':''}">${t}</button>`).join('')}</div>`)+
+    ((onlyAcc||onlySub)?'':`<div class="seg">${[['all','الكل'],['sub','اشتراكات'],['account','حسابات']].map(([v,t])=>`<button data-a="folType" data-id="${v}" class="${folType===v?'on':''}">${t}</button>`).join('')}</div>`)+
     `<div id="folres">${folBody(f)}</div>`+
     (archN?`<div class="grid"><button data-a="togArch">${ic('archive')}${showArch?'إخفاء المؤرشف':'إظهار المؤرشف'} (${archN})</button></div>`:'')+
-    `<div class="grid"><button class="p" data-a="addAcc">${ic('plus')}${onlyAcc?'حساب جديد':'إضافة'}</button><button data-a="tpl">تعديل القالب</button></div>`},
+    `<div class="grid"><button class="p" data-a="addAcc">${ic('plus')}${onlyAcc?'حساب جديد':onlySub?'اشتراك جديد':'إضافة'}</button><button data-a="tpl">تعديل القالب</button></div>`},
   acc({id}){const a=accOf(id),s=status(a),f=folOf(a.folder);
     let h=head(accName(a),`<span class="tag ${s.k}">${s.t}</span>`);
     if(a.archived)h+='<div class="card banner">هذا الحساب مؤرشف، لا يظهر في الرئيسية ولا تصله تنبيهات.</div>';
@@ -324,20 +385,20 @@ const V={
       h+=`<small>المدة: ${esc(durName(a.dur||(t?t.dur:minimalTpl('sub').dur)))} • التذكير قبل: ${remindOf(a).join('، ')} يوم (0 = يوم الانتهاء)</small>`;
     }
     h+=`<div class="grid">${a.type==='sub'?`<button class="p" data-a="renew">${ic('renew')}تجديد</button><button data-a="ics">${ic('cal')}أضف للتقويم</button>`:''}
-    <button data-a="editAcc">${ic('edit')}تعديل</button><button data-a="share">${ic('share')}مشاركة</button>
+    <button data-a="editAcc">${ic('edit')}تعديل</button><button data-a="tplAcc">تعديل القالب</button><button data-a="share">${ic('share')}مشاركة</button>
     <button data-a="stop">${a.stopped?'إعادة التفعيل':'إيقاف'}</button><button data-a="archiveAcc">${ic('archive')}${a.archived?'إلغاء الأرشفة':'أرشفة'}</button>
     <button class="d" data-a="delAcc">${ic('trash')}حذف</button></div>`;
     if(a.history.length)h+=`<h2>سجل التجديدات</h2>${a.history.slice().reverse().map(x=>`<div class="card"><b>${x.start} ← ${x.end}</b><small>جُدد في ${x.date} • المدة ${x.days} يوم${x.price?' • السعر '+esc(x.price):''}${x.prevEnd?' • الانتهاء السابق '+x.prevEnd:''}</small></div>`).join('')}`;
     return h},
   settings(){const p=DB.settings.pin,th=DB.settings.theme;return head('الإعدادات')+
     `<h2>المظهر</h2><div class="seg">${[['dark','ليلي'],['light','نهاري'],['auto','حسب الجهاز']].map(([v,t])=>`<button data-a="theme" data-id="${v}" class="${th===v?'on':''}">${t}</button>`).join('')}</div>
-    <h2>الأقسام</h2><div class="grid"><button data-a="secMgr">إضافة وإخفاء وترتيب الأقسام</button></div>
+    <h2>الأقسام</h2><div class="grid"><button data-a="secMgr">ترتيب الأقسام بالسحب والإفلات</button></div>
     <h2>التذكير</h2><label>أيام التذكير قبل الانتهاء (0 = يوم الانتهاء)</label><div class="row"><input id="rem" value="${DB.settings.remind.join(',')}" dir="ltr"><button data-a="saveRem" style="flex:none">حفظ</button></div>
     <h2>الأرشفة التلقائية</h2><label>أرشفة الاشتراك المنتهي بعد كم يوم (0 = أبداً)</label><div class="row"><input id="autoArch" type="number" inputmode="numeric" min="0" value="${+DB.settings.autoArchive||0}" dir="ltr"><button data-a="saveArch" style="flex:none">حفظ</button></div>
     <h2>قفل التطبيق</h2><div class="grid"><button data-a="pin">${p?'تغيير الرمز':'تفعيل القفل'}</button>${p?'<button data-a="unpin">إلغاء القفل</button>':''}</div>
     <h2>النسخ الاحتياطي</h2><small>آخر تصدير: ${DB.settings.lastBackup||'لم يتم بعد'}. الملف غير مشفر ويحتوي كلمات المرور، احفظه بمكان آمن.</small><div class="grid"><button class="p" data-a="export">تصدير</button><button data-a="import">استيراد</button></div><input type="file" id="file" accept=".json,application/json" hidden>
     <h2>المزامنة</h2><div class="card">المزامنة عبر Google Drive تضاف في نسخة لاحقة.</div>
-    <h2>حول</h2><div class="card">Subs Keeper ${VER}<small>إدارة الحسابات والاشتراكات. البيانات على جهازك وتعمل دون إنترنت.</small></div>
+    <h2>حول</h2><div class="card">MD SubNest ${VER}<small>إشتراكاتي والحسابات ثابتتان أولاً، وباقي الأقسام براحتك. البيانات على جهازك وتعمل دون إنترنت.</small></div>
     <div class="grid"><button data-a="shareApp">${ic('share')}مشاركة البرنامج</button><button data-a="checkUpd" id="updBtn">التحقق من التحديثات</button><button data-a="sitePage">رابط موقع البرنامج</button></div>
     <div class="grid"><button class="d" data-a="reset">مسح كل البيانات</button></div>`}
 };
@@ -351,9 +412,9 @@ function render(){
 /* الحقول كلها من المستخدم: أول حساب من نوعه يبني قالبه (يسمي ويضيف)،
    وبعده يأتي القالب جاهزاً مع استثناء خاص بالحساب (إضافة/إخفاء). */
 function accForm(folderId,accId,typeChoice){
-  const f=folOf(folderId), sec=secOf(f.sec), onlyAcc=sec&&sec.kind==='accounts';
+  const f=folOf(folderId), sec=secOf(f.sec), onlyAcc=sec&&sec.kind==='accounts', onlySub=sec&&sec.kind==='mysubs';
   const old=accId?accOf(accId):null;
-  const type=old?old.type:(onlyAcc?'account':typeChoice||'sub');
+  const type=old?old.type:(onlyAcc?'account':onlySub?'sub':typeChoice||'sub');
   const tpl=tplOf(f,type), building=!tpl;
   const a=old?JSON.parse(JSON.stringify(old)):{id:uid(),folder:f.id,type,values:{},extra:[],history:[],stopped:false,archived:false,hiddenFields:[],dur:null,count:1,start:today(),end:'',price:'',remind:null};
   a.type=type; if(!a.hiddenFields)a.hiddenFields=[];
@@ -369,17 +430,17 @@ function accForm(folderId,accId,typeChoice){
   /* صفوف القالب الجاهز */
   const tplRow=x=>{const hid=a.hiddenFields.includes(x.id);
     return `<div class="frow" data-trow="${x.id}" ${hid?'style="display:none"':''}>
-    ${onlyAcc&&x.id!=='name'?`<input data-tlabel value="${esc((a.fieldLabels&&a.fieldLabels[x.id])||x.label)}" placeholder="اسم الحقل">`:`<label>${esc((a.fieldLabels&&a.fieldLabels[x.id])||x.label)}</label>`}
+    ${x.id!=='name'?`<input data-tlabel value="${esc((a.fieldLabels&&a.fieldLabels[x.id])||x.label)}" placeholder="اسم الحقل">`:`<label>${esc(x.label)}</label>`}
     <div class="row" style="margin-top:4px">${valInput(x.secret,a.values[x.id]||'',`data-v="${x.id}"`)}${eyeBtn(x.secret)}${x.id==='name'?'':`<button type="button" class="i" data-m="hideF" data-id="${x.id}" aria-label="إخفاء عن هذا الحساب">${ic('archive')}</button>`}</div></div>`};
   const extraHTML=x=>`<div class="frow" data-x="${x.id}" data-secret="${x.secret?1:''}"><label>${esc(x.label)} (لهذا الحساب فقط)</label><div class="row">${valInput(x.secret,x.value,'data-xv')}${eyeBtn(x.secret)}<button type="button" class="i d" data-m="delX" aria-label="حذف الحقل">${ic('trash')}</button></div></div>`;
   const hiddenList=()=>building?'':tpl.fields.filter(x=>!x.hidden&&a.hiddenFields.includes(x.id)).map(x=>`<div class="row" style="margin:6px 0"><small style="flex:1">مخفي عن هذا الحساب: ${esc(x.label)}</small><button type="button" data-m="showF" data-id="${x.id}" style="flex:none">إظهار</button></div>`).join('');
   openModal(`<h3>${old?'تعديل':'جديد'}: ${type==='sub'?'اشتراك':'حساب'}</h3>
-  ${building?`<small>أول ${type==='sub'?'اشتراك':'حساب'} في هذا المجلد: سمِّ الحقول وأضف ما تريد، وستصير قالباً لما بعده. لا حقول مفروضة عليك.</small>
+  ${building?`<small>أول ${type==='sub'?'اشتراك':'حساب'} ${f.system?'هنا':'في هذا المجلد'}: سمِّ الحقول وأضف ما تريد، وستصير قالباً لما بعده. لا حقول مفروضة عليك.</small>
   <div id="brows">${buildRow({id:'name',label:'اسم الحساب',secret:false},a.values.name||'')}</div>
   <div class="grid"><button type="button" data-m="addRow">${ic('plus')}حقل نصي</button><button type="button" data-m="addRowS">${ic('plus')}حقل سري</button></div>`
   :`${tpl.fields.filter(x=>!x.hidden).map(tplRow).join('')}<div id="hiddenList">${hiddenList()}</div>
   <div id="extras">${a.extra.map(extraHTML).join('')}</div>
-  <div class="grid"><button type="button" data-m="addX">${ic('plus')}حقل لهذا الحساب فقط</button></div>`}
+  <div class="grid"><button type="button" data-m="addX">${ic('plus')}حقل لهذا الحساب فقط</button><button type="button" data-m="addT">${ic('plus')}حقل للقالب (لكل المجلد)</button></div>`}
   ${type==='sub'?`<div id="subbox">
    <label>طريقة حساب المدة</label><div class="row"><select id="mode">${building?'':'<option value="">حسب المجلد ('+esc(durName(tpl.dur))+')</option>'}<option value="d30">الشهر 30 يوماً</option><option value="cal">حسب التقويم</option><option value="custom">أيام مخصصة</option></select><input id="days" type="number" min="1" inputmode="numeric" value="${dur0.days||30}"></div>
    <label>عدد الفترات (الأشهر)</label><input id="count" type="number" min="1" inputmode="numeric" value="${a.count||1}">
@@ -418,6 +479,12 @@ function accForm(folderId,accId,typeChoice){
       d.innerHTML=`<label>اسم الحقل (لهذا الحساب فقط)</label><div class="row"><input data-label placeholder="مثلاً: رمز PIN"></div><input data-nv placeholder="القيمة" style="margin-top:6px" ${r==='s'?'type="password"':''}>`;
       $('#extras').appendChild(d);modal.dirty=true;d.querySelector('input').focus();
     }
+    if(m==='addT'){
+      const r=await ask('نوع حقل القالب الجديد؟ سيظهر في كل حسابات هذا المجلد من هذا النوع.',[['نص عادي','t','p'],['سري (مخفي)','s'],['إلغاء',null]]);if(!r)return;
+      const d=document.createElement('div');d.className='frow';d.dataset.newtpl=r;
+      d.innerHTML=`<label>اسم حقل القالب (لكل المجلد)</label><div class="row"><input data-label placeholder="مثلاً: البريد"></div><input data-nv placeholder="القيمة لهذا الحساب" style="margin-top:6px" ${r==='s'?'type="password"':''}>`;
+      $('#extras').appendChild(d);modal.dirty=true;d.querySelector('input').focus();
+    }
     if(m==='save'){
       let newTpl=null;
       if(building){
@@ -431,10 +498,21 @@ function accForm(folderId,accId,typeChoice){
       }else{
         box.querySelectorAll('[data-v]').forEach(i=>a.values[i.dataset.v]=i.value.trim());
         if(!a.values.name)return toast('اكتب اسم الحساب');
-        if(onlyAcc){a.fieldLabels=a.fieldLabels||{};
+        {a.fieldLabels=a.fieldLabels||{};
+          const changed=[];
           box.querySelectorAll('[data-trow]').forEach(r=>{const li=r.querySelector('[data-tlabel]');
             if(!li)return;const id=r.dataset.trow,base=tpl.fields.find(x=>x.id===id);
-            if(li.value.trim()&&li.value.trim()!==base.label)a.fieldLabels[id]=li.value.trim();else delete a.fieldLabels[id]})}
+            const nv=li.value.trim(), cur=(a.fieldLabels[id]||base.label);
+            if(nv&&nv!==cur)changed.push([id,nv,base])});
+          if(changed.length){
+            const scope=await ask('غيّرت اسم حقل من القالب. يطبق على هذا الحساب فقط أم على كل المجلد؟',[['هذا الحساب فقط','one','p'],['كل المجلد','all'],['إلغاء',null]]);
+            if(!scope)return;
+            changed.forEach(([id,nv,base])=>{if(scope==='all'){base.label=nv;delete a.fieldLabels[id]}else a.fieldLabels[id]=nv});
+            if(scope==='all'){ensureTpls(f);syncTpl(f);f.updated=Date.now()}
+          }
+          const newTplFields=[...box.querySelectorAll('[data-newtpl]')].map(d=>({id:'c'+uid(),label:d.querySelector('[data-label]').value.trim(),value:d.querySelector('[data-nv]').value.trim(),secret:d.dataset.newtpl==='s'})).filter(x=>x.label);
+          if(newTplFields.length){ensureTpls(f);newTplFields.forEach(x=>{tpl.fields.push({id:x.id,label:x.label,hidden:false,secret:x.secret});a.values[x.id]=x.value});syncTpl(f);f.updated=Date.now()}
+        }
         a.extra=[...box.querySelectorAll('[data-x]')].map(d=>({id:d.dataset.x,label:(a.extra.find(x=>x.id===d.dataset.x)||{}).label||'حقل',secret:!!d.dataset.secret,value:d.querySelector('[data-xv]').value.trim()}));
         const added=[...box.querySelectorAll('[data-new]')].map(d=>({id:'c'+uid(),label:d.querySelector('[data-label]').value.trim(),value:d.querySelector('[data-nv]').value.trim(),secret:d.dataset.new==='s'})).filter(x=>x.label);
         a.extra.push(...added);
@@ -500,26 +578,38 @@ function tplForm(f,type){
 /* ---------- إدارة الأقسام ---------- */
 function secMgr(){
   const draw=()=>{
-    $('#box').innerHTML=`<h3>الأقسام</h3><small>أضف واحذف وأخفِ وغيّر الاسم ورتّب بحرية. الإخفاء لا يحذف شيئاً.</small>`+
-    DB.sections.map((x,i)=>`<div class="card"><div class="row"><span class="chip">${ic(secIcon(x))}</span><b style="flex:1">${esc(x.name)}${x.hidden?' <small>(مخفي)</small>':''}</b>
-      <button class="i" data-s="up" data-i="${i}" aria-label="أعلى">${ic('up')}</button><button class="i" data-s="down" data-i="${i}" aria-label="أسفل">${ic('down')}</button></div>
-      <div class="grid"><button data-s="ren" data-i="${i}">تغيير الاسم</button><button data-s="hide" data-i="${i}">${x.hidden?'إظهار':'إخفاء'}</button><button class="d" data-s="del" data-i="${i}">حذف</button></div></div>`).join('')+
+    $('#box').innerHTML=`<h3>الأقسام</h3><small>«إشتراكاتي» و«الحسابات» ثابتتان أولاً لا تُحذفان ولا تُعدلان. باقي الأقسام: اسحب وأفلت للترتيب، أو استخدم الأسهم، وعدّل وأخفِ واحذف براحتك.</small>`+
+    DB.sections.map((x,i)=>{const fx=isFixedSec(x);
+      return `<div class="card${fx?'':' dragrow'}" ${fx?'':`draggable="true" data-drag="${i}"`}><div class="row"><span class="chip">${ic(secIcon(x))}</span><b style="flex:1">${esc(x.name)}${x.hidden?' <small>(مخفي)</small>':''}</b>${fx?'<span class="fixedtag">ثابت</span>':`<button class="i" data-s="up" data-i="${i}" aria-label="أعلى">${ic('up')}</button><button class="i" data-s="down" data-i="${i}" aria-label="أسفل">${ic('down')}</button>`}</div>
+      ${fx?'':`<div class="grid"><button data-s="ren" data-i="${i}">تغيير الاسم</button><button data-s="hide" data-i="${i}">${x.hidden?'إظهار':'إخفاء'}</button><button class="d" data-s="del" data-i="${i}">حذف</button></div>`}</div>`}).join('')+
     `<div class="grid"><button class="p" data-s="add">${ic('plus')}قسم جديد</button><button data-s="close">إغلاق</button></div>`;
+    let dragI=null;
+    $('#box').querySelectorAll('[data-drag]').forEach(el=>{
+      el.ondragstart=e=>{dragI=+el.dataset.drag;el.classList.add('dragging');e.dataTransfer.effectAllowed='move'};
+      el.ondragend=()=>el.classList.remove('dragging');
+      el.ondragover=e=>{e.preventDefault();e.dataTransfer.dropEffect='move'};
+      el.ondrop=e=>{e.preventDefault();const j=+el.dataset.drag;
+        if(dragI===null||dragI===j||dragI<2||j<2)return;
+        const [mv]=DB.sections.splice(dragI,1);DB.sections.splice(j,0,mv);save();draw()};
+    });
   };
   openModal('');draw();
   const box=$('#box');box.oninput=box.onchange=null;
   box.onclick=async e=>{
     const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s,i=+b.dataset.i,x=DB.sections[i];
     if(k==='close'){closeModal();return render()}
-    if(k==='up'||k==='down'){const j=i+(k==='up'?-1:1);if(j<0||j>=DB.sections.length)return;[DB.sections[i],DB.sections[j]]=[DB.sections[j],DB.sections[i]]}
-    else if(k==='hide')x.hidden=!x.hidden;
-    else if(k==='ren'){const n=await askName('اسم القسم',x.name);if(!n)return;x.name=n}
-    else if(k==='add'){const n=await askName('قسم جديد','');if(!n)return;DB.sections.push({id:uid(),name:n,hidden:false})}
-    else if(k==='del'){const n=inSec(x.id).length;
-      if(!await yes(`حذف قسم «${x.name}» ومجلداته و${n} من الحسابات؟`,'حذف'))return;
-      const ids=new Set(inSec(x.id).map(a=>a.id));
-      DB.accounts=DB.accounts.filter(a=>!ids.has(a.id));DB.folders=DB.folders.filter(f=>f.sec!==x.id);
-      DB.sections.splice(i,1)}
+    if(k==='add'){const n=await askName('قسم جديد','');if(!n)return;DB.sections.push({id:uid(),name:n,hidden:false})}
+    else{
+      if(!x||isFixedSec(x))return;
+      if(k==='up'||k==='down'){const j=i+(k==='up'?-1:1);if(j<2||j>=DB.sections.length)return;[DB.sections[i],DB.sections[j]]=[DB.sections[j],DB.sections[i]]}
+      else if(k==='hide')x.hidden=!x.hidden;
+      else if(k==='ren'){const n=await askName('اسم القسم',x.name);if(!n)return;x.name=n}
+      else if(k==='del'){const n=inSec(x.id).length;
+        if(!await yes(`حذف قسم «${x.name}» ومجلداته و${n} من الحسابات؟`,'حذف'))return;
+        const ids=new Set(inSec(x.id).map(a=>a.id));
+        DB.accounts=DB.accounts.filter(a=>!ids.has(a.id));DB.folders=DB.folders.filter(f=>f.sec!==x.id);
+        DB.sections.splice(i,1)}
+    }
     save();draw();
   };
 }
@@ -568,8 +658,8 @@ function shareRows(a,notes){
 const shareText=rows=>rows.map(r=>`${r[0]}: ${r[1]}`).join('\n');
 function shareHTML(title,rows){
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
-:root{--bg:#0c1210;--card:#16201c;--line:#2a3a34;--tx:#e9f2ec;--mu:#9db3a8;--ac:#34d399;--ac2:#10b981;--onac:#04241a}
-@media(prefers-color-scheme:light){:root{--bg:#f2f7f4;--card:#fff;--line:#cfded4;--tx:#15241c;--mu:#5c7266;--ac:#059669;--onac:#fff}}
+:root{--bg:#052e22;--card:#0a3d2d;--line:#1c6b52;--tx:#eef7f2;--mu:#b7d3c6;--ac:#34d399;--ac2:#10b981;--onac:#03251b}
+@media(prefers-color-scheme:light){:root{--bg:#eef6f2;--card:#fff;--line:#bcd8ca;--tx:#0b2e23;--mu:#527466;--ac:#059669;--onac:#fff}}
 *{box-sizing:border-box}body{font-family:system-ui,Tahoma,sans-serif;background:var(--bg);color:var(--tx);max-width:540px;margin:auto;padding:18px 14px 40px}
 h2{font-size:20px;margin:6px 0 14px;display:flex;align-items:center;gap:10px}
 h2::before{content:'';width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--ac),var(--ac2))}
@@ -578,7 +668,7 @@ p{flex:1;min-width:0;margin:0}small{display:block;color:var(--mu);font-size:13px
 span{overflow-wrap:anywhere;white-space:pre-wrap;unicode-bidi:plaintext;font-size:16px}
 button{font:inherit;font-weight:700;min-width:96px;min-height:56px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--onac);border:0;border-radius:12px;padding:12px 18px;cursor:pointer}
 button:active{transform:scale(.97)}footer{color:var(--mu);font-size:12px;text-align:center;margin-top:18px}
-</style></head><body><h2>${esc(title)}</h2>${rows.map(r=>`<div class="row"><p><small>${esc(r[0])}</small><span>${esc(r[1])}</span></p><button>نسخ</button></div>`).join('')}<footer>Subs Keeper</footer><script>document.onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=b.parentNode.querySelector('span').textContent;function old(){var t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}function done(){b.textContent='تم النسخ ✓';setTimeout(function(){b.textContent='نسخ'},1400)}if(navigator.clipboard)navigator.clipboard.writeText(v).then(done).catch(function(){old();done()});else{old();done()}}<\/script></body></html>`;
+</style></head><body><h2>${esc(title)}</h2>${rows.map(r=>`<div class="row"><p><small>${esc(r[0])}</small><span>${esc(r[1])}</span></p><button>نسخ</button></div>`).join('')}<footer>MD SubNest</footer><script>document.onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=b.parentNode.querySelector('span').textContent;function old(){var t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}function done(){b.textContent='تم النسخ ✓';setTimeout(function(){b.textContent='نسخ'},1400)}if(navigator.clipboard)navigator.clipboard.writeText(v).then(done).catch(function(){old();done()});else{old();done()}}<\/script></body></html>`;
 }
 const waPhone=p=>{let d=String(p||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('07')&&d.length===11)d='964'+d.slice(1);return d};
 function shareForm(a){
@@ -605,7 +695,7 @@ function ics(a){
   const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
   const ev=remindOf(a).map((n,i)=>{const d=addDays(a.end,-n),t=e((n?`بعد ${n} يوم ينتهي: `:'ينتهي اليوم: ')+accName(a));
     return ['BEGIN:VEVENT',`UID:${a.id}-${i}@subskeeper`,`DTSTAMP:${stamp}`,`SEQUENCE:${Math.floor(Date.now()/1000)}`,`DTSTART;VALUE=DATE:${c(d)}`,`DTEND;VALUE=DATE:${c(addDays(d,1))}`,`SUMMARY:${t}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t}`,'TRIGGER:PT9H','END:VALARM','END:VEVENT'].join('\r\n')});
-  download(`SubsKeeper-reminder-${a.end}.ics`,['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SubsKeeper//AR',...ev,'END:VCALENDAR'].join('\r\n'),'text/calendar');
+  download(`MDSubNest-reminder-${a.end}.ics`,['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SubsKeeper//AR',...ev,'END:VCALENDAR'].join('\r\n'),'text/calendar');
   toast('افتح الملف المنزل لإضافته للتقويم');
 }
 
@@ -613,7 +703,7 @@ function ics(a){
 function exportData(mark=true){
   const d=JSON.parse(JSON.stringify(DB));d.settings.pin='';
   if(mark){DB.settings.lastBackup=d.settings.lastBackup=today();save()}
-  download(`SubsKeeper-${today()}.json`,JSON.stringify(d,null,1),'application/json');
+  download(`MD-SubNest-${today()}.json`,JSON.stringify(d,null,1),'application/json');
 }
 const validData=d=>d&&d.app==='SubsKeeper'&&Array.isArray(d.sections)&&Array.isArray(d.folders)&&Array.isArray(d.accounts)&&d.settings&&
   d.folders.every(f=>d.sections.some(s=>s.id===f.sec))&&d.accounts.every(a=>a.values&&Array.isArray(a.extra)&&Array.isArray(a.history)&&d.folders.some(f=>f.id===a.folder))&&
@@ -633,13 +723,13 @@ function merge(d){
 async function importFile(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){}
   let ok=false;try{ok=validData(d)}catch(e){}
-  if(!ok)return toast('الملف ليس نسخة صالحة من Subs Keeper');
+  if(!ok)return toast('الملف ليس نسخة صالحة من MD SubNest');
   const r=await ask('طريقة الاستيراد؟ ستنزل نسخة من بياناتك الحالية أولاً.',[['دمج','merge','p'],['استبدال','replace','d'],['إلغاء',null]]);
   if(!r)return;
   exportData(false);
   migrate(d);
   if(r==='merge')merge(d);else{const pin=DB.settings.pin;DB=d;DB.settings.pin=pin;DB.settings.remind=parseRem(DB.settings.remind)||[3,0]}
-  save();render();toast('تم الاستيراد');
+  migrate(DB);save();render();toast('تم الاستيراد');
 }
 
 /* ---------- القفل ---------- */
@@ -648,7 +738,7 @@ function lock(){
   if(!DB.settings.pin)return;
   if(asking)asking();if(modal&&!modal.dirty)closeModal();
   const l=$('#lock');l.style.display='flex';
-  l.innerHTML=`<h2>Subs Keeper</h2><input id="lp" type="password" inputmode="numeric" placeholder="الرمز"><button class="p" id="lok">فتح</button><button id="lf">نسيت الرمز</button>`;
+  l.innerHTML=`<h2>MD SubNest</h2><input id="lp" type="password" inputmode="numeric" placeholder="الرمز"><button class="p" id="lok">فتح</button><button id="lf">نسيت الرمز</button>`;
   const tryOpen=()=>{if(hash($('#lp').value)===DB.settings.pin){l.style.display='none';l.innerHTML=''}else toast('الرمز غير صحيح')};
   $('#lok').onclick=tryOpen;$('#lp').onkeydown=e=>{if(e.key==='Enter')tryOpen()};
   $('#lf').onclick=async()=>{if(await yes('لا يمكن استرجاع الرمز. الحل الوحيد مسح كل البيانات ثم استيراد نسخة احتياطية.','مسح')&&await yes('تأكيد أخير: مسح كل البيانات؟','مسح'))wipe()};
@@ -667,25 +757,30 @@ const A={
   filters:()=>{showF=!showF;render()},
   clearF:()=>{filt={sec:'',fol:'',st:'',days:'',owner:''};q='';render()},
   expired:()=>{filt.st='expired';showF=true;render()},
-  addSec:async()=>{const r=await ask('نوع القسم الجديد؟',[['قسم عام','general','p'],['قسم حسابات','accounts'],['إلغاء',null]]);
-    if(!r)return;
-    prompt2(r==='accounts'?'اسم قسم الحسابات':'اسم القسم العام','',n=>{const sec={id:uid(),name:n};if(r==='accounts')sec.kind='accounts';DB.sections.push(sec);save();render()})},
-  shareApp:async()=>{const text='Subs Keeper — إدارة الحسابات والاشتراكات\n'+SITE;
-    try{await navigator.share({title:'Subs Keeper',text,url:SITE})}catch(e){copy(text)}},
+  addSec:()=>prompt2('اسم القسم الجديد','',n=>{DB.sections.push({id:uid(),name:n,hidden:false});save();render()}),
+  addDirect:()=>accForm(sysFolOf(cur().id).id,null,'account'),
+  tplDirect:()=>tplForm(sysFolOf(cur().id),'account'),
+  tplAcc:async()=>{const a=accOf(cur().id),f=folOf(a.folder);
+    const r=await ask('تعديل القالب: لهذا الحساب فقط أم لكل المجلد؟',[['هذا الحساب فقط','one','p'],['كل المجلد','all'],['إلغاء',null]]);
+    if(r==='one')accForm(f.id,a.id);else if(r==='all')tplForm(f,a.type)},
+  shareApp:async()=>{const text='MD SubNest — إشتراكاتي وحساباتي في عش واحد\n'+SITE;
+    try{await navigator.share({title:'MD SubNest',text,url:SITE})}catch(e){copy(text)}},
   sitePage:()=>window.open(SITE,'_blank'),
   checkUpd:()=>checkUpdates(true),
-  renSec:()=>{const s=secOf(cur().id);prompt2('اسم القسم',s.name,n=>{s.name=n;save();render()})},
-  delSec:async()=>{const id=cur().id,n=inSec(id).length;if(!await yes(`حذف القسم ومجلداته و${n} من الحسابات؟`,'حذف'))return;const ids=new Set(inSec(id).map(a=>a.id));DB.accounts=DB.accounts.filter(a=>!ids.has(a.id));DB.folders=DB.folders.filter(f=>f.sec!==id);DB.sections=DB.sections.filter(s=>s.id!==id);save();back()},
-  addFol:()=>{const sec=cur().id,onlyAcc=secOf(sec).kind==='accounts';prompt2(onlyAcc?'اسم الشخص':'مجلد جديد','',n=>{const f={id:uid(),sec,name:n,tpls:{sub:null,account:null},tpl:null,updated:Date.now()};DB.folders.push(f);save();go('fol',f.id)})},
-  renFol:()=>{const f=folOf(cur().id);prompt2('اسم المجلد',f.name,n=>{f.name=n;delete f.demo;save();render()})},
-  delFol:async()=>{const id=cur().id,n=DB.accounts.filter(a=>a.folder===id).length;if(!await yes(`حذف المجلد و${n} من الحسابات؟`,'حذف'))return;DB.accounts=DB.accounts.filter(a=>a.folder!==id);DB.folders=DB.folders.filter(f=>f.id!==id);save();back()},
+  renSec:()=>{const s=secOf(cur().id);if(isFixedSec(s))return toast('هذا القسم ثابت');prompt2('اسم القسم',s.name,n=>{s.name=n;save();render()})},
+  delSec:async()=>{const id=cur().id;if(isFixedSec(secOf(id)))return toast('هذا القسم ثابت لا يُحذف');const n=inSec(id).length;if(!await yes(`حذف القسم ومجلداته و${n} من الحسابات؟`,'حذف'))return;const ids=new Set(inSec(id).map(a=>a.id));DB.accounts=DB.accounts.filter(a=>!ids.has(a.id));DB.folders=DB.folders.filter(f=>f.sec!==id);DB.sections=DB.sections.filter(s=>s.id!==id);save();back()},
+  addFol:()=>{const sec=cur().id;prompt2('اسم المجلد','',n=>{const f={id:uid(),sec,name:n,tpls:{sub:null,account:null},tpl:null,updated:Date.now()};DB.folders.push(f);save();go('fol',f.id)})},
+  renFol:()=>{const f=folOf(cur().id);if(f.system)return toast('ثابت');prompt2('اسم المجلد',f.name,n=>{f.name=n;delete f.demo;save();render()})},
+  delFol:async()=>{const id=cur().id;if(folOf(id).system)return toast('ثابت لا يُحذف');const n=DB.accounts.filter(a=>a.folder===id).length;if(!await yes(`حذف المجلد و${n} من الحسابات؟`,'حذف'))return;DB.accounts=DB.accounts.filter(a=>a.folder!==id);DB.folders=DB.folders.filter(f=>f.id!==id);save();back()},
   addAcc:async()=>{const f=folOf(cur().id),sec=secOf(f.sec);
     if(sec&&sec.kind==='accounts')return accForm(f.id,null,'account');
+    if(sec&&sec.kind==='mysubs')return accForm(f.id,null,'sub');
     const r=await ask('ماذا تضيف؟',[['اشتراك (له انتهاء)','sub','p'],['حساب فقط','account'],['إلغاء',null]]);
     if(r)accForm(f.id,null,r)},
   editAcc:()=>accForm(accOf(cur().id).folder,cur().id),
   tpl:async()=>{const f=folOf(cur().id),sec=secOf(f.sec);
     if(sec&&sec.kind==='accounts')return tplForm(f,'account');
+    if(sec&&sec.kind==='mysubs')return tplForm(f,'sub');
     const r=await ask('أي قالب تعدل؟',[['قالب الاشتراكات','sub','p'],['قالب الحسابات','account'],['إلغاء',null]]);
     if(r)tplForm(f,r)},
   secMgr:()=>secMgr(),
@@ -732,7 +827,7 @@ async function checkUpdates(manual){
     if(info.version&&cmpVer(info.version,VER)>0){
       const v=await ask(`يوجد إصدار أحدث: ${info.version} (عندك ${VER}). تنزيله الآن؟`,[['تنزيل','dl','p'],['لاحقاً',null]]);
       if(v==='dl'){const url=info.url||APK_URL;
-        if(window.AndroidBridge&&AndroidBridge.downloadUpdate)AndroidBridge.downloadUpdate(url,'Subs-Keeper.apk');
+        if(window.AndroidBridge&&AndroidBridge.downloadUpdate)AndroidBridge.downloadUpdate(url,'MD-SubNest.apk');
         else window.open(url,'_blank');}
     }else if(manual)toast('عندك أحدث إصدار');
   }catch(e){if(manual)toast('تعذر التحقق من التحديثات، تأكد من الإنترنت')}
@@ -742,7 +837,7 @@ function applyTheme(){
   const th=DB.settings.theme||'dark';
   const light=th==='light'||(th==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme=light?'light':'dark';
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#f2f7f4':'#0c1210';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#eef6f2':'#052e22';
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(DB.settings.theme==='auto')applyTheme()});
 load();applyTheme();autoArchive();render();lock();
