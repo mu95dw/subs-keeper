@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1210">
+<title>Subs Keeper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232dd4bf'/%3E%3Ccircle cx='24' cy='32' r='10' fill='none' stroke='%230f141b' stroke-width='6'/%3E%3Cpath d='M34 32h20M48 32v10' stroke='%230f141b' stroke-width='6'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0c1210;--card:#16201c;--card2:#1e2b26;--line:#2a3a34;--tx:#e9f2ec;--mu:#9db3a8;--ac:#34d399;--ac2:#10b981;--onac:#04241a;--ok:#4ade80;--wa:#fbbf24;--no:#f87171;--shadow:0 6px 18px #0006}
+html[data-theme=light]{--bg:#f2f7f4;--card:#ffffff;--card2:#e7f0ea;--line:#cfded4;--tx:#15241c;--mu:#5c7266;--ac:#059669;--ac2:#10b981;--onac:#ffffff;--ok:#16a34a;--wa:#b45309;--no:#dc2626;--shadow:0 6px 16px #14532d14}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.6}
+body.lock-scroll{overflow:hidden}
+#app{max-width:640px;margin:auto;padding:0 14px 44px}
+header{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:8px;padding:12px 0;z-index:5}
+header h1{flex:1;font-size:19px;overflow-wrap:anywhere}
+.brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+.brand .chip{background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--onac)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card2);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:7px 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:active{transform:scale(.985)}
+button.p{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac);font-weight:700}
+button.d{color:var(--no)}
+button.i{width:48px;padding:0;flex:none}
+svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:1px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--ac2);flex:none}
+label{display:block;color:var(--mu);font-size:13px;margin:10px 0 3px}
+label.ck{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.row>.i{flex:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.grid>:only-child{grid-column:1/-1}
+.card{display:block;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;text-align:start;box-shadow:var(--shadow)}
+button.card{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card div{min-width:0;overflow-wrap:anywhere}
+small{color:var(--mu);display:block}
+h2{font-size:14px;color:var(--tx);margin:20px 0 4px;display:flex;align-items:center;gap:8px}
+h2::before{content:'';width:4px;height:16px;border-radius:2px;background:linear-gradient(var(--ac),var(--ac2))}
+.tag{font-size:12px;border:1px solid;border-radius:20px;padding:1px 9px;white-space:nowrap}
+.active{color:var(--ok)}.soon{color:var(--wa)}.expired{color:var(--no)}.stopped,.account,.archived{color:var(--mu)}
+.val{unicode-bidi:plaintext;overflow-wrap:anywhere;white-space:pre-wrap}
+.field{display:flex;align-items:center;gap:8px}.field>div{flex:1}
+.banner{border-color:var(--wa)}
+.chip{width:42px;height:42px;border-radius:12px;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--card2);color:var(--ac);border:1px solid var(--line)}
+.seccard{gap:12px}
+.seccard .grow{flex:1;min-width:0}
+.seccard.accounts{background:linear-gradient(135deg,var(--ac2),#047857);border-color:transparent;color:#fff}
+.seccard.accounts small{color:#d1fae5}
+.seccard.accounts .chip{background:#ffffff26;color:#fff;border-color:#ffffff40}
+.seccard.accounts .tag{color:#fff}
+.seg{display:flex;gap:6px;margin:10px 0}
+.seg button{flex:1;min-width:0}
+.seg button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac);font-weight:700}
+.is-arch{opacity:.62}
+.frow{margin:8px 0}
+.frow .lab{display:flex;gap:8px;align-items:center}
+.frow .lab input{flex:1}
+#ov{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20}
+#ov.on{display:flex}
+#box{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:16px}
+#box h3{font-size:17px;margin-bottom:8px}
+#toast{position:fixed;bottom:20px;inset-inline:20px;margin:auto;max-width:380px;background:var(--tx);color:var(--bg);border-radius:12px;padding:10px 14px;text-align:center;display:none;z-index:40}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px}
+#lock input{max-width:240px;text-align:center}
+#print{display:none}
+@media print{body{background:#fff;color:#111}#app,#ov,#toast,#lock{display:none!important}#print{display:block;padding:24px}#print h1{font-size:22px;border-bottom:3px solid #059669;padding-bottom:8px}#print p{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #ddd;padding:9px 0;overflow-wrap:anywhere}#print b{color:#047857}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="ov"><div id="box"></div></div>
+<div id="lock"></div>
+<div id="toast"></div>
+<div id="print"></div>
+<script>
+'use strict';
+const VER='1.2.1', SITE='https://mu95dw.github.io/subs-keeper/', APK_URL='https://github.com/mu95dw/subs-keeper/releases/download/latest/Subs-Keeper.apk', KEY='subskeeper.v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const I={back:'M9 5l7 7-7 7',plus:'M12 5v14M5 12h14',gear:'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',copy:'M9 9h11v11H9zM5 15H4V4h11v1',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',share:'M12 3v12M8 7l4-4 4 4M5 12v9h14v-9',renew:'M20 11a8 8 0 10-2 6M20 5v6h-6',cal:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',up:'M6 15l6-6 6 6',down:'M6 9l6 6 6-6',key:'M14 10a5 5 0 10-4.9 6L3 22v-4h4v-4h4l1.1-1.1A5 5 0 0014 10zm3.5-.5h.01',wifi:'M2 9a15 15 0 0120 0M5.5 12.5a10 10 0 0113 0M9 16a5 5 0 016 0M12 19.5h.01',phone:'M5 4h4l2 5-2.5 1.5a12 12 0 005 5L15 13l5 2v4a2 2 0 01-2 2A17 17 0 013 6a2 2 0 012-2z',tv:'M3 6h18v12H3zM9 21h6',film:'M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',archive:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',search:'M11 5a6 6 0 104.2 10.2L21 21M11 8v3l2 2',layers:'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'};
+const ic=n=>`<svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg>`;
+
+/* ---------- التواريخ ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const toN=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const fromN=n=>new Date(n*864e5).toISOString().slice(0,10);
+const addDays=(s,n)=>fromN(toN(s)+n);
+function addMonths(s,n){const [y,m,d]=s.split('-').map(Number);const last=new Date(Date.UTC(y,m-1+n+1,0)).getUTCDate();return new Date(Date.UTC(y,m-1+n,Math.min(d,last))).toISOString().slice(0,10)}
+function calcEnd(start,dur,count){
+  if(!start)return'';count=Math.max(1,parseInt(count)||1);
+  if(dur.mode==='cal')return addMonths(start,count);
+  if(dur.mode==='custom')return addDays(start,(parseInt(dur.days)||30)*count);
+  return addDays(start,count===12?360:30*count);
+}
+const durName=d=>d.mode==='cal'?'حسب التقويم':d.mode==='custom'?`${d.days} يوماً`:'30 يوماً';
+
+/* ---------- البيانات ---------- */
+/* لا حقول مفروضة: المستخدم يسمي الحقول ويضيفها، وأول حساب من كل نوع يصير قالبه.
+   الاستثناء الوحيد المبرمج: الانتهاء والتذكير للاشتراك. */
+const minimalTpl=type=>({type,dur:{mode:'d30',days:30},fields:[{id:'name',label:'اسم الحساب',hidden:false,secret:false}]});
+const tplOf=(f,type)=>f&&f.tpls?f.tpls[type]||null:null;
+function syncTpl(f){f.tpl=(f.tpls&&(f.tpls.sub||f.tpls.account))||null}
+function ensureTpls(f){
+  if(!f.tpls)f.tpls={sub:null,account:null};
+  if(f.tpl&&!f.tpls[f.tpl.type])f.tpls[f.tpl.type]=f.tpl;
+  syncTpl(f);
+}
+function fresh(){
+  const d={app:'SubsKeeper',v:1,sections:[{id:'s-accounts',name:'الحسابات',kind:'accounts'},{id:'s1',name:'إنترنت'},{id:'s2',name:'اتصالات'},{id:'s3',name:'IPTV'},{id:'s4',name:'ترفيه'},{id:'s5',name:'اشتراكاتي'}],folders:[],accounts:[],settings:{remind:[3,0],pin:'',first:today(),lastBackup:'',theme:'dark',autoArchive:30,v12:true}};
+  const F=(label,secret)=>({id:label==='اسم الحساب'?'name':'c'+uid(),label,hidden:false,secret:!!secret});
+  const demo=(sec,fname,type,mode,fields,values,endIn)=>{
+    const tpl={type,dur:{mode,days:30},fields};
+    const f={id:'demo-f'+d.folders.length,sec,name:fname,tpls:{sub:null,account:null},demo:true,updated:0};
+    f.tpls[type]=tpl;syncTpl(f);d.folders.push(f);
+    const vals={};fields.forEach((x,i)=>vals[x.id]=values[i]||'');
+    const a={id:'demo-a'+d.accounts.length,folder:f.id,type,values:vals,extra:[],history:[],stopped:false,archived:false,hiddenFields:[],dur:null,count:1,start:'',end:'',price:'',remind:null,demo:true,updated:0};
+    if(type==='sub'){a.end=addDays(today(),endIn);a.start=addDays(a.end,-30)}
+    d.accounts.push(a);
+  };
+  demo('s-accounts','شخص تجريبي (مثال)','account','d30',[F('اسم الحساب'),F('البريد'),F('كلمة المرور',1)],['بريد الشخص - مثال','person@example.com','example-pass'],0);
+  demo('s1','الوطني (مثال)','sub','d30',[F('اسم الحساب'),F('صاحب الحساب'),F('هاتف صاحب الحساب'),F('اسم المستخدم'),F('كلمة المرور',1)],['منزل - مثال','زبون تجريبي','07000000000','demo_user','demo1234'],2);
+  demo('s4','نتفلكس (مثال)','sub','cal',[F('اسم الحساب'),F('البريد'),F('كلمة المرور',1)],['حساب العائلة - مثال','demo@example.com','example-pass'],20);
+  demo('s5','البريد (مثال)','account','d30',[F('اسم الحساب'),F('البريد'),F('كلمة المرور',1)],['بريد تجريبي','test@example.com','test-pass'],0);
+  return d;
+}
+/* ترحيل بيانات v1.1 دون كسرها: قالبان، قسم الحسابات، أرشفة، مظهر */
+function migrate(d){
+  d.settings=d.settings||{};
+  if(!d.settings.theme)d.settings.theme='dark';
+  if(d.settings.autoArchive===undefined)d.settings.autoArchive=30;
+  d.sections.forEach(x=>{if(x.hidden===undefined)x.hidden=false});
+  if(!d.settings.v12){
+    if(!d.sections.some(x=>x.kind==='accounts'))d.sections.unshift({id:'s-accounts',name:'الحسابات',kind:'accounts',hidden:false});
+    d.settings.v12=true;
+  }
+  d.folders.forEach(ensureTpls);
+  d.accounts.forEach(a=>{if(a.archived===undefined)a.archived=false;if(!Array.isArray(a.hiddenFields))a.hiddenFields=[]});
+  return d;
+}
+let DB, storageOK=true;
+function load(){
+  try{const s=localStorage.getItem(KEY);DB=s?migrate(JSON.parse(s)):fresh();save()}
+  catch(e){storageOK=false;DB=fresh()}
+}
+function autoArchive(){
+  const days=+DB.settings.autoArchive;if(!days)return;
+  let changed=false;
+  DB.accounts.forEach(a=>{if(a.type==='sub'&&!a.archived&&!a.demo&&a.end&&toN(today())-toN(a.end)>=days){a.archived=true;a.updated=Date.now();changed=true}});
+  if(changed)save();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));storageOK=true}catch(e){storageOK=false;toast('تعذر الحفظ على هذا المتصفح، صدّر نسخة احتياطية')}}
+const secOf=id=>DB.sections.find(x=>x.id===id);
+const folOf=id=>DB.folders.find(x=>x.id===id);
+const accOf=id=>DB.accounts.find(x=>x.id===id);
+const inSec=id=>{const f=new Set(DB.folders.filter(x=>x.sec===id).map(x=>x.id));return DB.accounts.filter(a=>f.has(a.folder))};
+const remindOf=a=>a.remind&&a.remind.length?a.remind:DB.settings.remind;
+const accName=a=>a.values.name||'بدون اسم';
+function status(a){
+  if(a.archived)return{k:'archived',t:'مؤرشف'};
+  if(a.stopped)return{k:'stopped',t:'متوقف'};
+  if(a.type!=='sub')return{k:'account',t:'حساب'};
+  if(!a.end)return{k:'active',t:'فعال'};
+  const n=toN(a.end)-toN(today());
+  if(n<0)return{k:'expired',t:`منتهي منذ ${-n} يوم`,n};
+  if(n<=Math.max(...remindOf(a)))return{k:'soon',t:n?`باقي ${n} يوم`:'ينتهي اليوم',n};
+  return{k:'active',t:`فعال، باقي ${n} يوم`,n};
+}
+/* الحقول الظاهرة لحساب: قالب نوعه + حقوله الخاصة، عدا المخفي عنه استثناءً */
+function fieldsOf(a){
+  const t=tplOf(folOf(a.folder),a.type)||minimalTpl(a.type);
+  const hid=new Set(a.hiddenFields||[]);
+  return [...t.fields.filter(f=>!f.hidden&&!hid.has(f.id)).map(f=>({...f,label:(a.fieldLabels&&a.fieldLabels[f.id])||f.label,value:a.values[f.id]||''})),...a.extra.map(f=>({...f,own:true}))];
+}
+/* قيمة حقل صاحب الحساب/المشترك إن سماه المستخدم كذلك */
+function ownerVal(a){const f=fieldsOf(a).find(x=>!x.secret&&/صاحب|مشترك/.test(x.label));return f?f.value:''}
+const activeIn=secId=>inSec(secId).filter(a=>!a.archived).length;
+
+/* ---------- أدوات الواجهة ---------- */
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2600)}
+async function copy(v){
+  try{await navigator.clipboard.writeText(v)}
+  catch(e){const t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}
+  toast('تم النسخ');
+}
+let modal=null;
+function openModal(html,opt={}){
+  modal={dirty:false,...opt};const bx=$('#box');bx.onclick=bx.oninput=bx.onchange=null;bx.innerHTML=html;$('#ov').classList.add('on');document.body.classList.add('lock-scroll');$('#box').scrollTop=0;
+}
+function closeModal(){const m=modal;modal=null;$('#ov').classList.remove('on');document.body.classList.remove('lock-scroll');$('#box').innerHTML='';if(m&&m.onClose)m.onClose()}
+/* نافذة سؤال فوق أي نافذة أخرى */
+let asking=null;
+function ask(msg,buttons){
+  return new Promise(res=>{
+    const d=document.createElement('div');d.id='ov2';d.style.cssText='position:fixed;inset:0;background:#000b;z-index:25;display:flex;align-items:center;justify-content:center;padding:20px';
+    d.innerHTML=`<div class="card" style="max-width:420px"><p>${esc(msg)}</p><div class="grid">${buttons.map((b,i)=>`<button data-i="${i}" class="${b[2]||''}">${esc(b[0])}</button>`).join('')}</div></div>`;
+    const done=v=>{d.remove();asking=null;res(v)};
+    d.onclick=e=>{const b=e.target.closest('[data-i]');if(b)done(buttons[b.dataset.i][1])};
+    asking=()=>done(null);document.body.appendChild(d);
+  });
+}
+const yes=(msg,label='نعم')=>ask(msg,[[label,true,'p'],['إلغاء',false]]);
+async function tryClose(){
+  if(modal&&modal.dirty&&!await yes('تجاهل التغييرات؟','تجاهل'))return;
+  closeModal();
+}
+function prompt2(title,value,ok){
+  openModal(`<h3>${esc(title)}</h3><input id="pv" value="${esc(value)}"><div class="grid"><button class="p" id="pok">حفظ</button><button id="px">إلغاء</button></div>`);
+  $('#pok').onclick=()=>{const v=$('#pv').value.trim();if(!v)return toast('اكتب الاسم');closeModal();ok(v)};
+  $('#px').onclick=closeModal;$('#pv').focus();
+}
+
+/* ---------- التنقل ---------- */
+let stack=[{s:'home'}], q='', filt={sec:'',fol:'',st:'',days:'',owner:''}, showF=false;
+const cur=()=>stack[stack.length-1];
+function go(s,id){stack.push({s,id});shown.clear();if(s==='fol'){folQ='';folType='all';showArch=false}render();scrollTo(0,0)}
+function back(){stack.pop();shown.clear();render()}
+const shown=new Set();
+let exiting=false;
+async function onBack(){
+  if(asking)return asking();
+  if($('#lock').style.display==='flex')return;
+  if(modal)return tryClose();
+  if(stack.length>1)return back();
+  if(await yes('هل تريد الخروج من التطبيق؟','خروج')){exiting=true;history.go(-2);window.close()}
+}
+window.__skBack=onBack;
+history.replaceState({base:1},'');history.pushState({app:1},'');
+addEventListener('popstate',()=>{if(exiting)return;history.pushState({app:1},'');onBack()});
+
+/* ---------- الشاشات ---------- */
+const head=(title,btns='')=>`<header>${stack.length>1?`<button class="i" data-a="back" aria-label="رجوع">${ic('back')}</button>`:''}<h1>${esc(title)}</h1>${btns}</header>`;
+const secIcon=s=>s.kind==='accounts'?'key':/إنترنت|انترنت|wifi/i.test(s.name)?'wifi':/اتصال|هاتف|موبايل/.test(s.name)?'phone':/iptv|تلفز|قنوات/i.test(s.name)?'tv':/ترفيه|أفلام|افلام|مسلسل/.test(s.name)?'film':/اشتراكاتي|شخصي/.test(s.name)?'user':'layers';
+const accCard=(a,path)=>{const st=status(a),f=folOf(a.folder);
+  const sub=fieldsOf(a).find(x=>x.id!=='name'&&!x.secret&&x.value);
+  return `<button class="card${a.archived?' is-arch':''}" data-a="acc" data-id="${a.id}"><div><b class="val">${esc(accName(a))}</b><small>${esc([path?f.name:'',sub?sub.value:'',a.end&&a.type==='sub'?'ينتهي '+a.end.replace(/-/g,'‑'):''].filter(Boolean).join(' • '))}</small></div><span class="tag ${st.k}">${st.t}</span></button>`};
+const norm=s=>String(s).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\s\-_:.\/\\|()+]/g,'');
+function results(){
+  const nq=norm(q), {sec,fol,st,days,owner}=filt;
+  if(!nq&&!sec&&!fol&&!st&&!days&&!owner)return null;
+  return DB.accounts.filter(a=>{
+    if(a.archived)return false;
+    const f=folOf(a.folder),x=status(a);
+    if(sec&&f.sec!==sec)return false;if(fol&&f.id!==fol)return false;if(st&&x.k!==st)return false;
+    if(days&&!(a.type==='sub'&&!a.stopped&&x.n>=0&&x.n<=+days))return false;
+    if(owner&&ownerVal(a)!==owner)return false;
+    return !nq||norm([f.name,secOf(f.sec).name,...fieldsOf(a).filter(y=>!y.secret).flatMap(y=>[y.label,y.value])].join('')).includes(nq);
+  });
+}
+function homeBody(){
+  const r=results();
+  if(r){
+    const nq=norm(q);
+    const fols=nq?DB.folders.filter(f=>(!filt.sec||f.sec===filt.sec)&&norm(f.name+' '+secOf(f.sec).name).includes(nq)):[];
+    const folCards=fols.map(f=>{const n=DB.accounts.filter(a=>a.folder===f.id&&!a.archived).length;
+      return `<button class="card" data-a="fol" data-id="${f.id}"><span><b class="val">${esc(f.name)}</b><small>${esc(secOf(f.sec).name)}</small></span><span class="tag account">${n}</span></button>`}).join('');
+    return (folCards?`<h2>المجلدات (${fols.length})</h2>${folCards}`:'')+
+      `<h2>النتائج (${r.length})</h2>${r.map(a=>accCard(a,true)).join('')||'<small>لا توجد نتائج</small>'}`;
+  }
+  const soon=DB.accounts.filter(a=>!a.archived&&status(a).k==='soon').sort((a,b)=>a.end.localeCompare(b.end));
+  const exp=DB.accounts.filter(a=>!a.archived&&status(a).k==='expired').length;
+  let h='';
+  const last=DB.settings.lastBackup||DB.settings.first;
+  if(toN(today())-toN(last)>=30)h+=`<div class="card banner">مر 30 يوماً على النسخ الاحتياطي<div class="grid"><button class="p" data-a="export">تصدير الآن</button></div></div>`;
+  if(!storageOK)h+='<div class="card banner">هذا المتصفح لا يحفظ البيانات من الملف. افتح التطبيق بمتصفح آخر أو من رابط.</div>';
+  h+=`<h2>قارب ينتهي (${soon.length})</h2>${soon.map(a=>accCard(a,true)).join('')||'<small>لا يوجد</small>'}`;
+  if(exp)h+=`<button class="card" data-a="expired"><span>المنتهية</span><span class="tag expired">${exp}</span></button>`;
+  h+=`<h2>الأقسام</h2>${DB.sections.filter(x=>!x.hidden).map(x=>`<button class="card seccard${x.kind==='accounts'?' accounts':''}" data-a="sec" data-id="${x.id}"><span class="chip">${ic(secIcon(x))}</span><span class="grow"><b>${esc(x.name)}</b>${x.kind==='accounts'?'<small>حسابات الأشخاص، دون انتهاء</small>':''}</span><span class="tag account">${activeIn(x.id)}</span></button>`).join('')||'<small>كل الأقسام مخفية، أظهرها من ترتيب الأقسام</small>'}
+  <div class="grid"><button data-a="addSec">${ic('plus')}قسم جديد</button><button data-a="secMgr">ترتيب الأقسام</button></div>`;
+  return h;
+}
+const opts=(list,v,all)=>`<option value="">${all}</option>`+list.map(([id,n])=>`<option value="${esc(id)}" ${id===v?'selected':''}>${esc(n)}</option>`).join('');
+function filtersHTML(){
+  const owners=[...new Set(DB.accounts.filter(a=>!a.archived).map(ownerVal).filter(Boolean))];
+  return `<div class="grid">
+  <select data-f="sec">${opts(DB.sections.map(s=>[s.id,s.name]),filt.sec,'كل الأقسام')}</select>
+  <select data-f="fol">${opts(DB.folders.filter(f=>!filt.sec||f.sec===filt.sec).map(f=>[f.id,f.name]),filt.fol,'كل المجلدات')}</select>
+  <select data-f="st">${opts([['active','فعال'],['soon','قارب ينتهي'],['expired','منتهي'],['stopped','متوقف'],['account','حساب فقط']],filt.st,'كل الحالات')}</select>
+  <select data-f="days">${opts([['3','ينتهي خلال 3 أيام'],['7','خلال 7 أيام'],['30','خلال 30 يوماً']],filt.days,'أي موعد')}</select>
+  ${owners.length?`<select data-f="owner">${opts(owners.map(o=>[o,o]),filt.owner,'كل المشتركين')}</select>`:''}
+  <button data-a="clearF">مسح الفلاتر</button></div>`;
+}
+let folQ='', folType='all', showArch=false;
+function folBody(f){
+  const sec=secOf(f.sec), onlyAcc=sec&&sec.kind==='accounts';
+  const nq=norm(folQ);
+  let list=DB.accounts.filter(a=>a.folder===f.id&&(showArch||!a.archived));
+  if(nq)list=list.filter(a=>norm([f.name,...fieldsOf(a).filter(y=>!y.secret).flatMap(y=>[y.label,y.value])].join('')).includes(nq));
+  const subs=list.filter(a=>a.type==='sub').sort((a,b)=>(a.end||'9999').localeCompare(b.end||'9999'));
+  const accs=list.filter(a=>a.type!=='sub').sort((a,b)=>accName(a).localeCompare(accName(b),'ar'));
+  let h='';
+  if(!onlyAcc&&folType!=='account')h+=`<h2>اشتراكات (${subs.length})</h2>${subs.map(a=>accCard(a)).join('')||'<small>لا توجد اشتراكات</small>'}`;
+  if(folType!=='sub')h+=`<h2>حسابات (${accs.length})</h2>${accs.map(a=>accCard(a)).join('')||'<small>لا توجد حسابات</small>'}`;
+  return h;
+}
+const V={
+  home(){return `<header><span class="brand"><span class="chip">${ic('key')}</span><h1>Subs Keeper</h1></span><button class="i" data-a="settings" aria-label="الإعدادات">${ic('gear')}</button></header>`+
+    `<div class="row"><input id="q" type="search" placeholder="بحث بالاسم أو الشخص أو الحساب" value="${esc(q)}"><button data-a="filters" style="flex:none">فلاتر</button></div>${showF?filtersHTML():''}<div id="res">${homeBody()}</div>
+`},
+  sec({id}){const s=secOf(id);const list=DB.folders.filter(f=>f.sec===id);const onlyAcc=s.kind==='accounts';
+    return head(s.name,`<button class="i" data-a="renSec" aria-label="تعديل">${ic('edit')}</button><button class="i d" data-a="delSec" aria-label="حذف">${ic('trash')}</button>`)+
+    (onlyAcc?'<small>مجلد لكل شخص، وداخله حساباته دون تاريخ انتهاء. ابحث باسم الشخص من الرئيسية لتظهر كل حساباته.</small>':'')+
+    (list.map(f=>{const n=DB.accounts.filter(a=>a.folder===f.id&&!a.archived).length,ar=DB.accounts.filter(a=>a.folder===f.id&&a.archived).length;
+      return `<button class="card" data-a="fol" data-id="${f.id}"><span><b class="val">${esc(f.name)}</b>${ar?`<small>مؤرشف: ${ar}</small>`:''}</span><span class="tag account">${n}</span></button>`}).join('')||'<small>لا توجد مجلدات</small>')+
+    `<div class="grid"><button class="p" data-a="addFol">${ic('plus')}${onlyAcc?'شخص جديد':'مجلد جديد'}</button></div>`},
+  fol({id}){const f=folOf(id),sec=secOf(f.sec),onlyAcc=sec&&sec.kind==='accounts';
+    const archN=DB.accounts.filter(a=>a.folder===id&&a.archived).length;
+    return head(f.name,`<button class="i" data-a="renFol" aria-label="تعديل الاسم">${ic('edit')}</button><button class="i d" data-a="delFol" aria-label="حذف">${ic('trash')}</button>`)+
+    `<input id="fq" type="search" placeholder="بحث داخل المجلد" value="${esc(folQ)}">`+
+    (onlyAcc?'':`<div class="seg">${[['all','الكل'],['sub','اشتراكات'],['account','حسابات']].map(([v,t])=>`<button data-a="folType" data-id="${v}" class="${folType===v?'on':''}">${t}</button>`).join('')}</div>`)+
+    `<div id="folres">${folBody(f)}</div>`+
+    (archN?`<div class="grid"><button data-a="togArch">${ic('archive')}${showArch?'إخفاء المؤرشف':'إظهار المؤرشف'} (${archN})</button></div>`:'')+
+    `<div class="grid"><button class="p" data-a="addAcc">${ic('plus')}${onlyAcc?'حساب جديد':'إضافة'}</button><button data-a="tpl">تعديل القالب</button></div>`},
+  acc({id}){const a=accOf(id),s=status(a),f=folOf(a.folder);
+    let h=head(accName(a),`<span class="tag ${s.k}">${s.t}</span>`);
+    if(a.archived)h+='<div class="card banner">هذا الحساب مؤرشف، لا يظهر في الرئيسية ولا تصله تنبيهات.</div>';
+    h+=fieldsOf(a).filter(x=>x.value&&x.id!=='name').map(x=>{const hide=x.secret&&!shown.has(x.id);return `<div class="card field"><div><small>${esc(x.label)}</small><span class="val">${hide?'••••••••':esc(x.value)}</span></div>${x.secret?`<button class="i" data-a="eye" data-id="${x.id}" aria-label="إظهار">${ic('eye')}</button>`:''}<button class="i" data-a="copy" data-id="${x.id}" aria-label="نسخ">${ic('copy')}</button></div>`}).join('');
+    if(a.type==='sub'){
+      h+=[['تاريخ البدء',a.start],['تاريخ الانتهاء',a.end],['السعر',a.price]].filter(x=>x[1]).map(x=>`<div class="card field"><div><small>${x[0]}</small><span class="val">${esc(x[1])}</span></div><button class="i" data-a="copyv" data-v="${esc(x[1])}" aria-label="نسخ">${ic('copy')}</button></div>`).join('');
+      const t=tplOf(f,'sub');
+      h+=`<small>المدة: ${esc(durName(a.dur||(t?t.dur:minimalTpl('sub').dur)))} • التذكير قبل: ${remindOf(a).join('، ')} يوم (0 = يوم الانتهاء)</small>`;
+    }
+    h+=`<div class="grid">${a.type==='sub'?`<button class="p" data-a="renew">${ic('renew')}تجديد</button><button data-a="ics">${ic('cal')}أضف للتقويم</button>`:''}
+    <button data-a="editAcc">${ic('edit')}تعديل</button><button data-a="share">${ic('share')}مشاركة</button>
+    <button data-a="stop">${a.stopped?'إعادة التفعيل':'إيقاف'}</button><button data-a="archiveAcc">${ic('archive')}${a.archived?'إلغاء الأرشفة':'أرشفة'}</button>
+    <button class="d" data-a="delAcc">${ic('trash')}حذف</button></div>`;
+    if(a.history.length)h+=`<h2>سجل التجديدات</h2>${a.history.slice().reverse().map(x=>`<div class="card"><b>${x.start} ← ${x.end}</b><small>جُدد في ${x.date} • المدة ${x.days} يوم${x.price?' • السعر '+esc(x.price):''}${x.prevEnd?' • الانتهاء السابق '+x.prevEnd:''}</small></div>`).join('')}`;
+    return h},
+  settings(){const p=DB.settings.pin,th=DB.settings.theme;return head('الإعدادات')+
+    `<h2>المظهر</h2><div class="seg">${[['dark','ليلي'],['light','نهاري'],['auto','حسب الجهاز']].map(([v,t])=>`<button data-a="theme" data-id="${v}" class="${th===v?'on':''}">${t}</button>`).join('')}</div>
+    <h2>الأقسام</h2><div class="grid"><button data-a="secMgr">إضافة وإخفاء وترتيب الأقسام</button></div>
+    <h2>التذكير</h2><label>أيام التذكير قبل الانتهاء (0 = يوم الانتهاء)</label><div class="row"><input id="rem" value="${DB.settings.remind.join(',')}" dir="ltr"><button data-a="saveRem" style="flex:none">حفظ</button></div>
+    <h2>الأرشفة التلقائية</h2><label>أرشفة الاشتراك المنتهي بعد كم يوم (0 = أبداً)</label><div class="row"><input id="autoArch" type="number" inputmode="numeric" min="0" value="${+DB.settings.autoArchive||0}" dir="ltr"><button data-a="saveArch" style="flex:none">حفظ</button></div>
+    <h2>قفل التطبيق</h2><div class="grid"><button data-a="pin">${p?'تغيير الرمز':'تفعيل القفل'}</button>${p?'<button data-a="unpin">إلغاء القفل</button>':''}</div>
+    <h2>النسخ الاحتياطي</h2><small>آخر تصدير: ${DB.settings.lastBackup||'لم يتم بعد'}. الملف غير مشفر ويحتوي كلمات المرور، احفظه بمكان آمن.</small><div class="grid"><button class="p" data-a="export">تصدير</button><button data-a="import">استيراد</button></div><input type="file" id="file" accept=".json,application/json" hidden>
+    <h2>المزامنة</h2><div class="card">المزامنة عبر Google Drive تضاف في نسخة لاحقة.</div>
+    <h2>حول</h2><div class="card">Subs Keeper ${VER}<small>إدارة الحسابات والاشتراكات. البيانات على جهازك وتعمل دون إنترنت.</small></div>
+    <div class="grid"><button data-a="shareApp">${ic('share')}مشاركة البرنامج</button><button data-a="checkUpd" id="updBtn">التحقق من التحديثات</button><button data-a="sitePage">رابط موقع البرنامج</button></div>
+    <div class="grid"><button class="d" data-a="reset">مسح كل البيانات</button></div>`}
+};
+function render(){
+  const c=cur();
+  if((c.s==='acc'&&!accOf(c.id))||(c.s==='fol'&&!folOf(c.id))||(c.s==='sec'&&!secOf(c.id))){stack.pop();return render()}
+  $('#app').innerHTML=V[c.s](c);
+}
+
+/* ---------- نموذج الحساب ---------- */
+/* الحقول كلها من المستخدم: أول حساب من نوعه يبني قالبه (يسمي ويضيف)،
+   وبعده يأتي القالب جاهزاً مع استثناء خاص بالحساب (إضافة/إخفاء). */
+function accForm(folderId,accId,typeChoice){
+  const f=folOf(folderId), sec=secOf(f.sec), onlyAcc=sec&&sec.kind==='accounts';
+  const old=accId?accOf(accId):null;
+  const type=old?old.type:(onlyAcc?'account':typeChoice||'sub');
+  const tpl=tplOf(f,type), building=!tpl;
+  const a=old?JSON.parse(JSON.stringify(old)):{id:uid(),folder:f.id,type,values:{},extra:[],history:[],stopped:false,archived:false,hiddenFields:[],dur:null,count:1,start:today(),end:'',price:'',remind:null};
+  a.type=type; if(!a.hiddenFields)a.hiddenFields=[];
+  let manual=!!a.endManual;
+  if(!a.start)a.start=today();
+  const dur0=a.dur||(tpl?tpl.dur:minimalTpl(type).dur);
+  const valInput=(secret,v,attr)=>`<input ${attr} value="${esc(v)}" autocomplete="off" ${secret?'type="password"':''}>`;
+  const eyeBtn=secret=>secret?`<button type="button" class="i" data-m="eye" aria-label="إظهار">${ic('eye')}</button>`:'';
+  /* صفوف بناء القالب: الاسم والقيمة من المستخدم */
+  const buildRow=(x,v)=>`<div class="frow" data-brow data-id="${x.id}" data-secret="${x.secret?1:''}">
+    <div class="lab"><input data-blabel value="${esc(x.label)}" placeholder="اسم الحقل">${x.id==='name'?'':`<button type="button" class="i" data-m="secT" aria-label="سري أو عادي">${ic(x.secret?'key':'edit')}</button><button type="button" class="i d" data-m="delRow" aria-label="حذف الحقل">${ic('trash')}</button>`}</div>
+    <div class="row" style="margin-top:6px">${valInput(x.secret,v,'data-bv')}${eyeBtn(x.secret)}</div></div>`;
+  /* صفوف القالب الجاهز */
+  const tplRow=x=>{const hid=a.hiddenFields.includes(x.id);
+    return `<div class="frow" data-trow="${x.id}" ${hid?'style="display:none"':''}>
+    ${onlyAcc&&x.id!=='name'?`<input data-tlabel value="${esc((a.fieldLabels&&a.fieldLabels[x.id])||x.label)}" placeholder="اسم الحقل">`:`<label>${esc((a.fieldLabels&&a.fieldLabels[x.id])||x.label)}</label>`}
+    <div class="row" style="margin-top:4px">${valInput(x.secret,a.values[x.id]||'',`data-v="${x.id}"`)}${eyeBtn(x.secret)}${x.id==='name'?'':`<button type="button" class="i" data-m="hideF" data-id="${x.id}" aria-label="إخفاء عن هذا الحساب">${ic('archive')}</button>`}</div></div>`};
+  const extraHTML=x=>`<div class="frow" data-x="${x.id}" data-secret="${x.secret?1:''}"><label>${esc(x.label)} (لهذا الحساب فقط)</label><div class="row">${valInput(x.secret,x.value,'data-xv')}${eyeBtn(x.secret)}<button type="button" class="i d" data-m="delX" aria-label="حذف الحقل">${ic('trash')}</button></div></div>`;
+  const hiddenList=()=>building?'':tpl.fields.filter(x=>!x.hidden&&a.hiddenFields.includes(x.id)).map(x=>`<div class="row" style="margin:6px 0"><small style="flex:1">مخفي عن هذا الحساب: ${esc(x.label)}</small><button type="button" data-m="showF" data-id="${x.id}" style="flex:none">إظهار</button></div>`).join('');
+  openModal(`<h3>${old?'تعديل':'جديد'}: ${type==='sub'?'اشتراك':'حساب'}</h3>
+  ${building?`<small>أول ${type==='sub'?'اشتراك':'حساب'} في هذا المجلد: سمِّ الحقول وأضف ما تريد، وستصير قالباً لما بعده. لا حقول مفروضة عليك.</small>
+  <div id="brows">${buildRow({id:'name',label:'اسم الحساب',secret:false},a.values.name||'')}</div>
+  <div class="grid"><button type="button" data-m="addRow">${ic('plus')}حقل نصي</button><button type="button" data-m="addRowS">${ic('plus')}حقل سري</button></div>`
+  :`${tpl.fields.filter(x=>!x.hidden).map(tplRow).join('')}<div id="hiddenList">${hiddenList()}</div>
+  <div id="extras">${a.extra.map(extraHTML).join('')}</div>
+  <div class="grid"><button type="button" data-m="addX">${ic('plus')}حقل لهذا الحساب فقط</button></div>`}
+  ${type==='sub'?`<div id="subbox">
+   <label>طريقة حساب المدة</label><div class="row"><select id="mode">${building?'':'<option value="">حسب المجلد ('+esc(durName(tpl.dur))+')</option>'}<option value="d30">الشهر 30 يوماً</option><option value="cal">حسب التقويم</option><option value="custom">أيام مخصصة</option></select><input id="days" type="number" min="1" inputmode="numeric" value="${dur0.days||30}"></div>
+   <label>عدد الفترات (الأشهر)</label><input id="count" type="number" min="1" inputmode="numeric" value="${a.count||1}">
+   <div class="row"><div><label>تاريخ البدء</label><input id="start" type="date" value="${a.start}"></div><div><label>تاريخ الانتهاء</label><input id="end" type="date" value="${a.end}"></div></div>
+   <div class="grid"><button type="button" data-m="auto">حساب الانتهاء تلقائياً</button></div>
+   <label>السعر</label><input id="price" value="${esc(a.price)}">
+   <label>أيام التذكير (فارغ = حسب الإعدادات)</label><input id="rem" dir="ltr" placeholder="${DB.settings.remind.join(',')}" value="${a.remind?a.remind.join(','):''}">
+  </div>`:''}
+  <div class="grid"><button class="p" type="button" data-m="save">حفظ</button><button type="button" data-m="cancel">إلغاء</button></div>`);
+  const box=$('#box');
+  const durNow=()=>{const m=$('#mode')?$('#mode').value:'';return m?{mode:m,days:parseInt($('#days').value)||30}:(tpl?tpl.dur:minimalTpl(type).dur)};
+  const sync=()=>{if(type!=='sub')return;$('#days').style.display=$('#mode').value==='custom'?'':'none';if(!manual)$('#end').value=calcEnd($('#start').value,durNow(),$('#count').value)};
+  if(type==='sub'){$('#mode').value=building?dur0.mode:(a.dur?a.dur.mode:'');sync()}
+  box.oninput=box.onchange=e=>{if(!modal)return;modal.dirty=true;if(e.target.id==='end')manual=true;else sync()};
+  box.onclick=async e=>{
+    const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+    if(m==='cancel')return tryClose();
+    if(m==='eye'){const i=b.parentNode.querySelector('input');i.type=i.type==='password'?'text':'password'}
+    if(m==='auto'){manual=false;sync()}
+    if(m==='delX'||m==='delRow'){b.closest('.frow').remove();modal.dirty=true}
+    if(m==='secT'){const r=b.closest('[data-brow]'),sec2=r.dataset.secret!=='1';r.dataset.secret=sec2?'1':'';
+      const v=r.querySelector('[data-bv]');v.type=sec2?'password':'text';b.innerHTML=ic(sec2?'key':'edit');modal.dirty=true}
+    if(m==='addRow'||m==='addRowS'){const d=document.createElement('div');
+      d.innerHTML=buildRow({id:'c'+uid(),label:'',secret:m==='addRowS'},'');
+      $('#brows').appendChild(d.firstChild);modal.dirty=true;
+      box.querySelector('[data-brow]:last-child [data-blabel]').focus()}
+    if(m==='hideF'){if(!a.hiddenFields.includes(b.dataset.id))a.hiddenFields.push(b.dataset.id);
+      box.querySelector(`[data-trow="${b.dataset.id}"]`).style.display='none';
+      $('#hiddenList').innerHTML=hiddenList();modal.dirty=true}
+    if(m==='showF'){a.hiddenFields=a.hiddenFields.filter(x=>x!==b.dataset.id);
+      box.querySelector(`[data-trow="${b.dataset.id}"]`).style.display='';
+      $('#hiddenList').innerHTML=hiddenList();modal.dirty=true}
+    if(m==='addX'){
+      const r=await ask('نوع الحقل الجديد؟',[['نص عادي','t','p'],['سري (مخفي)','s'],['إلغاء',null]]);if(!r)return;
+      const d=document.createElement('div');d.className='frow';d.dataset.new=r;
+      d.innerHTML=`<label>اسم الحقل (لهذا الحساب فقط)</label><div class="row"><input data-label placeholder="مثلاً: رمز PIN"></div><input data-nv placeholder="القيمة" style="margin-top:6px" ${r==='s'?'type="password"':''}>`;
+      $('#extras').appendChild(d);modal.dirty=true;d.querySelector('input').focus();
+    }
+    if(m==='save'){
+      let newTpl=null;
+      if(building){
+        const rows=[...box.querySelectorAll('[data-brow]')].map(r=>({id:r.dataset.id,
+          label:r.querySelector('[data-blabel]').value.trim(),secret:r.dataset.secret==='1',
+          value:r.querySelector('[data-bv]').value.trim()})).filter(x=>x.label||x.id==='name');
+        const nameRow=rows.find(x=>x.id==='name');
+        if(!nameRow||!nameRow.value)return toast('اكتب اسم الحساب');
+        newTpl={type,dur:durNow(),fields:rows.map(x=>({id:x.id,label:x.label||'اسم الحساب',hidden:false,secret:x.secret}))};
+        rows.forEach(x=>a.values[x.id]=x.value);
+      }else{
+        box.querySelectorAll('[data-v]').forEach(i=>a.values[i.dataset.v]=i.value.trim());
+        if(!a.values.name)return toast('اكتب اسم الحساب');
+        if(onlyAcc){a.fieldLabels=a.fieldLabels||{};
+          box.querySelectorAll('[data-trow]').forEach(r=>{const li=r.querySelector('[data-tlabel]');
+            if(!li)return;const id=r.dataset.trow,base=tpl.fields.find(x=>x.id===id);
+            if(li.value.trim()&&li.value.trim()!==base.label)a.fieldLabels[id]=li.value.trim();else delete a.fieldLabels[id]})}
+        a.extra=[...box.querySelectorAll('[data-x]')].map(d=>({id:d.dataset.x,label:(a.extra.find(x=>x.id===d.dataset.x)||{}).label||'حقل',secret:!!d.dataset.secret,value:d.querySelector('[data-xv]').value.trim()}));
+        const added=[...box.querySelectorAll('[data-new]')].map(d=>({id:'c'+uid(),label:d.querySelector('[data-label]').value.trim(),value:d.querySelector('[data-nv]').value.trim(),secret:d.dataset.new==='s'})).filter(x=>x.label);
+        a.extra.push(...added);
+      }
+      /* تنبيه تكرار الباركود إن سمى المستخدم حقلاً كذلك */
+      const bc=fieldsOf({...a,folder:f.id}).find(x=>/باركود/.test(x.label)&&x.value);
+      if(bc){const code=bc.value.replace(/\s/g,'');
+        const dup=DB.accounts.find(x=>x.id!==a.id&&x.folder===f.id&&fieldsOf(x).some(y=>/باركود/.test(y.label)&&y.value.replace(/\s/g,'')===code));
+        if(dup&&!await yes(`الباركود مكرر في «${accName(dup)}». حفظ رغم ذلك؟`,'حفظ'))return}
+      if(type==='sub'){
+        a.start=$('#start').value;a.end=$('#end').value;a.endManual=manual;a.count=Math.max(1,parseInt($('#count').value)||1);a.price=$('#price').value.trim();
+        if(a.start&&a.end&&a.end<a.start)return toast('تاريخ الانتهاء قبل تاريخ البدء');
+        a.remind=parseRem($('#rem').value);
+        a.dur=building?null:($('#mode').value?durNow():null);
+      }
+      if(newTpl){ensureTpls(f);f.tpls[type]=newTpl;syncTpl(f);f.updated=Date.now()}
+      a.updated=Date.now();delete a.demo;
+      if(old)Object.assign(old,a);else DB.accounts.push(a);
+      save();closeModal();if(!old)go('acc',a.id);else render();toast('تم الحفظ');
+    }
+  };
+}
+const parseRem=s=>{const r=[...new Set(String(s).split(/[,،\s]+/).filter(x=>x!=='').map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=365))].sort((a,b)=>b-a);return r.length?r:null};
+
+/* ---------- تعديل القالب (قالب لكل نوع) ---------- */
+function tplForm(f,type){
+  const cur=tplOf(f,type)||minimalTpl(type);
+  const t=JSON.parse(JSON.stringify(cur));
+  const draw=()=>{
+    $('#box').innerHTML=`<h3>قالب ${type==='sub'?'الاشتراكات':'الحسابات'}: ${esc(f.name)}</h3><small>يسري على ${type==='sub'?'اشتراكات':'حسابات'} هذا المجلد. إخفاء الحقل لا يمسح بياناته، وحذفه من القالب يخفيه عن العرض فقط.</small>
+    ${type==='sub'?`<label>طريقة حساب المدة</label><div class="row"><select id="tmode"><option value="d30">الشهر 30 يوماً</option><option value="cal">حسب التقويم</option><option value="custom">أيام مخصصة</option></select><input id="tdays" type="number" min="1" value="${t.dur.days||30}"></div>`:''}
+    <h2>الحقول</h2>${t.fields.map((x,i)=>`<div class="card"><div class="row"><input data-l="${i}" value="${esc(x.label)}"><button class="i" data-t="up" data-i="${i}" aria-label="أعلى">${ic('up')}</button><button class="i" data-t="down" data-i="${i}" aria-label="أسفل">${ic('down')}</button>${x.id==='name'?'':`<button class="i d" data-t="del" data-i="${i}" aria-label="حذف من القالب">${ic('trash')}</button>`}</div>${x.id==='name'?'':`<label class="ck"><input type="checkbox" data-s="${i}" ${x.hidden?'':'checked'}>ظاهر</label><label class="ck"><input type="checkbox" data-sec="${i}" ${x.secret?'checked':''}>سري (مخفي)</label>`}</div>`).join('')}
+    <div class="grid"><button data-t="add">${ic('plus')}حقل نصي</button><button data-t="addS">${ic('plus')}حقل سري</button><button class="p" data-t="save">حفظ القالب</button><button data-t="cancel">إلغاء</button></div>`;
+    if(type==='sub'){$('#tmode').value=t.dur.mode;$('#tdays').style.display=t.dur.mode==='custom'?'':'none'}
+  };
+  openModal('');draw();
+  const box=$('#box');
+  box.oninput=box.onchange=e=>{const x=e.target;if(!modal)return;modal.dirty=true;
+    if(x.dataset.l!==undefined)t.fields[x.dataset.l].label=x.value;
+    if(x.dataset.s!==undefined)t.fields[x.dataset.s].hidden=!x.checked;
+    if(x.dataset.sec!==undefined)t.fields[x.dataset.sec].secret=x.checked;
+    if(x.id==='tmode'){t.dur.mode=x.value;$('#tdays').style.display=x.value==='custom'?'':'none'}
+    if(x.id==='tdays')t.dur.days=parseInt(x.value)||30};
+  box.onclick=async e=>{
+    const b=e.target.closest('[data-t]');if(!b)return;const k=b.dataset.t,i=+b.dataset.i;
+    if(k==='cancel')return tryClose();
+    if(k==='up'||k==='down'){const j=i+(k==='up'?-1:1);if(j<0||j>=t.fields.length)return;[t.fields[i],t.fields[j]]=[t.fields[j],t.fields[i]]}
+    else if(k==='del'){if(!await yes(`حذف حقل «${t.fields[i].label}» من القالب؟ بياناته تبقى محفوظة ولا تظهر.`,'حذف'))return;t.fields.splice(i,1)}
+    else if(k==='add'||k==='addS')t.fields.push({id:'c'+uid(),label:'حقل جديد',hidden:false,secret:k==='addS'});
+    else if(k==='save'){
+      const o=cur.dur, changed=type==='sub'&&(o.mode!==t.dur.mode||(t.dur.mode==='custom'&&o.days!==t.dur.days));
+      let all=false;
+      if(changed){const r=await ask('تغيرت طريقة حساب المدة. متى تطبق على الاشتراكات الحالية؟',[['من التجديد القادم','next','p'],['طبّق على الكل الآن','all'],['إلغاء',null]]);if(!r)return;all=r==='all'}
+      t.fields.forEach(x=>x.label=x.label.trim()||'حقل');
+      ensureTpls(f);f.tpls[type]=t;syncTpl(f);f.updated=Date.now();
+      if(all)DB.accounts.filter(a=>a.folder===f.id&&a.type==='sub'&&!a.dur&&!a.endManual&&a.start).forEach(a=>{a.end=calcEnd(a.start,t.dur,a.count);a.updated=Date.now()});
+      save();closeModal();render();return toast('تم حفظ القالب');
+    }
+    modal.dirty=true;draw();
+  };
+}
+
+/* ---------- إدارة الأقسام ---------- */
+function secMgr(){
+  const draw=()=>{
+    $('#box').innerHTML=`<h3>الأقسام</h3><small>أضف واحذف وأخفِ وغيّر الاسم ورتّب بحرية. الإخفاء لا يحذف شيئاً.</small>`+
+    DB.sections.map((x,i)=>`<div class="card"><div class="row"><span class="chip">${ic(secIcon(x))}</span><b style="flex:1">${esc(x.name)}${x.hidden?' <small>(مخفي)</small>':''}</b>
+      <button class="i" data-s="up" data-i="${i}" aria-label="أعلى">${ic('up')}</button><button class="i" data-s="down" data-i="${i}" aria-label="أسفل">${ic('down')}</button></div>
+      <div class="grid"><button data-s="ren" data-i="${i}">تغيير الاسم</button><button data-s="hide" data-i="${i}">${x.hidden?'إظهار':'إخفاء'}</button><button class="d" data-s="del" data-i="${i}">حذف</button></div></div>`).join('')+
+    `<div class="grid"><button class="p" data-s="add">${ic('plus')}قسم جديد</button><button data-s="close">إغلاق</button></div>`;
+  };
+  openModal('');draw();
+  const box=$('#box');box.oninput=box.onchange=null;
+  box.onclick=async e=>{
+    const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s,i=+b.dataset.i,x=DB.sections[i];
+    if(k==='close'){closeModal();return render()}
+    if(k==='up'||k==='down'){const j=i+(k==='up'?-1:1);if(j<0||j>=DB.sections.length)return;[DB.sections[i],DB.sections[j]]=[DB.sections[j],DB.sections[i]]}
+    else if(k==='hide')x.hidden=!x.hidden;
+    else if(k==='ren'){const n=await askName('اسم القسم',x.name);if(!n)return;x.name=n}
+    else if(k==='add'){const n=await askName('قسم جديد','');if(!n)return;DB.sections.push({id:uid(),name:n,hidden:false})}
+    else if(k==='del'){const n=inSec(x.id).length;
+      if(!await yes(`حذف قسم «${x.name}» ومجلداته و${n} من الحسابات؟`,'حذف'))return;
+      const ids=new Set(inSec(x.id).map(a=>a.id));
+      DB.accounts=DB.accounts.filter(a=>!ids.has(a.id));DB.folders=DB.folders.filter(f=>f.sec!==x.id);
+      DB.sections.splice(i,1)}
+    save();draw();
+  };
+}
+function askName(title,value){
+  return new Promise(res=>{
+    const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000b;z-index:26;display:flex;align-items:center;justify-content:center;padding:20px';
+    d.innerHTML=`<div class="card" style="max-width:420px"><h3>${esc(title)}</h3><input id="anv" value="${esc(value)}"><div class="grid"><button class="p" data-v="1">حفظ</button><button data-v="">إلغاء</button></div></div>`;
+    d.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v?d.querySelector('#anv').value.trim():null;d.remove();res(v||null)};
+    document.body.appendChild(d);d.querySelector('#anv').focus();
+  });
+}
+
+/* ---------- التجديد ---------- */
+function renewForm(a){
+  const _t=tplOf(folOf(a.folder),'sub');const dur=a.dur||(_t?_t.dur:minimalTpl('sub').dur);let manual=false;
+  openModal(`<h3>تجديد</h3><small>الانتهاء الحالي: ${a.end||'-'} • الطريقة: ${esc(durName(dur))}</small>
+  <label>تاريخ البدء</label><input id="rs" type="date" value="${today()}">
+  <label>عدد الفترات (الأشهر)</label><input id="rc" type="number" min="1" value="${a.count||1}">
+  <label>تاريخ الانتهاء</label><input id="re" type="date">
+  <label>السعر (اختياري)</label><input id="rp" value="${esc(a.price)}">
+  <div class="grid"><button class="p" id="rok">تجديد</button><button id="rx">إلغاء</button></div>`);
+  const sync=()=>{if(!manual)$('#re').value=calcEnd($('#rs').value,dur,$('#rc').value)};sync();
+  const box=$('#box');box.onclick=null;
+  box.oninput=box.onchange=e=>{if(!modal)return;modal.dirty=true;if(e.target.id==='re')manual=true;else sync()};
+  $('#rx').onclick=tryClose;
+  $('#rok').onclick=()=>{
+    const s=$('#rs').value,en=$('#re').value;
+    if(!s||!en||en<s)return toast('تأكد من التاريخين');
+    a.history.push({date:today(),start:s,end:en,prevEnd:a.end,price:$('#rp').value.trim(),days:toN(en)-toN(s)});
+    Object.assign(a,{start:s,end:en,endManual:manual,count:Math.max(1,parseInt($('#rc').value)||1),price:$('#rp').value.trim(),stopped:false,archived:false,updated:Date.now()});
+    save();closeModal();render();toast('تم التجديد');
+  };
+}
+
+/* ---------- المشاركة والتقويم ---------- */
+function download(name,text,type){
+  const u=URL.createObjectURL(new Blob([text],{type})),l=document.createElement('a');
+  l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+}
+const isNotes=f=>f.id==='notes'||/ملاحظات/.test(f.label);
+function shareRows(a,notes){
+  const rows=fieldsOf(a).filter(f=>f.value&&(!isNotes(f)||notes)).map(f=>[f.label,f.value]);
+  if(a.type==='sub')rows.push(...[['تاريخ البدء',a.start],['تاريخ الانتهاء',a.end],['السعر',a.price]].filter(x=>x[1]));
+  return rows;
+}
+const shareText=rows=>rows.map(r=>`${r[0]}: ${r[1]}`).join('\n');
+function shareHTML(title,rows){
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+:root{--bg:#0c1210;--card:#16201c;--line:#2a3a34;--tx:#e9f2ec;--mu:#9db3a8;--ac:#34d399;--ac2:#10b981;--onac:#04241a}
+@media(prefers-color-scheme:light){:root{--bg:#f2f7f4;--card:#fff;--line:#cfded4;--tx:#15241c;--mu:#5c7266;--ac:#059669;--onac:#fff}}
+*{box-sizing:border-box}body{font-family:system-ui,Tahoma,sans-serif;background:var(--bg);color:var(--tx);max-width:540px;margin:auto;padding:18px 14px 40px}
+h2{font-size:20px;margin:6px 0 14px;display:flex;align-items:center;gap:10px}
+h2::before{content:'';width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.row{display:flex;gap:10px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:9px 0}
+p{flex:1;min-width:0;margin:0}small{display:block;color:var(--mu);font-size:13px}
+span{overflow-wrap:anywhere;white-space:pre-wrap;unicode-bidi:plaintext;font-size:16px}
+button{font:inherit;font-weight:700;min-width:96px;min-height:56px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--onac);border:0;border-radius:12px;padding:12px 18px;cursor:pointer}
+button:active{transform:scale(.97)}footer{color:var(--mu);font-size:12px;text-align:center;margin-top:18px}
+</style></head><body><h2>${esc(title)}</h2>${rows.map(r=>`<div class="row"><p><small>${esc(r[0])}</small><span>${esc(r[1])}</span></p><button>نسخ</button></div>`).join('')}<footer>Subs Keeper</footer><script>document.onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=b.parentNode.querySelector('span').textContent;function old(){var t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}function done(){b.textContent='تم النسخ ✓';setTimeout(function(){b.textContent='نسخ'},1400)}if(navigator.clipboard)navigator.clipboard.writeText(v).then(done).catch(function(){old();done()});else{old();done()}}<\/script></body></html>`;
+}
+const waPhone=p=>{let d=String(p||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('07')&&d.length===11)d='964'+d.slice(1);return d};
+function shareForm(a){
+  openModal(`<h3>مشاركة</h3>
+  ${fieldsOf(a).some(f=>isNotes(f)&&f.value)?'<label class="ck"><input type="checkbox" id="sn">تضمين الملاحظات الداخلية</label>':''}
+  <small>المشاركة تتضمن كلمة المرور إن وجدت.</small>
+  <div class="grid"><button class="p" id="swa">واتساب</button><button id="stx">نسخ النص</button><button id="sht">ملف HTML</button><button id="spdf">طباعة / PDF</button></div><div class="grid"><button id="sx">إغلاق</button></div>`);
+  $('#box').onclick=$('#box').oninput=$('#box').onchange=null;
+  const rows=()=>shareRows(a,$('#sn')?.checked), fname=()=>(accName(a).replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'account')+'.html';
+  const phone=()=>{const f=fieldsOf(a).find(x=>!x.secret&&x.value&&(/هاتف|جوال|واتساب|موبايل/.test(x.label)||x.id==='ownerPhone'));return f?f.value:''};
+  $('#swa').onclick=()=>window.open('https://wa.me/'+waPhone(phone())+'?text='+encodeURIComponent(shareText(rows())),'_blank');
+  $('#stx').onclick=()=>copy(shareText(rows()));
+  $('#sht').onclick=async()=>{
+    const html=shareHTML(accName(a),rows());
+    try{const file=new File([html],fname(),{type:'text/html'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
+    download(fname(),html,'text/html');toast('تم تنزيل الملف');
+  };
+  $('#spdf').onclick=()=>{$('#print').innerHTML=`<h1>${esc(accName(a))}</h1>`+rows().map(r=>`<p><b>${esc(r[0])}:</b> <bdi>${esc(r[1])}</bdi></p>`).join('');print()};
+  $('#sx').onclick=closeModal;
+}
+function ics(a){
+  if(!a.end)return toast('لا يوجد تاريخ انتهاء');
+  const c=s=>s.replace(/-/g,''), e=s=>String(s).replace(/[\\;,]/g,'\\$&').replace(/\n/g,' ');
+  const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  const ev=remindOf(a).map((n,i)=>{const d=addDays(a.end,-n),t=e((n?`بعد ${n} يوم ينتهي: `:'ينتهي اليوم: ')+accName(a));
+    return ['BEGIN:VEVENT',`UID:${a.id}-${i}@subskeeper`,`DTSTAMP:${stamp}`,`SEQUENCE:${Math.floor(Date.now()/1000)}`,`DTSTART;VALUE=DATE:${c(d)}`,`DTEND;VALUE=DATE:${c(addDays(d,1))}`,`SUMMARY:${t}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${t}`,'TRIGGER:PT9H','END:VALARM','END:VEVENT'].join('\r\n')});
+  download(`SubsKeeper-reminder-${a.end}.ics`,['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SubsKeeper//AR',...ev,'END:VCALENDAR'].join('\r\n'),'text/calendar');
+  toast('افتح الملف المنزل لإضافته للتقويم');
+}
+
+/* ---------- النسخ الاحتياطي ---------- */
+function exportData(mark=true){
+  const d=JSON.parse(JSON.stringify(DB));d.settings.pin='';
+  if(mark){DB.settings.lastBackup=d.settings.lastBackup=today();save()}
+  download(`SubsKeeper-${today()}.json`,JSON.stringify(d,null,1),'application/json');
+}
+const validData=d=>d&&d.app==='SubsKeeper'&&Array.isArray(d.sections)&&Array.isArray(d.folders)&&Array.isArray(d.accounts)&&d.settings&&
+  d.folders.every(f=>d.sections.some(s=>s.id===f.sec))&&d.accounts.every(a=>a.values&&Array.isArray(a.extra)&&Array.isArray(a.history)&&d.folders.some(f=>f.id===a.folder))&&
+  [...d.sections,...d.folders,...d.accounts].every(x=>/^[\w-]+$/.test(x.id))&&
+  d.folders.every(f=>[f.tpl,f.tpls&&f.tpls.sub,f.tpls&&f.tpls.account].every(t=>!t||(Array.isArray(t.fields)&&t.fields.every(x=>/^[\w-]+$/.test(x.id)))))&&d.accounts.every(a=>a.extra.every(x=>/^[\w-]+$/.test(x.id))&&[a.start,a.end].every(v=>!v||/^\d{4}-\d\d-\d\d$/.test(v))&&a.history.every(h=>[h.start,h.end,h.date,h.prevEnd].every(v=>!v||/^\d{4}-\d\d-\d\d$/.test(v))&&Number.isFinite(h.days))&&(!a.remind||a.remind.every(Number.isFinite)));
+function merge(d){
+  const smap={},fmap={},same=(a,b)=>a.replace(/\s/g,'')===b.replace(/\s/g,'');
+  d.sections.forEach(s=>{const m=secOf(s.id)||DB.sections.find(x=>same(x.name,s.name))||(s.kind&&DB.sections.find(x=>x.kind===s.kind));if(m)smap[s.id]=m.id;else{DB.sections.push(s);smap[s.id]=s.id}});
+  d.folders.forEach(f=>{f.sec=smap[f.sec];ensureTpls(f);const m=folOf(f.id)||DB.folders.find(x=>x.sec===f.sec&&same(x.name,f.name));
+    if(!m){DB.folders.push(f);fmap[f.id]=f.id;return}
+    fmap[f.id]=m.id;ensureTpls(m);
+    ['sub','account'].forEach(ty=>{if(!m.tpls[ty])m.tpls[ty]=f.tpls[ty];
+      else if(f.tpls[ty])f.tpls[ty].fields.forEach(x=>{if(!m.tpls[ty].fields.some(y=>y.id===x.id))m.tpls[ty].fields.push(x)})});
+    syncTpl(m)});
+  d.accounts.forEach(a=>{a.folder=fmap[a.folder];const m=accOf(a.id);if(!m)DB.accounts.push(a);else if((a.updated||0)>(m.updated||0))Object.assign(m,a)});
+}
+async function importFile(file){
+  let d;try{d=JSON.parse(await file.text())}catch(e){}
+  let ok=false;try{ok=validData(d)}catch(e){}
+  if(!ok)return toast('الملف ليس نسخة صالحة من Subs Keeper');
+  const r=await ask('طريقة الاستيراد؟ ستنزل نسخة من بياناتك الحالية أولاً.',[['دمج','merge','p'],['استبدال','replace','d'],['إلغاء',null]]);
+  if(!r)return;
+  exportData(false);
+  migrate(d);
+  if(r==='merge')merge(d);else{const pin=DB.settings.pin;DB=d;DB.settings.pin=pin;DB.settings.remind=parseRem(DB.settings.remind)||[3,0]}
+  save();render();toast('تم الاستيراد');
+}
+
+/* ---------- القفل ---------- */
+function hash(s){let h=2166136261;for(let k=0;k<5000;k++)for(const c of s+'sk'+k%7){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return String(h>>>0)}
+function lock(){
+  if(!DB.settings.pin)return;
+  if(asking)asking();if(modal&&!modal.dirty)closeModal();
+  const l=$('#lock');l.style.display='flex';
+  l.innerHTML=`<h2>Subs Keeper</h2><input id="lp" type="password" inputmode="numeric" placeholder="الرمز"><button class="p" id="lok">فتح</button><button id="lf">نسيت الرمز</button>`;
+  const tryOpen=()=>{if(hash($('#lp').value)===DB.settings.pin){l.style.display='none';l.innerHTML=''}else toast('الرمز غير صحيح')};
+  $('#lok').onclick=tryOpen;$('#lp').onkeydown=e=>{if(e.key==='Enter')tryOpen()};
+  $('#lf').onclick=async()=>{if(await yes('لا يمكن استرجاع الرمز. الحل الوحيد مسح كل البيانات ثم استيراد نسخة احتياطية.','مسح')&&await yes('تأكيد أخير: مسح كل البيانات؟','مسح'))wipe()};
+}
+function wipe(){
+  const d=fresh();d.folders=[];d.accounts=[];DB=d;save();$('#lock').style.display='none';stack=[{s:'home'}];render();toast('تم المسح');
+}
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else{autoArchive();if(hiddenAt&&Date.now()-hiddenAt>60000)lock();if(!modal&&cur().s!=='settings'&&document.activeElement?.id!=='q')render()}});
+
+/* ---------- الأحداث ---------- */
+const A={
+  back,
+  settings:()=>go('settings'),
+  sec:id=>go('sec',id),fol:id=>go('fol',id),acc:id=>go('acc',id),
+  filters:()=>{showF=!showF;render()},
+  clearF:()=>{filt={sec:'',fol:'',st:'',days:'',owner:''};q='';render()},
+  expired:()=>{filt.st='expired';showF=true;render()},
+  addSec:async()=>{const r=await ask('نوع القسم الجديد؟',[['قسم عام','general','p'],['قسم حسابات','accounts'],['إلغاء',null]]);
+    if(!r)return;
+    prompt2(r==='accounts'?'اسم قسم الحسابات':'اسم القسم العام','',n=>{const sec={id:uid(),name:n};if(r==='accounts')sec.kind='accounts';DB.sections.push(sec);save();render()})},
+  shareApp:async()=>{const text='Subs Keeper — إدارة الحسابات والاشتراكات\n'+SITE;
+    try{await navigator.share({title:'Subs Keeper',text,url:SITE})}catch(e){copy(text)}},
+  sitePage:()=>window.open(SITE,'_blank'),
+  checkUpd:()=>checkUpdates(true),
+  renSec:()=>{const s=secOf(cur().id);prompt2('اسم القسم',s.name,n=>{s.name=n;save();render()})},
+  delSec:async()=>{const id=cur().id,n=inSec(id).length;if(!await yes(`حذف القسم ومجلداته و${n} من الحسابات؟`,'حذف'))return;const ids=new Set(inSec(id).map(a=>a.id));DB.accounts=DB.accounts.filter(a=>!ids.has(a.id));DB.folders=DB.folders.filter(f=>f.sec!==id);DB.sections=DB.sections.filter(s=>s.id!==id);save();back()},
+  addFol:()=>{const sec=cur().id,onlyAcc=secOf(sec).kind==='accounts';prompt2(onlyAcc?'اسم الشخص':'مجلد جديد','',n=>{const f={id:uid(),sec,name:n,tpls:{sub:null,account:null},tpl:null,updated:Date.now()};DB.folders.push(f);save();go('fol',f.id)})},
+  renFol:()=>{const f=folOf(cur().id);prompt2('اسم المجلد',f.name,n=>{f.name=n;delete f.demo;save();render()})},
+  delFol:async()=>{const id=cur().id,n=DB.accounts.filter(a=>a.folder===id).length;if(!await yes(`حذف المجلد و${n} من الحسابات؟`,'حذف'))return;DB.accounts=DB.accounts.filter(a=>a.folder!==id);DB.folders=DB.folders.filter(f=>f.id!==id);save();back()},
+  addAcc:async()=>{const f=folOf(cur().id),sec=secOf(f.sec);
+    if(sec&&sec.kind==='accounts')return accForm(f.id,null,'account');
+    const r=await ask('ماذا تضيف؟',[['اشتراك (له انتهاء)','sub','p'],['حساب فقط','account'],['إلغاء',null]]);
+    if(r)accForm(f.id,null,r)},
+  editAcc:()=>accForm(accOf(cur().id).folder,cur().id),
+  tpl:async()=>{const f=folOf(cur().id),sec=secOf(f.sec);
+    if(sec&&sec.kind==='accounts')return tplForm(f,'account');
+    const r=await ask('أي قالب تعدل؟',[['قالب الاشتراكات','sub','p'],['قالب الحسابات','account'],['إلغاء',null]]);
+    if(r)tplForm(f,r)},
+  secMgr:()=>secMgr(),
+  theme:id=>{DB.settings.theme=id;save();applyTheme();render()},
+  folType:id=>{folType=id;render()},
+  togArch:()=>{showArch=!showArch;render()},
+  archiveAcc:()=>{const a=accOf(cur().id);a.archived=!a.archived;a.updated=Date.now();save();render();toast(a.archived?'تمت الأرشفة':'أُلغيت الأرشفة')},
+  renew:()=>renewForm(accOf(cur().id)),
+  share:()=>shareForm(accOf(cur().id)),
+  ics:()=>ics(accOf(cur().id)),
+  stop:()=>{const a=accOf(cur().id);a.stopped=!a.stopped;a.updated=Date.now();save();render()},
+  delAcc:async()=>{if(!await yes('حذف هذا الحساب نهائياً؟','حذف'))return;DB.accounts=DB.accounts.filter(a=>a.id!==cur().id);save();back()},
+  eye:id=>{shown.has(id)?shown.delete(id):shown.add(id);render()},
+  copy:id=>copy(fieldsOf(accOf(cur().id)).find(f=>f.id===id).value),
+  copyv:(id,b)=>copy(b.dataset.v),
+  saveArch:()=>{const v=parseInt($('#autoArch').value,10);if(!Number.isInteger(v)||v<0||v>3650)return toast('اكتب عدد أيام صحيحاً، أو 0 لتعطيل الأرشفة');DB.settings.autoArchive=v;save();autoArchive();render();toast('تم الحفظ')},
+  saveRem:()=>{const r=parseRem($('#rem').value);if(!r)return toast('اكتب أرقاماً مثل 3,0');DB.settings.remind=r;save();render();toast('تم الحفظ')},
+  pin:()=>{openModal(`<h3>رمز القفل</h3><label>الرمز (4 أرقام أو أكثر)</label><input id="p1" type="password" inputmode="numeric"><label>أعد كتابته</label><input id="p2" type="password" inputmode="numeric"><div class="grid"><button class="p" id="pk">حفظ</button><button id="px">إلغاء</button></div>`);
+    $('#box').onclick=$('#box').oninput=$('#box').onchange=null;$('#px').onclick=closeModal;
+    $('#pk').onclick=()=>{const v=$('#p1').value;if(v.length<4)return toast('4 أرقام على الأقل');if(v!==$('#p2').value)return toast('الرمزان غير متطابقين');DB.settings.pin=hash(v);save();closeModal();render();toast('تم تفعيل القفل')}},
+  unpin:async()=>{if(await yes('إلغاء قفل التطبيق؟')){DB.settings.pin='';save();render()}},
+  export:()=>{exportData();render();toast('تم تنزيل النسخة')},
+  import:()=>$('#file').click(),
+  reset:async()=>{if(await yes('مسح كل البيانات؟ صدّر نسخة قبل ذلك.','مسح')&&await yes('تأكيد أخير؟','مسح'))wipe()}
+};
+$('#app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.id,b)});
+$('#app').addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;$('#res').innerHTML=homeBody()}
+  if(e.target.id==='fq'){folQ=e.target.value;$('#folres').innerHTML=folBody(folOf(cur().id))}});
+$('#app').addEventListener('change',e=>{const x=e.target;
+  if(x.dataset.f){filt[x.dataset.f]=x.value;if(x.dataset.f==='sec')filt.fol='';render()}
+  if(x.id==='file'&&x.files[0]){importFile(x.files[0]);x.value=''}
+});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')tryClose()});
+
+const cmpVer=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);
+  for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
+async function checkUpdates(manual){
+  const b=$('#updBtn');if(b){b.disabled=true;b.textContent='جارٍ التحقق…'}
+  try{
+    const r=await fetch(SITE+'version.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('http');
+    const info=await r.json();
+    try{localStorage.setItem('subskeeper.updcheck',String(Date.now()))}catch(e){}
+    if(info.version&&cmpVer(info.version,VER)>0){
+      const v=await ask(`يوجد إصدار أحدث: ${info.version} (عندك ${VER}). تنزيله الآن؟`,[['تنزيل','dl','p'],['لاحقاً',null]]);
+      if(v==='dl'){const url=info.url||APK_URL;
+        if(window.AndroidBridge&&AndroidBridge.downloadUpdate)AndroidBridge.downloadUpdate(url,'Subs-Keeper.apk');
+        else window.open(url,'_blank');}
+    }else if(manual)toast('عندك أحدث إصدار');
+  }catch(e){if(manual)toast('تعذر التحقق من التحديثات، تأكد من الإنترنت')}
+  if(b){b.disabled=false;b.textContent='التحقق من التحديثات'}
+}
+function applyTheme(){
+  const th=DB.settings.theme||'dark';
+  const light=th==='light'||(th==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.theme=light?'light':'dark';
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#f2f7f4':'#0c1210';
+}
+matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(DB.settings.theme==='auto')applyTheme()});
+load();applyTheme();autoArchive();render();lock();
+setTimeout(()=>{let last=0;try{last=+localStorage.getItem('subskeeper.updcheck')||0}catch(e){}
+  if(Date.now()-last>86400000)checkUpdates(false)},6000);
+</script>
+</body>
+</html>
