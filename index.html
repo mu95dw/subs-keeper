@@ -272,7 +272,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.7.9', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.8.0', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -561,6 +561,9 @@ const noteOf=id=>IDX?IDX.note.get(id):DB.notes.find(x=>x.id===id);const nfolOf=i
 const sysFolOf=secId=>DB.folders.find(f=>f.system&&f.sec===secId);
 const cloneObj=o=>JSON.parse(JSON.stringify(o));
 const copyName=n=>String(n||'بدون اسم').trim()+' (نسخة)';
+/* v1.8.0 رقم الهاتف: زر فتح بصف النسخ مثل الرابط، يخيّر اتصال/واتساب/واتساب أعمال/تليجرام */
+const phoneDigits=p=>{let d=String(p||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('07')&&d.length===11)d='964'+d.slice(1);return d};
+const isPhoneField=x=>!x.secret&&x.kind!=='link'&&x.kind!=='note'&&(/هاتف|جوال|واتساب|موبايل|phone|mobile/i.test(x.label||'')||x.id==='ownerPhone')&&/^\+?[\d\s\-()٠-٩]+$/.test(String(x.value||'').trim())&&phoneDigits(x.value).length>=7&&phoneDigits(x.value).length<=15;
 const noteFontCls=n=>'nf-'+((n&&n.fontSize)||DB.settings.noteFont||'m');
 /* قائمة مهام الملاحظة: body يبقى نصاً متزامناً للبحث والنسخ والنسخ الاحتياطي */
 const stripTaskNo=t=>String(t||'').replace(/^\s*(?:[-*•☐☑✓]\s*)?(?:\d+|[٠-٩]+)\s*[-.)ـ:]+\s*/,'').replace(/^[-–—]+\s*/,'').trim();
@@ -1591,7 +1594,7 @@ const V={
     /* ترتيب العرض هو ترتيب النموذج: الحقول وURI وTOTP وقسم الانتهاء والتفاصيل، كلها قابلة للنقل */
     const blocks={};
     fieldsOf(a).filter(x=>x.value&&x.id!=='name').forEach(x=>{const hide=x.secret&&!shown.has(x.id);
-      blocks[x.id]=`<div class="card field"><div><small>${esc(x.label)}</small><span class="val" ${x.kind==='link'?'dir="ltr"':''}>${hide?'••••••••':esc(x.kind==='link'?uriLabel(normUri(x.value)):x.value)}</span></div>${x.kind==='link'?`<button class="i" data-a="openLink" data-id="${x.id}" aria-label="فتح الرابط">${ic('share')}</button>`:''}${x.secret?`<button class="i" data-a="eye" data-id="${x.id}" aria-label="إظهار">${ic('eye')}</button>`:''}<button class="i" data-a="copy" data-id="${x.id}" aria-label="نسخ">${ic('copy')}</button></div>`});
+      blocks[x.id]=`<div class="card field"><div><small>${esc(x.label)}</small><span class="val" ${x.kind==='link'?'dir="ltr"':''}>${hide?'••••••••':esc(x.kind==='link'?uriLabel(normUri(x.value)):x.value)}</span></div>${x.kind==='link'?`<button class="i" data-a="openLink" data-id="${x.id}" aria-label="فتح الرابط">${ic('share')}</button>`:isPhoneField(x)?`<button class="i" data-a="openPhone" data-id="${x.id}" aria-label="فتح الرقم">${ic('phone')}</button>`:''}${x.secret?`<button class="i" data-a="eye" data-id="${x.id}" aria-label="إظهار">${ic('eye')}</button>`:''}<button class="i" data-a="copy" data-id="${x.id}" aria-label="نسخ">${ic('copy')}</button></div>`});
     if(a.uri)blocks['__uri']=`<div class="card field"><div><small>الموقع (URI)</small><span class="val" dir="ltr">${esc(uriLabel(a.uri))}</span></div><button class="i" data-a="openUri" aria-label="فتح">${ic('share')}</button><button class="i" data-a="copyv" data-v="${esc(a.uri)}" aria-label="نسخ">${ic('copy')}</button></div>`;
     if(a.totp)blocks['__totp']=`<div class="card field"><div><small>رمز التحقق TOTP</small><span class="val" id="totpVal" dir="ltr">------</span></div><button class="i" data-a="copyTotp" aria-label="نسخ الرمز">${ic('copy')}</button></div>`;
     let extra='';
@@ -1778,8 +1781,8 @@ function accForm(folderId,accId){
       const v=r.querySelector('[data-bv]');v.type=sec2?'password':'text';b.innerHTML=ic(sec2?'key':'edit');modal.dirty=true}
     if(m==='addRow'||m==='addRowS'){const d=document.createElement('div');
       d.innerHTML=buildRow({id:'c'+uid(),label:'',secret:m==='addRowS'},'');
-      $('#fields').appendChild(d.firstChild);modal.dirty=true;
-      box.querySelector('[data-brow]:last-child [data-blabel]').focus()}
+      const row=d.firstChild;$('#fields').appendChild(row);modal.dirty=true;
+      const inp=row.querySelector('[data-blabel]');inp.scrollIntoView({block:'center'});inp.focus()}
     if(m==='hideF'){if(!a.hiddenFields.includes(b.dataset.id))a.hiddenFields.push(b.dataset.id);
       box.querySelector(`[data-trow="${b.dataset.id}"]`).style.display='none';
       $('#hiddenList').innerHTML=hiddenList();modal.dirty=true}
@@ -1793,11 +1796,11 @@ function accForm(folderId,accId){
         const kind=r==='rowLink'?'link':r==='rowNote'?'note':'';
         const nid='c'+uid();
         const d=document.createElement('div');
-        d.innerHTML=buildRow({id:nid,label:kind==='link'?'رابط':kind==='note'?'ملاحظة':'',secret:r==='rowS',kind},'');
+        d.innerHTML=buildRow({id:nid,label:'',secret:r==='rowS',kind},'');
         const anchor=box.querySelector('[data-oid="__uri"]');
         if(anchor)$('#fields').insertBefore(d.firstChild,anchor);else $('#fields').appendChild(d.firstChild);
         modal.dirty=true;
-        const inp=box.querySelector(`[data-brow][data-id="${nid}"] [data-bv]`);if(inp)inp.focus();return;
+        const inp=box.querySelector(`[data-brow][data-id="${nid}"] [data-blabel]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}return;
       }
       const type=await ask('شنو تريد تضيف؟',[['رابط','link','p'],['ملاحظة','note'],['حقل نصي','text'],['حقل سري (مخفي)','secret'],['إلغاء',null]]);
       if(!type)return;
@@ -1806,17 +1809,19 @@ function accForm(folderId,accId){
         [[ 'لهذه البطاقة فقط','x','p'],['اعتباره قالباً للمجلد','t'],['إلغاء',null]]);
       if(!scope)return;
       const kind=type==='link'?'link':type==='note'?'note':'';
-      const x={id:'c'+uid(),label:kind==='link'?'رابط':kind==='note'?'ملاحظة':'',secret:type==='secret',kind};
+      const x={id:'c'+uid(),label:'',secret:type==='secret',kind};
       const d=document.createElement('div');
       d.innerHTML=`<div class="frow" data-newfield="${x.id}" data-oid="${x.id}" data-scope="${scope}" data-secret="${x.secret?'1':''}" data-kind="${kind}"><div class="lab">${handle}<input data-label value="${esc(x.label)}" placeholder="اسم الحقل"></div><small>${scope==='t'?'قالب للمجلد: يثبت فارغاً بالبطاقات الجديدة':'لهذه البطاقة فقط'}</small><div class="row">${kindVal(x,'','data-nv')}${kind?'':genBtn}${eyeBtn(x.secret)}<button type="button" class="i d" data-m="delX" aria-label="حذف الحقل">${ic('trash')}</button></div></div>`;
       const anchor=box.querySelector('[data-oid="__uri"]');
       if(anchor)$('#fields').insertBefore(d.firstChild,anchor);else $('#fields').appendChild(d.firstChild);
       modal.dirty=true;
-      const inp=box.querySelector(`[data-newfield="${x.id}"] [data-nv]`);if(inp)inp.focus();
+      const inp=box.querySelector(`[data-newfield="${x.id}"] [data-label]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}
     }
     if(m==='save'){
       let newTpl=null;
       if(building){
+        const badB=[...box.querySelectorAll('[data-brow]')].find(r=>r.dataset.id!=='name'&&!r.querySelector('[data-blabel]').value.trim());
+        if(badB){const inp=badB.querySelector('[data-blabel]');inp.scrollIntoView({block:'center'});inp.focus();return toast('اكتب اسم الحقل، أو احذف الحقل')}
         const rows=[...box.querySelectorAll('[data-brow]')].map(r=>({id:r.dataset.id,
           label:r.querySelector('[data-blabel]').value.trim(),secret:r.dataset.secret==='1',kind:r.dataset.kind||'',
           value:r.querySelector('[data-bv]').value.trim()})).filter(x=>x.label||x.id==='name');
@@ -1825,6 +1830,8 @@ function accForm(folderId,accId){
         newTpl={type:'item',dur:durNow(),fields:rows.map(x=>({id:x.id,label:x.label||'عنوان البطاقة',hidden:false,secret:x.secret,...(x.kind?{kind:x.kind}:{})}))};
         rows.forEach(x=>a.values[x.id]=x.value);
       }else{
+        const badL=box.querySelector('[data-tlabel],[data-xlabel],[data-label]')&&[...box.querySelectorAll('[data-tlabel],[data-xlabel],[data-label]')].find(i=>!i.value.trim());
+        if(badL){badL.scrollIntoView({block:'center'});badL.focus();return toast('اكتب اسم الحقل، أو احذف الحقل')}
         box.querySelectorAll('[data-v]').forEach(i=>a.values[i.dataset.v]=i.value.trim());
         if(!a.values.name)return toast('اكتب عنوان البطاقة');
         a.fieldLabels=a.fieldLabels||{};
@@ -1883,7 +1890,7 @@ function tplForm(f){
   const draw=()=>{
     $('#box').innerHTML=`<h3>قالب البطاقات: ${esc(f.name)}</h3><small>يسري على كل بطاقات هذا المجلد. إخفاء الحقل لا يمسح بياناته، وحذفه من القالب يخفيه عن العرض فقط.</small>
     ${`<label>طريقة حساب المدة</label><div class="row"><select id="tmode"><option value="d30">الشهر 30 يوماً</option><option value="cal">حسب التقويم</option><option value="custom">أيام مخصصة</option></select><input id="tdays" type="number" min="1" value="${t.dur.days||30}"></div>`}
-    <h2>الحقول</h2>${t.fields.map((x,i)=>`<div class="card"><div class="row"><input data-l="${i}" value="${esc(x.label)}"><button class="i" data-t="up" data-i="${i}" aria-label="أعلى">${ic('up')}</button><button class="i" data-t="down" data-i="${i}" aria-label="أسفل">${ic('down')}</button>${x.id==='name'?'':`<button class="i d" data-t="del" data-i="${i}" aria-label="حذف من القالب">${ic('trash')}</button>`}</div>${x.id==='name'?'':`<label class="ck"><input type="checkbox" data-s="${i}" ${x.hidden?'':'checked'}>ظاهر</label><label class="ck"><input type="checkbox" data-sec="${i}" ${x.secret?'checked':''}>سري (مخفي)</label>`}</div>`).join('')}
+    <h2>الحقول</h2>${t.fields.map((x,i)=>`<div class="card"><div class="row"><input data-l="${i}" value="${esc(x.label)}" placeholder="اسم الحقل"><button class="i" data-t="up" data-i="${i}" aria-label="أعلى">${ic('up')}</button><button class="i" data-t="down" data-i="${i}" aria-label="أسفل">${ic('down')}</button>${x.id==='name'?'':`<button class="i d" data-t="del" data-i="${i}" aria-label="حذف من القالب">${ic('trash')}</button>`}</div>${x.id==='name'?'':`<label class="ck"><input type="checkbox" data-s="${i}" ${x.hidden?'':'checked'}>ظاهر</label><label class="ck"><input type="checkbox" data-sec="${i}" ${x.secret?'checked':''}>سري (مخفي)</label>`}</div>`).join('')}
     <div class="grid"><button data-t="add">${ic('plus')}حقل نصي</button><button data-t="addS">${ic('plus')}حقل سري</button><button class="p" data-t="save">حفظ القالب</button><button data-t="cancel">إلغاء</button></div>`;
     {$('#tmode').value=t.dur.mode;$('#tdays').style.display=t.dur.mode==='custom'?'':'none'}
   };
@@ -1900,12 +1907,14 @@ function tplForm(f){
     if(k==='cancel')return tryClose();
     if(k==='up'||k==='down'){const j=i+(k==='up'?-1:1);if(j<0||j>=t.fields.length)return;[t.fields[i],t.fields[j]]=[t.fields[j],t.fields[i]]}
     else if(k==='del'){if(!await yes(`حذف حقل «${t.fields[i].label}» من القالب؟ بياناته تبقى محفوظة ولا تظهر.`,'حذف'))return;t.fields.splice(i,1)}
-    else if(k==='add'||k==='addS')t.fields.push({id:'c'+uid(),label:'حقل جديد',hidden:false,secret:k==='addS'});
+    else if(k==='add'||k==='addS'){t.fields.push({id:'c'+uid(),label:'',hidden:false,secret:k==='addS'});modal.dirty=true;draw();const inp=box.querySelector(`[data-l="${t.fields.length-1}"]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}return}
     else if(k==='save'){
       const o=cur.dur, changed=(o.mode!==t.dur.mode||(t.dur.mode==='custom'&&o.days!==t.dur.days));
       let all=false;
       if(changed){const r=await ask('تغيرت طريقة حساب المدة. متى تطبق على البطاقات الحالية؟',[['من التجديد القادم','next','p'],['طبّق على الكل الآن','all'],['إلغاء',null]]);if(!r)return;all=r==='all'}
-      t.fields.forEach(x=>x.label=x.label.trim()||'حقل');
+      const badI=t.fields.findIndex(x=>!x.label.trim());
+      if(badI>=0){const inp=box.querySelector(`[data-l="${badI}"]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}return toast('اكتب اسم الحقل، أو احذف الحقل')}
+      t.fields.forEach(x=>x.label=x.label.trim());
       ensureTpls(f);f.tpls.item=t;syncTpl(f);f.updated=Date.now();
       if(all)DB.accounts.filter(a=>a.folder===f.id&&a.end&&!a.dur&&!a.endManual&&a.start).forEach(a=>{a.end=calcEnd(a.start,t.dur,a.count);a.updated=Date.now()});
       save();closeModal();render();return toast('تم حفظ القالب');
@@ -2054,7 +2063,7 @@ button{font:inherit;font-weight:700;min-width:84px;min-height:50px;background:li
 button:active{transform:scale(.97)}footer{color:var(--mu);font-size:12px;text-align:center;margin-top:18px}
 </style></head><body><div class="head">${icon}<div><small>${esc(m.label)}${m.sub?' • '+esc(m.sub):''}</small><h2>${esc(title)}</h2></div></div>${rows.map(r=>`<div class="row"><p><small>${esc(r[0])}</small><span>${esc(r[1])}</span></p><button>نسخ</button></div>`).join('')}<footer>MD SubNest</footer><script>document.onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=b.parentNode.querySelector('span').textContent;function old(){var t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}function done(){b.textContent='تم النسخ ✓';setTimeout(function(){b.textContent='نسخ'},1400)}if(navigator.clipboard)navigator.clipboard.writeText(v).then(done).catch(function(){old();done()});else{old();done()}}<\/script></body></html>`;
 }
-const waPhone=p=>{let d=String(p||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('07')&&d.length===11)d='964'+d.slice(1);return d};
+const waPhone=phoneDigits;
 function shareForm(a){
   openModal(`<h3>مشاركة</h3>
   ${fieldsOf(a).some(f=>isNotes(f)&&f.value)?'<label class="ck"><input type="checkbox" id="sn">تضمين الملاحظات الداخلية</label>':''}
@@ -2829,6 +2838,12 @@ const A={
       if(window.AndroidBridge&&AndroidBridge.openApp)AndroidBridge.openApp(pkg);
       else window.open('https://play.google.com/store/apps/details?id='+pkg,'_blank');}
     else window.open(u,'_blank')},
+  openPhone:async id=>{const a=accOf(cur().id);const x=fieldsOf(a).find(f=>f.id===id);if(!x)return;const ph=phoneDigits(x.value);if(!ph)return toast('الرقم غير صالح');
+    const r=await ask('فتح الرقم '+x.value+' بواسطة؟',[['اتصال','call','p'],['واتساب','wa'],['واتساب أعمال','w4b'],['تليجرام','tg'],['إلغاء',null]]);
+    if(!r)return;
+    if(window.AndroidBridge&&AndroidBridge.openPhone){AndroidBridge.openPhone(ph,r);return}
+    /* بالمتصفح لا يمكن التمييز بين واتساب العادي والأعمال */
+    window.open(r==='call'?'tel:+'+ph:r==='tg'?'https://t.me/+'+ph:'https://wa.me/'+ph,'_blank')},
   clearF:()=>{filt={sec:'',fol:'',st:'',days:'',owner:''};q='';render()},
   expired:()=>{filt.st='expired';showF=true;render()},
   addSec:()=>prompt2('اسم القسم الجديد','',n=>{const sec={id:uid(),name:n,hidden:false};DB.sections.push(sec);save();render();pickSecIcon(sec)}),
