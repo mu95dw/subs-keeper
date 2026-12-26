@@ -15,8 +15,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23052e22'/%3E%3Cpath d='M10 38c8 9 36 9 44 0-4 11-13 16-22 16S14 49 10 38z' fill='%2310b981'/%3E%3Cpath d='M14 34c7 7 29 7 36 0' fill='none' stroke='%23d7dee8' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='24' r='7' fill='none' stroke='%23e8eef5' stroke-width='5'/%3E%3Cpath d='M32 29l11 8M39 33l4-3' stroke='%23e8eef5' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#052e22;--card:#0a3d2d;--card2:#0e4d3a;--line:#1c6b52;--tx:#eef7f2;--mu:#b7d3c6;--ac:#34d399;--ac2:#10b981;--silver:#d7dee8;--onac:#03251b;--ok:#4ade80;--wa:#fbbf24;--no:#f87171;--shadow:0 3px 10px #0006}
-html[data-theme=light]{--bg:#eef6f2;--card:#ffffff;--card2:#e2efe8;--line:#bcd8ca;--tx:#0b2e23;--mu:#527466;--ac:#059669;--ac2:#10b981;--silver:#7c8a99;--onac:#ffffff;--ok:#16a34a;--wa:#b45309;--no:#dc2626;--shadow:0 3px 10px #065f4618}
+:root{--bg:#052e22;--card:#0a3d2d;--card2:#0e4d3a;--line:#1c6b52;--tx:#eef7f2;--mu:#b7d3c6;--ac:#34d399;--ac2:#10b981;--silver:#d7dee8;--onac:#03251b;--ok:#4ade80;--wa:#fbbf24;--no:#f87171;--shadow:0 2px 6px #0005}
+html[data-theme=light]{--bg:#eef6f2;--card:#ffffff;--card2:#e2efe8;--line:#bcd8ca;--tx:#0b2e23;--mu:#527466;--ac:#059669;--ac2:#10b981;--silver:#7c8a99;--onac:#ffffff;--ok:#16a34a;--wa:#b45309;--no:#dc2626;--shadow:0 2px 6px #065f4614}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :focus,:focus-visible{outline:none!important}
 ::selection{background:#10b98155}
@@ -191,12 +191,10 @@ header h1.fullname{white-space:normal;overflow:visible;text-overflow:clip;overfl
 .notepage.nf-m,textarea.note.nf-m{font-size:16px;line-height:1.75}
 .notepage.nf-l,textarea.note.nf-l{font-size:19px;line-height:1.9}
 .taskprog{display:flex;justify-content:space-between;gap:8px;color:var(--mu);font-size:13px;margin:10px 2px 4px}
-.taskrow{display:flex;align-items:flex-start;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);border-radius:10px}
-.taskrow.pend{background:#f59e0b33;outline:1px solid #f59e0b}
+.taskrow{display:flex;align-items:flex-start;gap:10px;padding:9px 4px;border-radius:10px}
 .taskcheck{width:30px;min-height:30px;height:30px;padding:0;flex:none;border-radius:9px;font-weight:700}
-.taskrow.pend .taskcheck{background:#f59e0b;color:#422006;border-color:transparent}
 .tasknum{flex:none;min-width:28px;text-align:center;color:var(--mu);font-weight:700;padding-top:3px}
-.tasktxt{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.tasktxt{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;text-decoration:none}
 .taskadd{display:flex;gap:8px;margin:12px 0}.taskadd input{flex:1}.taskadd button{flex:none}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.grid3 button{min-width:0}
 #box .frow .lab .flab{flex:1;font-size:13px;color:var(--mu);font-weight:700;padding:4px 8px;border-bottom:1px dashed var(--line)}
@@ -244,7 +242,7 @@ html:not([data-theme=light]) .selbtn{background:#083344;border-color:#0e7490;col
 body.selmode .fab{display:none}
 /* v1.6.4: العنوان بالشريط الفوك كامل بلا قص بكل نافذة (يلتف إن طال) + لا زوم باليد + سحب بعد ضغط متواصل يعمل */
 header h1{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
-html,body{touch-action:pan-x pan-y;overscroll-behavior-y:none}
+html,body{touch-action:manipulation;overscroll-behavior-y:none}button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 [data-dragitem],.dragrow{touch-action:pan-y}
 /* v1.6.5: العنوان الملتف موسط كلماته (الفوق بنص الجوة) عربياً وإنجليزياً،
    خطه أصغر قليلاً فلا يبرز، والكلمة إن لم تكفِ تصغر حتى تظهر كاملة بلا كسر حرف،
@@ -273,7 +271,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.7.7', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.7.8', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -564,20 +562,38 @@ const cloneObj=o=>JSON.parse(JSON.stringify(o));
 const copyName=n=>String(n||'بدون اسم').trim()+' (نسخة)';
 const noteFontCls=n=>'nf-'+((n&&n.fontSize)||DB.settings.noteFont||'m');
 /* قائمة مهام الملاحظة: body يبقى نصاً متزامناً للبحث والنسخ والنسخ الاحتياطي */
-const stripTaskNo=t=>String(t||'').replace(/^\s*(?:[-*•☐☑✓]\s*)?(?:\d+|[٠-٩]+)\s*[-.)ـ:]\s*/,'').trim();
-function syncNoteBody(n){if(n.checklist)n.body=(n.tasks||[]).map(t=>t.text).join('\n')}
-function noteToTasks(n){n.tasks=String(n.body||'').split('\n').map(x=>stripTaskNo(x)).filter(Boolean).map(text=>({id:uid(),text}));n.checklist=true;if(n.numbered===undefined)n.numbered=true;syncNoteBody(n)}
-function noteToText(n){syncNoteBody(n);n.checklist=false;if(n.numbered&&n.tasks&&n.tasks.length)n.body=n.tasks.map((t,i)=>(i+1)+'-'+t.text).join('\n');n.tasks=[]}
-const noteText=n=>{const body=n.checklist?(n.tasks||[]).map((t,i)=>(n.numbered?(i+1)+'-':'')+t.text).join('\n'):(n.body||'');return (n.title?n.title+'\n':'')+body};
+const stripTaskNo=t=>String(t||'').replace(/^\s*(?:[-*•☐☑✓]\s*)?(?:\d+|[٠-٩]+)\s*[-.)ـ:]+\s*/,'').replace(/^[-–—]+\s*/,'').trim();
+/* v1.7.8 تحسس النقطة: النقطة بنهاية السطر فقط تنهي المهمة، والنقطة بالمنتصف
+   لا تعتمد، وبلا نقطة الملاحظة كلها مهمة واحدة ولو أكثر من سطر برقم واحد.
+   النقطة تُكتب بنهاية كل مهمة بالنص المحفوظ/التعديل حتى يرجع التحويل نفسه. */
+const taskDotEnd=/[.۔]\s*$/;
+function parseNoteTasks(text,oldTasks){const out=[];let buf=[];
+  const flush=()=>{const t=buf.join('\n').trim();buf=[];if(t)out.push(t)};
+  String(text||'').split('\n').forEach(raw=>{let line=raw.trim();if(!line)return;
+    if(!buf.length)line=stripTaskNo(line);
+    const ends=taskDotEnd.test(line);if(ends)line=line.replace(taskDotEnd,'').trim();
+    if(line)buf.push(line);if(ends)flush()});
+  flush();
+  return out.map(text=>{const m=(oldTasks||[]).find(t=>t.text===text);return{id:m?m.id:uid(),text}})}
+const taskLine=t=>t.text+'.';
+function syncNoteBody(n){if(n.checklist)n.body=(n.tasks||[]).map(taskLine).join('\n')}
+function noteToTasks(n){n.tasks=parseNoteTasks(n.body,[]);n.checklist=true;if(n.numbered===undefined)n.numbered=true;syncNoteBody(n)}
+function noteToText(n){syncNoteBody(n);n.checklist=false;if(n.numbered&&n.tasks&&n.tasks.length)n.body=n.tasks.map((t,i)=>(i+1)+'-'+taskLine(t)).join('\n');n.tasks=[]}
+const noteText=n=>{const body=n.checklist?(n.tasks||[]).map((t,i)=>(n.numbered?(i+1)+'-':'')+taskLine(t)).join('\n'):(n.body||'');return (n.title?n.title+'\n':'')+body};
 let pendingTasks=new Map();
-async function leaveNoteGuard(){
+/* v1.7.8: المهمة المنجزة تختفي فوراً مؤقتاً بالذاكرة فقط، وعند الخروج
+   يخيّر بين حفظ الإنجاز (حذفها نهائياً وإعادة الترقيم) أو الإلغاء (ترجع كما
+   كانت). بالرجوع يبقى بعرض الملاحظة نفسها بعد الاختيار لا يرجع للقائمة
+   الرئيسية، والرجوع الثاني يطلع عادياً. */
+async function leaveNoteGuard(stayAfter){
   const c=cur();if(!c||c.s!=='note')return true;
   const pend=pendingTasks.get(c.id);if(!pend||!pend.size)return true;
   const n=noteOf(c.id);
-  const r=await ask(`عندك ${pend.size} مهمة مضللة بملاحظة «${n?n.title||'ملاحظة':''}». تطبيق الشطب يحذفها نهائياً ويعيد ترقيم الباقيات.`,[['تطبيق الشطب وحذفها','apply','p'],['إلغاء التظليل','cancel'],['البقاء هنا',null]]);
+  const r=await ask(`أنجزت ${pend.size} مهمة بملاحظة «${n?n.title||'ملاحظة':''}» وهي مخفية مؤقتاً. حفظ الإنجاز يحذفها نهائياً ويعيد ترقيم الباقيات، والإلغاء يرجعها كما كانت.`,[['حفظ الإنجاز','apply','p'],['إلغاء وترجيعها','cancel'],['البقاء هنا',null]]);
   if(!r)return false;
   if(r==='apply'&&n){n.tasks=(n.tasks||[]).filter(t=>!pend.has(t.id));syncNoteBody(n);n.updated=Date.now();save()}
   pendingTasks.delete(c.id);
+  if(stayAfter){render();return false}
   return true;
 }
 const onlyTypeOf=sec=>sec&&sec.kind==='mysubs'?'sub':sec&&sec.kind==='accounts'?'account':null;
@@ -628,7 +644,7 @@ addEventListener('scroll',()=>{if(!modal){const c=cur();if(c)c.y=scrollY}},{pass
 async function go(s,id){if(s!=='settings'&&!await leaveSettingsGuard())return;
   if(s==='settings'){setDraft=null;setDirty=false;syncEdit=false}
   if(!(s==='note'&&cur().s==='note'&&cur().id===id)&&!await leaveNoteGuard())return;cur().y=scrollY;stack.push({s,id,y:0});shown.clear();searchOpen=false;selMode=false;selIds.clear();if(s==='fol'){folQ='';folType='all'}render();scrollTo(0,0)}
-async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard())return;stack.pop();shown.clear();searchOpen=false;selMode=false;selIds.clear();render()}
+async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard(true))return;stack.pop();shown.clear();searchOpen=false;selMode=false;selIds.clear();render()}
 const shown=new Set();
 let exiting=false;
 async function onBack(){
@@ -641,7 +657,7 @@ async function onBack(){
   if(searchOpen||q||folQ||noteQ||remQ||planQ||showF){searchOpen=false;q='';folQ='';noteQ='';remQ='';planQ='';showF=false;render();return}
   if(stack.length>1)return back();
   if(!await leaveSettingsGuard())return;
-  if(!await leaveNoteGuard())return;
+  if(!await leaveNoteGuard(true))return;
   if(await yes('هل تريد الخروج من التطبيق؟','خروج')){exiting=true;if(window.AndroidBridge&&AndroidBridge.exitApp)AndroidBridge.exitApp();else window.close()}
 }
 window.__skBack=onBack;
@@ -1132,22 +1148,29 @@ function noteEditView(){
   let h=`<header><button class="i c-back" data-a="noteCancel" aria-label="إلغاء">${ic('back')}</button><h1 id="neh">${esc(n._new?(n.title||'ملاحظة جديدة'):'تعديل ملاحظة')}</h1>${real?attBtn(real,'note'):''}<button class="cancelbtn" data-a="noteCancel">إلغاء</button><button class="p savebtn" data-a="noteSave">${ic('check')}حفظ</button></header>`;
   h+=`<input id="nt" class="noteedit-title" value="${esc(n.title)}" placeholder="العنوان">`;
   h+=`<small>${esc([f?f.name:'',new Date(n.updated||Date.now()).toLocaleString('ar')].filter(Boolean).join(' • '))}</small>`;
-  h+=`<textarea id="nb" class="noteedit ${noteFontCls(n)}" placeholder="${n.checklist?'كل سطر مهمة…':'اكتب ملاحظتك…'}">${esc(n.checklist?(n.tasks||[]).map(t=>t.text).join('\n'):n.body)}</textarea>`;
+  h+=`<textarea id="nb" class="noteedit ${noteFontCls(n)}" placeholder="${n.checklist?'كل مهمة تنتهي بنقطة بنهاية السطر…':'اكتب ملاحظتك…'}">${esc(n.checklist?(n.tasks||[]).map(taskLine).join('\n'):n.body)}</textarea>`;
   return h;
 }
 async function noteCancelEdit(){
   if(noteDraftDirty&&!await yes('تجاهل التغييرات؟','تجاهل'))return;
-  noteDraft=null;noteDraftDirty=false;stack.pop();shown.clear();render();
+  /* v1.7.8: الخروج من التعديل بلا حفظ يرجع لعرض الملاحظة نفسها لا للقائمة */
+  const id=noteDraft&&!noteDraft._new?noteDraft.id:null,y=scrollY;
+  noteDraft=null;noteDraftDirty=false;
+  if(id){const prev=stack[stack.length-2];
+    if(prev&&prev.s==='note'&&prev.id===id)stack.pop();
+    else stack[stack.length-1]={s:'note',id,y}}
+  else stack.pop();
+  shown.clear();render();
 }
 function noteSaveEdit(){
   const n=noteDraft;if(!n)return;
   n.title=$('#nt').value.trim();n.updated=Date.now();
-  if(n.checklist){const oldTasks=n.tasks||[];n.tasks=$('#nb').value.split('\n').map(x=>stripTaskNo(x)).filter(Boolean).map(text=>{const m=oldTasks.find(t=>t.text===text);return{id:m?m.id:uid(),text}});syncNoteBody(n)}else n.body=$('#nb').value;
+  if(n.checklist){n.tasks=parseNoteTasks($('#nb').value,n.tasks||[]);syncNoteBody(n)}else n.body=$('#nb').value;
   if(!n.title&&!n.body.trim())return toast('اكتب عنواناً أو نصاً');
   const isNew=n._new;delete n._new;
   const m=noteOf(n.id);if(m)Object.assign(m,n);else DB.notes.push(n);
   noteDraft=null;noteDraftDirty=false;save();
-  stack[stack.length-1]={s:'note',id:n.id};render();toast('تم الحفظ');
+  stack[stack.length-1]={s:'note',id:n.id,y:scrollY};render();toast('تم الحفظ');
 }
 
 /* ---------- الأرشيف المركزي ---------- */
@@ -1538,10 +1561,10 @@ const V={
     let h=head(n.title||'ملاحظة',attBtn(n,'note')+`<button class="i c-edit" data-a="editNote" aria-label="تعديل">${ic('edit')}</button><button class="i c-dots" data-a="noteMenu" aria-label="خيارات">${ic('dots')}</button>`);
     h+=`<small>${esc([f?f.name:'',new Date(n.updated||Date.now()).toLocaleString('ar')].filter(Boolean).join(' • '))}</small>`;
     if(n.checklist){
-      const tasks=n.tasks||[],pend=pendingTasks.get(n.id)||new Set();
-      h+=`<div class="taskprog"><span>المهام: ${tasks.length}</span><span>${pend.size?`مضللة: ${pend.size} — عند الخروج تخيّر التطبيق أو الإلغاء`:'اضغط المربع فقط لتظليل مهمة'}</span></div>`;
+      const tasks=n.tasks||[],pend=pendingTasks.get(n.id)||new Set(),vis=tasks.filter(t=>!pend.has(t.id));
+      h+=`<div class="taskprog"><span>المهام: ${vis.length}</span><span>${pend.size?`أنجزت ${pend.size} مخفية مؤقتاً — عند الخروج تخيّر حفظ الإنجاز أو الإلغاء`:'اضغط المربع عند إنجاز مهمة فتختفي فوراً'}</span></div>`;
       h+=`<div class="notepage ${noteFontCls(n)}" data-longnote="${n.id}" style="white-space:normal">`+
-        (tasks.map((t,i)=>`<div class="taskrow${pend.has(t.id)?' pend':''}"><button class="taskcheck" data-a="taskPend" data-id="${t.id}" aria-label="تظليل المهمة">${pend.has(t.id)?'✓':''}</button>${n.numbered?`<span class="tasknum">${i+1}-</span>`:''}<span class="tasktxt">${esc(t.text)}</span></div>`).join('')||'<small>لا توجد مهام بعد</small>')+`</div>`;
+        (vis.map((t,i)=>`<div class="taskrow"><button class="taskcheck" data-a="taskPend" data-id="${t.id}" aria-label="إنجاز المهمة"></button>${n.numbered?`<span class="tasknum">${i+1}-</span>`:''}<span class="tasktxt">${esc(t.text)}</span></div>`).join('')||`<small>${pend.size?'أنجزت كل المهام، اخرج لحفظ الإنجاز أو الإلغاء':'لا توجد مهام بعد'}</small>`)+`</div>`;
       h+=`<div class="taskadd"><input id="taskNew" placeholder="مهمة جديدة…"><button class="p" data-a="taskAdd">إضافة</button></div>`;
     }else h+=`<div class="notepage ${noteFontCls(n)}" data-longnote="${n.id}">${esc(n.body||'')}</div>`;
     return h},
@@ -1617,7 +1640,9 @@ function fitHeadTitle(){
   const h=document.querySelector('#app header h1');if(!h)return;
   h.classList.remove('wrapped');h.style.fontSize='';
   if(h.offsetHeight<=24&&h.scrollWidth<=h.clientWidth+1)return;
-  let fs=16;
+  /* v1.7.8 سلاسة: تقدير حجم الخط من النسبة أولاً حتى لا تتكرر قياسات التخطيط */
+  let fs=Math.max(11,Math.min(16,Math.floor(18*h.clientWidth/Math.max(1,h.scrollWidth)*2)/2));
+  h.style.fontSize=fs+'px';
   while(fs>11&&h.scrollWidth>h.clientWidth+1){fs-=0.5;h.style.fontSize=fs+'px'}
   while(fs>12&&h.offsetHeight>46){fs-=0.5;h.style.fontSize=fs+'px';
     if(h.scrollWidth>h.clientWidth+1)continue}
@@ -2826,15 +2851,16 @@ const A={
     openModal(`<div class="sheetmenu"><div class="mhead"><span class="chip" style="background:#fef3c7;color:#b45309">${ic('font')}</span><div><b>حجم خط هذه الملاحظة</b><small>تعديلها يغلب الافتراضي العام، وينحفظ ويدخل النسخ والمزامنة.</small></div></div><div class="mgroup"><div class="mgrid">${[['','الافتراضي العام'],['s','صغير'],['m','متوسط'],['l','كبير']].map(([v,t])=>`<button data-nf="${v}" class="${(n.fontSize||'')===v?'p':''}">${t}${(n.fontSize||'')===v?' ✓':''}</button>`).join('')}</div></div></div>`,{pos:'top'});
     $('#box').onclick=e=>{const b=e.target.closest('[data-nf]');if(!b)return;n.fontSize=b.dataset.nf;n.updated=Date.now();save();closeModal();render()}},
   togChecklist:id=>{const n=noteOf(id||cur().id);if(!n)return;
-    if(n.checklist){pendingTasks.delete(n.id);noteToText(n);toast('رجعت نصاً عادياً')}
-    else{noteToTasks(n);toast('صارت قائمة مهام، اضغط المربع لتظليل مهمة')}
+    if((pendingTasks.get(n.id)||new Set()).size)return toast('عندك مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');
+    if(n.checklist){noteToText(n);toast('رجعت نصاً عادياً')}
+    else{noteToTasks(n);toast('صارت قائمة مهام، النقطة بنهاية السطر تنهي المهمة')}
     n.updated=Date.now();save();render()},
   togNumbered:id=>{const n=noteOf(id||cur().id);if(!n)return;n.numbered=!n.numbered;n.updated=Date.now();save();render()},
   taskPend:id=>{const n=noteOf(cur().id);if(!n)return;
     let pend=pendingTasks.get(n.id);if(!pend){pend=new Set();pendingTasks.set(n.id,pend)}
     pend.has(id)?pend.delete(id):pend.add(id);render()},
   taskAdd:()=>{const n=noteOf(cur().id),inp=$('#taskNew');if(!n||!inp)return;
-    const text=inp.value.trim();if(!text)return toast('اكتب المهمة');
+    const text=inp.value.trim().replace(taskDotEnd,'').trim();if(!text)return toast('اكتب المهمة');
     n.tasks=n.tasks||[];n.tasks.push({id:uid(),text});syncNoteBody(n);n.updated=Date.now();save();render()},
   shareNote:async id=>{const n=noteOf(id||cur().id);if(!n)return;const text=noteText(n);
     try{await navigator.share({title:n.title||'ملاحظة',text})}catch(e){if(e.name!=='AbortError')copy(text)}},
@@ -2891,7 +2917,7 @@ const A={
   noteFilter:id=>{noteFolFilter=id;const el=$('#noteres');if(el)el.innerHTML=notesBody();else render()},
   addNote:()=>newNotePrompt(''),
   addNoteFol:()=>newNotePrompt(cur().id),
-  editNote:id=>noteForm(id||cur().id),
+  editNote:id=>{const nid=id||cur().id;if((pendingTasks.get(nid)||new Set()).size)return toast('عندك مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');noteForm(nid)},
   noteSave:()=>noteSaveEdit(),
   noteCancel:()=>noteCancelEdit(),
   addNFol:()=>prompt2('اسم المجلد','',n=>{DB.noteFolders.push({id:uid(),name:n,order:DB.noteFolders.length});save();render()}),
@@ -3156,7 +3182,7 @@ lock(()=>{applyPendingNotif();render();autoSyncOnOpen();
 setTimeout(()=>{let last=0;try{last=+localStorage.getItem('subskeeper.updcheck')||0}catch(e){}
   if(Date.now()-last>86400000)checkUpdates(false)},6000);
 </script>
-<script>/* v1.7.7 PWA: تثبيت الموقع على الشاشة الرئيسية بأيقونته، على الويب فقط لا داخل التطبيق */
+<script>/* v1.7.8 PWA: تثبيت الموقع على الشاشة الرئيسية بأيقونته، على الويب فقط لا داخل التطبيق */
 if(location.protocol==='https:'&&!window.AndroidBridge&&'serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>
 </html>
