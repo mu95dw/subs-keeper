@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#052e22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MD SubNest">
 <title>MD SubNest</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23052e22'/%3E%3Cpath d='M10 38c8 9 36 9 44 0-4 11-13 16-22 16S14 49 10 38z' fill='%2310b981'/%3E%3Cpath d='M14 34c7 7 29 7 36 0' fill='none' stroke='%23d7dee8' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='24' r='7' fill='none' stroke='%23e8eef5' stroke-width='5'/%3E%3Cpath d='M32 29l11 8M39 33l4-3' stroke='%23e8eef5' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#052e22;--card:#0a3d2d;--card2:#0e4d3a;--line:#1c6b52;--tx:#eef7f2;--mu:#b7d3c6;--ac:#34d399;--ac2:#10b981;--silver:#d7dee8;--onac:#03251b;--ok:#4ade80;--wa:#fbbf24;--no:#f87171;--shadow:0 3px 10px #0006}
@@ -265,7 +273,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.7.4', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.7.6', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -320,7 +328,7 @@ function fresh(){
              {id:'f-mysubs',sec:'s-mysubs',name:'الإشتراكات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-accounts',sec:'s-accounts',name:'الحسابات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-notes',sec:'s-notes',name:'الملاحظات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0}],
-    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'dark',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0},v12:true,v13:true,v14:true}};
+    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'dark',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0,auto:true},v12:true,v13:true,v14:true}};
 }
 /* ترحيل بيانات v1.1 دون كسرها: قالبان، قسم الحسابات، أرشفة، مظهر */
 const FIXED=[{id:'s-notes',name:'الملاحظات',kind:'notes'},{id:'s-reminders',name:'التذكيرات',kind:'reminders'},{id:'s-mysubs',name:'الإشتراكات',kind:'mysubs'},{id:'s-accounts',name:'الحسابات',kind:'accounts'}];
@@ -349,7 +357,8 @@ function migrate(d){
   if(!Array.isArray(d.deleted))d.deleted=[];
   d.reminders.forEach(r=>{if(r.done===undefined)r.done=false;if(r.pinned===undefined)r.pinned=false;if(!r.repeat)r.repeat='';if(r.note===undefined)r.note='';if(r.list===undefined)r.list='';if(r.order===undefined)r.order=0;if(r.snoozeUntil===undefined)r.snoozeUntil=0;
     if(!r.repeatCfg&&r.repeat)r.repeatCfg={kind:r.repeat,every:1,unit:'week',days:[],endType:'',endDate:'',endCount:0,left:0}});
-  if(!d.settings.sync)d.settings.sync={url:'',pass:'',last:'',rev:0};
+  if(!d.settings.sync)d.settings.sync={url:'',pass:'',last:'',rev:0,auto:true};
+  if(d.settings.sync.auto===undefined)d.settings.sync.auto=true; /* v1.7.5 مزامنة تلقائية عند الفتح وبعد التعديل، قابلة للإيقاف */
   if(!d.settings.remSort)d.settings.remSort='due';
   /* v1.6.9: إعدادات الإشعارات والمخطط والتأجيل */
   d.settings.notif={expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',...(d.settings.notif||{})};
@@ -494,7 +503,7 @@ function scheduleFlush(){clearTimeout(saveT);
 function save(){
   if(loadFailed){toast('بياناتك الأصلية محفوظة ولا تُمس: تعذر قراءتها، أغلق التطبيق وافتحه من جديد أو استرجع نسختك الاحتياطية');return false}
   saveDirty=true; /* v1.7.1: كاش الحقول/الحالة/الأيقونات يبقى؛ مفاتيحه تحمل updated فلا يقدُم */
-  scheduleFlush();return true}
+  scheduleFlush();scheduleAutoSync();return true}
 function flushSave(){clearTimeout(saveT);saveT=null;
   if(loadFailed||!saveDirty)return !loadFailed;
   saveDirty=false;
@@ -617,7 +626,7 @@ const cur=()=>stack[stack.length-1];
 /* كل قسم ومجلد وقائمة تحفظ موضع تمريرها، والعودة منها ترجع لنفس الموضع لا للبداية */
 addEventListener('scroll',()=>{if(!modal){const c=cur();if(c)c.y=scrollY}},{passive:true});
 async function go(s,id){if(s!=='settings'&&!await leaveSettingsGuard())return;
-  if(s==='settings'){setDraft=null;setDirty=false}
+  if(s==='settings'){setDraft=null;setDirty=false;syncEdit=false}
   if(!(s==='note'&&cur().s==='note'&&cur().id===id)&&!await leaveNoteGuard())return;cur().y=scrollY;stack.push({s,id,y:0});shown.clear();searchOpen=false;selMode=false;selIds.clear();if(s==='fol'){folQ='';folType='all'}render();scrollTo(0,0)}
 async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard())return;stack.pop();shown.clear();searchOpen=false;selMode=false;selIds.clear();render()}
 const shown=new Set();
@@ -1442,10 +1451,10 @@ function remForm(id){
 }
 /* v1.7.0 إعدادات: تعديلات بمسودة بلا حفظ ولا رسم مع كل ضغطة، وزر حفظ
    بالأخير يحفظ كل شيء مرة واحدة، والخروج بلا حفظ يسأل تجاهل أو حفظ */
-let setDraft=null,setDirty=false;
+let setDraft=null,setDirty=false,syncEdit=false; /* v1.7.5 رابط المزامنة وكلمتها مخفيان حتى ضغط تعديل */
 function snapshotSettings(){const st=DB.settings;return{theme:st.theme,noteFont:st.noteFont||'m',
   bioLockMins:+st.bioLockMins||1,remind:(st.remind||[1]).join(','),autoArchive:+st.autoArchive||0,
-  notif:{...(st.notif||{})},syncUrl:(st.sync||{}).url||'',syncPass:(st.sync||{}).pass||''}}
+  notif:{...(st.notif||{})},syncUrl:(st.sync||{}).url||'',syncPass:(st.sync||{}).pass||'',syncAuto:(st.sync||{}).auto!==false}}
 function draft(){if(!setDraft)setDraft=snapshotSettings();return setDraft}
 function markSetDirty(){setDirty=true;const b=$('#setSave');if(b)b.textContent='حفظ الإعدادات (عندك تعديلات)'}
 function segPick(btn){if(!btn){markSetDirty();return}const seg=btn.closest('.seg');if(seg)seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===btn));markSetDirty()}
@@ -1457,7 +1466,7 @@ function saveSettings(){
   if(!/^\d{2}:\d{2}$/.test(d.notif.expiryTime||'')){toast('اختر وقت إشعار الانتهاء');return false}
   DB.settings.theme=d.theme;DB.settings.noteFont=d.noteFont;DB.settings.bioLockMins=d.bioLockMins;
   DB.settings.remind=rem;DB.settings.autoArchive=arch;DB.settings.notif={...d.notif};
-  DB.settings.sync={...(DB.settings.sync||{}),url:String(d.syncUrl||'').trim(),pass:d.syncPass||''};
+  DB.settings.sync={...(DB.settings.sync||{}),url:String(d.syncUrl||'').trim(),pass:d.syncPass||'',auto:d.syncAuto!==false};
   save();applyTheme();autoArchive();
   setDraft=snapshotSettings();setDirty=false;
   const b=$('#setSave');if(b)b.textContent='حفظ الإعدادات';
@@ -1588,13 +1597,16 @@ const V={
     <h2>أقسامي</h2><div class="grid"><button data-a="secMgr">ترتيب الأقسام بالسحب والإفلات</button></div>
     <h2>النسخ الاحتياطي</h2><small>مجموع حجم المرفقات: ${attSizeText()}. آخر تصدير: ${DB.settings.lastBackup||'لم يتم بعد'}. الملف غير مشفر ويحتوي كلمات المرور، احفظه بمكان آمن.</small><div class="grid"><button class="p" data-a="export">تصدير</button><button data-a="import">استيراد</button></div>
     <h2>أدوات الخزنة</h2><div class="grid"><button data-a="gen">مولّد كلمات المرور</button><button data-a="health">تقارير صحة الخزنة</button></div><small>البيانات مشفرة على الجهاز داخل التطبيق بمفتاح نظام أندرويد.</small>
-    <h2>المزامنة</h2><small>مزامنة سحابية مشفرة بكلمة المرور قبل الرفع، على حسابك أنت؛ كل مستخدم يربط حسابه هو.</small>
-    <div class="grid"><button data-a="syncHelp">تعليمات المزامنة</button></div>
-    <label>رابط المزامنة</label><input id="syncUrl" dir="ltr" value="${esc(sy.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+    <h2>المزامنة السحابية</h2><small>مزامنة سحابية مشفرة بكلمة المرور قبل الرفع، على حسابك أنت؛ كل مستخدم يربط حسابه هو.</small>
+    <div class="grid"><button data-a="syncHelp">تعليمات المزامنة</button><button data-a="syncEdit">${ic('edit')}${syncEdit?'إخفاء التعديل':'تعديل المزامنة'}</button></div>
+    ${syncEdit?`<label>رابط المزامنة</label><input id="syncUrl" dir="ltr" value="${esc(sy.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
     <label>كلمة مرور المزامنة</label><div class="row"><input id="syncPass" type="password" dir="ltr" value="${esc(sy.pass||'')}" autocomplete="off"><button type="button" class="i" data-a="syncEye" aria-label="إظهار">${ic('eye')}</button></div>
-    <div class="grid"><button class="p" data-a="syncNow" id="syncBtn">مزامنة الآن</button></div>
+    <div class="grid"><button class="p" data-a="saveSync">حفظ المزامنة</button></div>`
+    :`<small>${sy.url&&sy.pass?'رابط المزامنة وكلمة المرور محفوظان ومخفيان. اضغط «تعديل المزامنة» لعرضهما وتغييرهما.':'لم تُربط المزامنة بعد. اضغط «تعديل المزامنة» لوضع الرابط وكلمة المرور.'}</small>`}
+    <label>المزامنة التلقائية عند الفتح وبعد التعديل</label><div class="seg">${[[1,'مفعّلة'],[0,'معطّلة']].map(([v,t])=>`<button data-a="syncAuto" data-id="${v}" class="${(d.syncAuto!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
+    <div class="grid"><button class="p" data-a="syncNow" id="syncBtn">مزامنة الآن</button><button class="d" data-a="syncClear">مسح بيانات السحابة</button></div>
     <small>آخر مزامنة: ${sy.last?esc(sy.last):'لم تتم بعد'}</small>
-    <h2>حول</h2><div class="card">MD SubNest ${VER}<small>MD SubNest يجمع ملاحظاتك وتذكيراتك وإشتراكاتك وحساباتك في مكان واحد، مع أقسام ترتبها على راحتك. بياناتك مشفرة على جهازك، وتعمل دون إنترنت، والمزامنة السحابية على حسابك إن أردتها.</small></div>
+    <h2>حول</h2><div class="card">MD SubNest ${VER}<small>MD SubNest يجمع ملاحظاتك وتذكيراتك وإشتراكاتك وحساباتك في مكان واحد، مع أقسام ترتبها على راحتك. بياناتك مشفرة على جهازك، وتعمل دون إنترنت، والمزامنة السحابية على حسابك إن أردتها.</small><small>تصميم وتطوير <b>مصطفى داود (MD)</b></small><small>للتواصل: <a href="mailto:mustafa74269@gmail.com" dir="ltr" style="color:inherit">mustafa74269@gmail.com</a></small></div>
     <div class="aboutgrid"><button data-a="shareApp">${ic('share')}مشاركة البرنامج</button><button data-a="checkUpd" id="updBtn">التحقق من التحديثات</button><button data-a="sitePage">رابط موقع البرنامج</button></div>
     <div class="grid"><button class="p" id="setSave" data-a="saveSettings">${setDirty?'حفظ الإعدادات (عندك تعديلات)':'حفظ الإعدادات'}</button></div>
     <div class="grid"><button class="d" data-a="reset">مسح كل البيانات</button></div>`}
@@ -2153,7 +2165,7 @@ function attSizeText(){let n=0,c=0;[...DB.accounts,...DB.notes].forEach(o=>(o.at
   const t=n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.round(n/1024)+' KB':n+' بايت';
   return c?`${t} (${c} مرفق)`:'لا مرفقات'}
 function exportData(mark=true){
-  const d=JSON.parse(JSON.stringify(DB));d.settings.pin='';d.settings.bioLock=false;if(d.settings.sync)d.settings.sync={url:d.settings.sync.url||'',pass:'',last:d.settings.sync.last||'',rev:d.settings.sync.rev||0};
+  const d=JSON.parse(JSON.stringify(DB));d.settings.pin='';d.settings.bioLock=false;if(d.settings.sync)d.settings.sync={url:d.settings.sync.url||'',pass:'',last:d.settings.sync.last||'',rev:d.settings.sync.rev||0,auto:d.settings.sync.auto!==false};
   if(mark){DB.settings.lastBackup=d.settings.lastBackup=today();save()}
   download(`MD-SubNest-${today()}.json`,JSON.stringify(d,null,1),'application/json');
 }
@@ -2343,13 +2355,26 @@ async function syncCall(url,body){
   if(!j||j.ok!==true)throw new Error((j&&j.error)||'sync');
   return j;
 }
-async function syncNow(){
-  const sy=DB.settings.sync||{};
-  const url=(($('#syncUrl')&&$('#syncUrl').value.trim())||sy.url||'');
-  const pass=(($('#syncPass')&&$('#syncPass').value)||sy.pass||'');
-  if(setDraft){setDraft.syncUrl=url;setDraft.syncPass=pass}
-  if(!url||!pass)return toast('رتّب رابط المزامنة وكلمة المرور أولاً، ثم زامن');
-  DB.settings.sync={...sy,url,pass};save();
+let syncBusy=false,autoSyncT=null;
+function syncCfg(){const sy=DB.settings.sync||{};
+  const url=(($('#syncUrl')&&$('#syncUrl').value.trim())||(setDraft&&setDraft.syncUrl)||sy.url||'').trim();
+  const pass=(($('#syncPass')&&$('#syncPass').value)||(setDraft&&setDraft.syncPass)||sy.pass||'');
+  const auto=setDraft?setDraft.syncAuto!==false:sy.auto!==false;
+  return{url,pass,auto,last:sy.last||'',rev:sy.rev||0}}
+function saveSync(){
+  const c=syncCfg();
+  if(!c.url||!c.pass)return toast('حط رابط المزامنة وكلمة المرور أولاً');
+  if(!/^https:\/\//.test(c.url))return toast('رابط المزامنة لازم يبدأ بـ https');
+  DB.settings.sync={...(DB.settings.sync||{}),url:c.url,pass:c.pass,auto:c.auto};
+  if(setDraft){setDraft.syncUrl=c.url;setDraft.syncPass=c.pass;setDraft.syncAuto=c.auto}
+  save();syncEdit=false;render();toast('حُفظت المزامنة')}
+async function syncNow(opts={}){
+  const auto=!!opts.auto;
+  if(syncBusy)return false;
+  const c=syncCfg(),url=c.url,pass=c.pass;
+  if(!url||!pass){if(!auto)toast('رتّب رابط المزامنة وكلمة المرور أولاً، ثم زامن');return false}
+  syncBusy=true;
+  DB.settings.sync={...(DB.settings.sync||{}),url,pass,auto:c.auto};save();
   const btn=$('#syncBtn');if(btn){btn.disabled=true;btn.textContent='جارٍ المزامنة…'}
   try{
     const secret=await syncSecret(pass);
@@ -2363,17 +2388,58 @@ async function syncNow(){
         if(remote&&remote.db&&validData(remote.db)){migrate(remote.db);merge(remote.db,true)}
       }
       const clean=JSON.parse(JSON.stringify(DB));
-      clean.settings.pin='';clean.settings.bioLock=false;clean.settings.sync={last:'',rev:0};
+      clean.settings.pin='';clean.settings.bioLock=false;clean.settings.sync={last:'',rev:0,auto:c.auto};
       const payload=await syncEncrypt(pass,{rev:rev+1,updatedAt:Date.now(),db:clean});
       try{await syncCall(url,{action:'push',secret,rev:rev+1,baseRev:rev,payload});pushed=true;rev+=1}
       catch(e){if(!/conflict/.test(e.message)||attempt===1)throw e}
     }
-    DB.settings.sync={url,pass,last:new Date().toLocaleString('ar'),rev};
-    save();render();toast('تمت المزامنة');
+    DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev};
+    save();
+    /* التلقائية لا تقاطع الكتابة ولا الإعدادات ولا النوافذ؛ اليدوية ترسم كالمعتاد */
+    if(!auto||(!modal&&cur().s!=='settings'&&cur().s!=='noteEdit'))render();
+    if(!auto)toast('تمت المزامنة');
+    return true;
   }catch(e){
-    toast('تعذرت المزامنة: تأكد من الرابط وكلمة المرور والإنترنت');
+    if(!auto)toast('تعذرت المزامنة: تأكد من الرابط وكلمة المرور والإنترنت');
     if(btn){btn.disabled=false;btn.textContent='مزامنة الآن'}
-  }
+    return false;
+  }finally{syncBusy=false}
+}
+/* v1.7.5 تلقائية: عند الفتح وبعد التعديل بمهلة قصيرة تجمع التعديلات
+   المتتالية بمزامنة واحدة، بلا ثقل ولا مقاطعة، وتتوقف إن عطّلها */
+function scheduleAutoSync(){
+  clearTimeout(autoSyncT);autoSyncT=null;
+  if(syncBusy||loadFailed)return;
+  const sy=DB.settings.sync||{};
+  if(sy.auto===false||!sy.url||!sy.pass)return;
+  autoSyncT=setTimeout(()=>{autoSyncT=null;
+    if(document.hidden||syncBusy)return;
+    const c=DB.settings.sync||{};
+    if(c.auto!==false&&c.url&&c.pass)syncNow({auto:true})},8000)}
+function autoSyncOnOpen(){
+  const sy=DB.settings.sync||{};
+  if(sy.auto===false||!sy.url||!sy.pass)return;
+  setTimeout(()=>{if(!document.hidden)syncNow({auto:true})},1500)}
+/* مسح بيانات السحابة: دفع فارغ بنفس البروتوكول فيعمل مع السكربت المنشور
+   الحالي بلا تحديثه؛ بيانات الجهاز تبقى كما هي */
+async function syncClear(){
+  if(syncBusy)return;
+  const c=syncCfg();
+  if(!c.url||!c.pass)return toast('رتّب رابط المزامنة وكلمة المرور أولاً');
+  const warn=c.auto?' المزامنة التلقائية مفعّلة، فسترفع بيانات جهازك من جديد عند الفتح أو التعديل؛ عطّلها إن أردت بقاء السحابة فارغة.':'';
+  if(!await yes('مسح بيانات السحابة نهائياً؟ بيانات هذا الجهاز تبقى كما هي.'+warn,'مسح بيانات السحابة'))return;
+  syncBusy=true;
+  const btn=$('#syncBtn');if(btn)btn.disabled=true;
+  try{
+    const secret=await syncSecret(c.pass);
+    const pulled=await syncCall(c.url,{action:'pull',secret});
+    const rev=+pulled.rev||0;
+    await syncCall(c.url,{action:'push',secret,rev:rev+1,baseRev:rev,payload:''});
+    DB.settings.sync={url:c.url,pass:c.pass,auto:c.auto,last:'',rev:rev+1};
+    save();render();toast('مُسحت بيانات السحابة');
+  }catch(e){toast('تعذر مسح بيانات السحابة: تأكد من الرابط وكلمة المرور والإنترنت');
+    if(btn)btn.disabled=false}
+  finally{syncBusy=false}
 }
 
 /* تعليمات المزامنة للمستخدم: كود السكربت جاهز للنسخ، متوافق مع البروتوكول أعلاه.
@@ -2399,6 +2465,11 @@ const SYNC_SCRIPT=[
 "      return out_({ok: true,",
 "        rev: Number(props.getProperty('rev') || 0),",
 "        payload: props.getProperty('payload') || ''});",
+"    }",
+"    if (body.action === 'clear') {",
+"      props.deleteProperty('payload');",
+"      props.setProperty('rev', String(Number(props.getProperty('rev') || 0) + 1));",
+"      return out_({ok: true, rev: Number(props.getProperty('rev'))});",
 "    }",
 "    if (body.action === 'push') {",
 "      var curRev = Number(props.getProperty('rev') || 0);",
@@ -2439,7 +2510,7 @@ function syncHelp(){
   <li>خلِّ «التنفيذ باسم» على حسابك أنت، و«من لديه حق الوصول» على «أي شخص»، واضغط «نشر» ووافق على الصلاحيات.</li>
   <li>انسخ رابط تطبيق الويب، وهو ينتهي بـ <b dir="ltr">/exec</b>، والصقه هنا بحقل «رابط المزامنة». لا تشارك هذا الرابط مع أحد.</li>
   <li>اختر كلمة مرور قوية خاصة بالمزامنة، واحفظها بـBitwarden أو مكان آمن، وحطها بحقل «كلمة مرور المزامنة». إذا نسيتها ما تقدر تسترجع النسخة السحابية.</li>
-  <li>اضغط «حفظ إعدادات المزامنة» ثم «مزامنة الآن» مباشرة، حتى ترتبط المزامنة بكلمة مرورك من أول مرة.</li>
+  <li>اضغط «حفظ المزامنة» ثم «مزامنة الآن» مباشرة، حتى ترتبط المزامنة بكلمة مرورك من أول مرة. بعدها المزامنة التلقائية عند الفتح وبعد التعديل إن بقيت مفعّلة.</li>
   <li>على أي جهاز ثانٍ: حط نفس الرابط ونفس كلمة المرور، واضغط «مزامنة الآن»، فتنزل بياناتك.</li>
   </ol>
   <small>كل مستخدم يربط حسابه هو بنفس الخطوات. لتغيير كلمة المرور لاحقاً: شغّل دالة resetSync من محرر السكربت، ثم زامن بالكلمة الجديدة.</small>
@@ -2735,8 +2806,8 @@ const A={
       if(window.AndroidBridge&&AndroidBridge.openApp)AndroidBridge.openApp(pkg);
       else window.open('https://play.google.com/store/apps/details?id='+pkg,'_blank');}
     else window.open(a.uri,'_blank')},
-  shareApp:async()=>{const text='MD SubNest — الإشتراكات وحساباتي في عش واحد\n'+SITE;
-    try{await navigator.share({title:'MD SubNest',text,url:SITE})}catch(e){copy(text)}},
+  shareApp:async()=>{const text='MD SubNest — ملاحظاتي وتذكيراتي وإشتراكاتي وحساباتي في عش واحد\nرابط التنزيل: '+APK_URL;
+    try{await navigator.share({title:'MD SubNest',text,url:APK_URL})}catch(e){copy(text)}},
   sitePage:()=>window.open(SITE,'_blank'),
   checkUpd:()=>checkUpdates(true),
   secIcon:()=>pickSecIcon(secOf(cur().id)),
@@ -2874,8 +2945,11 @@ const A={
   attOpen:id=>{const [kind,i]=id.split(':');openAttachment(kind==='note'?noteOf(cur().id):accOf(cur().id),+i)},
   noteMenu:()=>noteMenu(cur().id),accMenu:()=>accMenu(cur().id),folMenu:()=>folMenu(),secMenu:()=>secMenu(),nfolMenu:()=>nfolMenu(),
   syncEye:(id,b)=>{const i=$('#syncPass');if(i)i.type=i.type==='password'?'text':'password'},
-  saveSync:()=>saveSettings(),
+  syncEdit:()=>{syncEdit=!syncEdit;render()},
+  syncAuto:(id,b)=>{draft().syncAuto=id==='1';segPick(b)},
+  saveSync:()=>saveSync(),
   syncNow:()=>syncNow(),
+  syncClear:()=>syncClear(),
   syncHelp:()=>syncHelp(),
   reset:async()=>{
     const okBio=await confirmStrong('أكّد بصمتك لمسح كل البيانات');
@@ -2952,18 +3026,22 @@ document.addEventListener('pointerdown',e=>{
     dragLock=false;item.style.transform='';item.classList.remove('dragging');if(moved&&modal)modal.dirty=true};
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 });
-let lpT=null,lpFired=false,lpX=0,lpY=0,lpItem=null,lpBtn=null,lpArmed=false,lpDragging=false,lpStartY=0,lpMoved=false,dragLock=false;
+let lpT=null,lpFired=false,lpX=0,lpY=0,lpItem=null,lpBtn=null,lpArmed=false,lpDragging=false,lpStartY=0,lpMoved=false,dragLock=false,lpSuppressUntil=0;
 const dragEligible=item=>{if(!item)return false;const k=item.dataset.dragitem,g=item.dataset.group,c=cur();
-  /* السحب شغال بأي مكان بنفس المميزات وبأي فرز حالي؛ عند الحفظ يصير الفرز ترتيبياً
-     ويبقى محفوظاً إن بدّل الفرز ورجع له. المكتمل لا يترتب. */
+  /* السحب شغال بأي قائمة بنفس المميزات وبأي فرز حالي؛ عند الحفظ يصير الفرز ترتيبياً
+     ويبقى محفوظاً إن بدّل الفرز ورجع له. المكتمل لا يترتب.
+     v1.7.5: الملاحظات والتذكيرات تُفتحان من قسميهما فالشاشة sec لا notes/reminders،
+     وكان هذا يمنع سحبهما؛ صارت الأهلية بنوع القسم نفسه. نتائج بحث الرئيسية
+     والأرشيف والمخطط بلا سحب لأن ترتيبها بحث/موعد لا ترتيب يدوي. */
+  const secKind=c.s==='sec'?(secOf(c.id)||{}).kind:'';
   if(k==='acc')return c.s==='fol'||!!sysFolOf(c.id);
-  if(k==='fol')return c.s==='sec';
-  if(k==='note')return c.s==='notes'||c.s==='nfol';
-  if(k==='rem')return c.s==='reminders'&&g!=='0';
+  if(k==='fol')return c.s==='sec'&&!['notes','reminders','mysubs','accounts'].includes(secKind);
+  if(k==='note')return c.s==='notes'||c.s==='nfol'||secKind==='notes';
+  if(k==='rem')return (c.s==='reminders'||secKind==='reminders')&&g!=='0';
   return false};
 $('#app').addEventListener('pointerdown',e=>{
   if(selMode){lpBtn=null;lpItem=null;return}
-  lpBtn=e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-longnote]');
+  lpBtn=e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-a="remEdit"],[data-longnote]');
   lpItem=e.target.closest('[data-dragitem]');
   if(!lpBtn&&!lpItem)return;
   if(e.target.closest('button.i,.remcheck,.taskcheck')){lpBtn=null;lpItem=null;return}
@@ -2979,22 +3057,29 @@ $('#app').addEventListener('pointermove',e=>{
   if(Math.abs(e.clientY-lpStartY)>6)lpMoved=true;
   if(lpMoved){lpDragging=true;e.preventDefault();lpStartY=dragMove(lpItem,lpItem.parentNode,lpStartY,e.clientY)}
 });
-['pointerup','pointercancel'].forEach(ev=>$('#app').addEventListener(ev,()=>{
+/* ضغطة متواصلة وحركة = سحب وترتيب؛ ضغطة متواصلة بلا حركة = خيارات.
+   الإلغاء من النظام لا يفتح خيارات ولا يحفظ ترتيباً نصف مكتمل. */
+function lpEnd(cancelled){
   clearTimeout(lpT);dragLock=false;
   if(lpItem)lpItem.classList.remove('dragging');
-  if(lpDragging&&lpItem){lpItem.style.transform='';lpItem.style.touchAction='';saveDragOrder(lpItem,lpItem.parentNode)}
-  else if(lpFired&&lpBtn){
+  if(lpFired||lpDragging)lpSuppressUntil=Date.now()+600; /* نقرة نفس اللمسة فقط، لا النقرة التالية */
+  if(!cancelled&&lpDragging&&lpItem){lpItem.style.transform='';lpItem.style.touchAction='';saveDragOrder(lpItem,lpItem.parentNode)}
+  else if(lpItem){lpItem.style.transform='';lpItem.style.touchAction=''}
+  if(!cancelled&&!lpDragging&&lpFired&&lpBtn){
     if(lpBtn.dataset.longnote||lpBtn.dataset.a==='note')noteMenu(lpBtn.dataset.longnote||lpBtn.dataset.id);
     else if(lpBtn.dataset.a==='acc')accMenu(lpBtn.dataset.id);
     else if(lpBtn.dataset.a==='fol')folMenu(lpBtn.dataset.id);
+    else if(lpBtn.dataset.a==='remEdit')remForm(lpBtn.dataset.id);
   }
-  lpBtn=null;lpItem=null;lpArmed=false;lpDragging=false;
-}));
-$('#app').addEventListener('contextmenu',e=>{if(selMode||e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-longnote]'))e.preventDefault()});
+  lpBtn=null;lpItem=null;lpArmed=false;lpDragging=false;lpFired=false;lpMoved=false;
+}
+$('#app').addEventListener('pointerup',()=>lpEnd(false));
+$('#app').addEventListener('pointercancel',()=>lpEnd(true));
+$('#app').addEventListener('contextmenu',e=>{if(selMode||e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-a="remEdit"],[data-longnote]'))e.preventDefault()});
 /* بعد الضغط المتواصل اللمس للسحب لا للتمرير: منع التمرير من سرقته وإلغاء المؤشر */
 document.addEventListener('touchmove',e=>{if(dragLock)e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-$('#app').addEventListener('click',e=>{if(Date.now()<sortGuardUntil)return;if(lpFired){lpFired=false;return}
+$('#app').addEventListener('click',e=>{if(Date.now()<sortGuardUntil)return;if(Date.now()<lpSuppressUntil)return;
   if(selMode){const b=e.target.closest('[data-a]');
     if(b&&['selCancel','selAll','selMenu'].includes(b.dataset.a)){A[b.dataset.a]();return}
     const it=e.target.closest('[data-sel]');
@@ -3065,11 +3150,13 @@ function applyTheme(){
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(DB.settings.theme==='auto')applyTheme()});
 load();applyTheme();autoArchive();advanceReminders();
-lock(()=>{applyPendingNotif();render();
+lock(()=>{applyPendingNotif();render();autoSyncOnOpen();
   if(pendingOpen){const k=pendingOpen;pendingOpen='';doOpenShortcut(k)}
   if(loadFailed)openModal(`<h3>تعذر قراءة بياناتك</h3><small>بياناتك الأصلية محفوظة على الجهاز ولم تُمس، والحفظ موقوف حتى لا يكتب فوقها. أغلق التطبيق وافتحه من جديد، وإن بقيت الرسالة استرجع نسختك الاحتياطية من الإعدادات.</small><div class="grid"><button class="p" id="lfx">فهمت</button></div>`,{pos:'center'}),$('#lfx')&&($('#lfx').onclick=closeModal)});
 setTimeout(()=>{let last=0;try{last=+localStorage.getItem('subskeeper.updcheck')||0}catch(e){}
   if(Date.now()-last>86400000)checkUpdates(false)},6000);
 </script>
+<script>/* v1.7.6 PWA: تثبيت الموقع على الشاشة الرئيسية بأيقونته، على الويب فقط لا داخل التطبيق */
+if(location.protocol==='https:'&&!window.AndroidBridge&&'serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>
 </html>
