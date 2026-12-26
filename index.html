@@ -192,6 +192,7 @@ header h1.fullname{white-space:normal;overflow:visible;text-overflow:clip;overfl
 .notepage.nf-l,textarea.note.nf-l{font-size:19px;line-height:1.9}
 .taskprog{display:flex;justify-content:space-between;gap:8px;color:var(--mu);font-size:13px;margin:10px 2px 4px}
 .taskrow{display:flex;align-items:flex-start;gap:10px;padding:9px 4px;border-radius:10px}
+.taskhead{font-weight:800;padding:16px 4px 2px}
 .taskcheck{width:30px;min-height:30px;height:30px;padding:0;flex:none;border-radius:9px;font-weight:700}
 .tasknum{flex:none;min-width:28px;text-align:center;color:var(--mu);font-weight:700;padding-top:3px}
 .tasktxt{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;text-decoration:none}
@@ -271,7 +272,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.7.8', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.7.9', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -565,21 +566,31 @@ const noteFontCls=n=>'nf-'+((n&&n.fontSize)||DB.settings.noteFont||'m');
 const stripTaskNo=t=>String(t||'').replace(/^\s*(?:[-*•☐☑✓]\s*)?(?:\d+|[٠-٩]+)\s*[-.)ـ:]+\s*/,'').replace(/^[-–—]+\s*/,'').trim();
 /* v1.7.8 تحسس النقطة: النقطة بنهاية السطر فقط تنهي المهمة، والنقطة بالمنتصف
    لا تعتمد، وبلا نقطة الملاحظة كلها مهمة واحدة ولو أكثر من سطر برقم واحد.
-   النقطة تُكتب بنهاية كل مهمة بالنص المحفوظ/التعديل حتى يرجع التحويل نفسه. */
+   النقطة تُكتب بنهاية كل مهمة بالنص المحفوظ/التعديل حتى يرجع التحويل نفسه.
+   v1.7.9 العنوان: سطر ينتهي بنقطتين : عنوان لا مهمة، بلا رقم ولا مربع إنجاز،
+   والمهام تحته مرقّمة من جديد، وحذف مهمة يعيد ترقيم المهام فقط. */
 const taskDotEnd=/[.۔]\s*$/;
+const taskHeadEnd=/[:：]\s*$/;
 function parseNoteTasks(text,oldTasks){const out=[];let buf=[];
-  const flush=()=>{const t=buf.join('\n').trim();buf=[];if(t)out.push(t)};
-  String(text||'').split('\n').forEach(raw=>{let line=raw.trim();if(!line)return;
-    if(!buf.length)line=stripTaskNo(line);
-    const ends=taskDotEnd.test(line);if(ends)line=line.replace(taskDotEnd,'').trim();
+  const flush=()=>{const t=buf.join('\n').trim();buf=[];if(t)out.push({text:t})};
+  String(text||'').split('\n').forEach(raw=>{const line0=raw.trim();if(!line0)return;
+    const cand=buf.length?line0:stripTaskNo(line0);
+    if(taskHeadEnd.test(cand)&&cand.replace(taskHeadEnd,'').trim()){
+      flush();out.push({head:true,text:stripTaskNo(cand).replace(/\s*[:：]\s*$/,':')});return}
+    let line=cand;const ends=taskDotEnd.test(line);
+    if(ends)line=line.replace(taskDotEnd,'').trim();
     if(line)buf.push(line);if(ends)flush()});
   flush();
-  return out.map(text=>{const m=(oldTasks||[]).find(t=>t.text===text);return{id:m?m.id:uid(),text}})}
-const taskLine=t=>t.text+'.';
-function syncNoteBody(n){if(n.checklist)n.body=(n.tasks||[]).map(taskLine).join('\n')}
+  const used=new Set();
+  return out.map(item=>{const m=(oldTasks||[]).find(t=>!used.has(t.id)&&t.text===item.text&&!!t.head===!!item.head);
+    if(m)used.add(m.id);
+    return item.head?{id:m?m.id:uid(),text:item.text,head:true}:{id:m?m.id:uid(),text:item.text}})}
+const taskLine=t=>t.head?t.text.replace(/\s*[:：]\s*$/,':'):t.text+'.';
+const taskLines=(tasks,numbered)=>{let n=0;return (tasks||[]).map(t=>{if(t.head){n=0;return taskLine(t)}return (numbered?(++n)+'-':'')+taskLine(t)}).join('\n')};
+function syncNoteBody(n){if(n.checklist)n.body=taskLines(n.tasks,false)}
 function noteToTasks(n){n.tasks=parseNoteTasks(n.body,[]);n.checklist=true;if(n.numbered===undefined)n.numbered=true;syncNoteBody(n)}
-function noteToText(n){syncNoteBody(n);n.checklist=false;if(n.numbered&&n.tasks&&n.tasks.length)n.body=n.tasks.map((t,i)=>(i+1)+'-'+taskLine(t)).join('\n');n.tasks=[]}
-const noteText=n=>{const body=n.checklist?(n.tasks||[]).map((t,i)=>(n.numbered?(i+1)+'-':'')+taskLine(t)).join('\n'):(n.body||'');return (n.title?n.title+'\n':'')+body};
+function noteToText(n){syncNoteBody(n);n.checklist=false;if(n.numbered&&n.tasks&&n.tasks.length)n.body=taskLines(n.tasks,true);n.tasks=[]}
+const noteText=n=>{const body=n.checklist?taskLines(n.tasks,n.numbered):(n.body||'');return (n.title?n.title+'\n':'')+body};
 let pendingTasks=new Map();
 /* v1.7.8: المهمة المنجزة تختفي فوراً مؤقتاً بالذاكرة فقط، وعند الخروج
    يخيّر بين حفظ الإنجاز (حذفها نهائياً وإعادة الترقيم) أو الإلغاء (ترجع كما
@@ -1148,7 +1159,7 @@ function noteEditView(){
   let h=`<header><button class="i c-back" data-a="noteCancel" aria-label="إلغاء">${ic('back')}</button><h1 id="neh">${esc(n._new?(n.title||'ملاحظة جديدة'):'تعديل ملاحظة')}</h1>${real?attBtn(real,'note'):''}<button class="cancelbtn" data-a="noteCancel">إلغاء</button><button class="p savebtn" data-a="noteSave">${ic('check')}حفظ</button></header>`;
   h+=`<input id="nt" class="noteedit-title" value="${esc(n.title)}" placeholder="العنوان">`;
   h+=`<small>${esc([f?f.name:'',new Date(n.updated||Date.now()).toLocaleString('ar')].filter(Boolean).join(' • '))}</small>`;
-  h+=`<textarea id="nb" class="noteedit ${noteFontCls(n)}" placeholder="${n.checklist?'كل مهمة تنتهي بنقطة بنهاية السطر…':'اكتب ملاحظتك…'}">${esc(n.checklist?(n.tasks||[]).map(taskLine).join('\n'):n.body)}</textarea>`;
+  h+=`<textarea id="nb" class="noteedit ${noteFontCls(n)}" placeholder="${n.checklist?'كل مهمة تنتهي بنقطة بنهاية السطر، والعنوان ينتهي بنقطتين : …':'اكتب ملاحظتك…'}">${esc(n.checklist?(n.tasks||[]).map(taskLine).join('\n'):n.body)}</textarea>`;
   return h;
 }
 async function noteCancelEdit(){
@@ -1562,9 +1573,9 @@ const V={
     h+=`<small>${esc([f?f.name:'',new Date(n.updated||Date.now()).toLocaleString('ar')].filter(Boolean).join(' • '))}</small>`;
     if(n.checklist){
       const tasks=n.tasks||[],pend=pendingTasks.get(n.id)||new Set(),vis=tasks.filter(t=>!pend.has(t.id));
-      h+=`<div class="taskprog"><span>المهام: ${vis.length}</span><span>${pend.size?`أنجزت ${pend.size} مخفية مؤقتاً — عند الخروج تخيّر حفظ الإنجاز أو الإلغاء`:'اضغط المربع عند إنجاز مهمة فتختفي فوراً'}</span></div>`;
+      h+=`<div class="taskprog"><span>المهام: ${vis.filter(t=>!t.head).length}</span><span>${pend.size?`أنجزت ${pend.size} مخفية مؤقتاً — عند الخروج تخيّر حفظ الإنجاز أو الإلغاء`:'اضغط المربع عند إنجاز مهمة فتختفي فوراً'}</span></div>`;
       h+=`<div class="notepage ${noteFontCls(n)}" data-longnote="${n.id}" style="white-space:normal">`+
-        (vis.map((t,i)=>`<div class="taskrow"><button class="taskcheck" data-a="taskPend" data-id="${t.id}" aria-label="إنجاز المهمة"></button>${n.numbered?`<span class="tasknum">${i+1}-</span>`:''}<span class="tasktxt">${esc(t.text)}</span></div>`).join('')||`<small>${pend.size?'أنجزت كل المهام، اخرج لحفظ الإنجاز أو الإلغاء':'لا توجد مهام بعد'}</small>`)+`</div>`;
+        ((()=>{let num=0;return vis.map(t=>{if(t.head){num=0;return `<div class="taskhead">${esc(t.text)}</div>`}num++;return `<div class="taskrow"><button class="taskcheck" data-a="taskPend" data-id="${t.id}" aria-label="إنجاز المهمة"></button>${n.numbered?`<span class="tasknum">${num}-</span>`:''}<span class="tasktxt">${esc(t.text)}</span></div>`}).join('')})()||`<small>${pend.size?'أنجزت كل المهام، اخرج لحفظ الإنجاز أو الإلغاء':'لا توجد مهام بعد'}</small>`)+`</div>`;
       h+=`<div class="taskadd"><input id="taskNew" placeholder="مهمة جديدة…"><button class="p" data-a="taskAdd">إضافة</button></div>`;
     }else h+=`<div class="notepage ${noteFontCls(n)}" data-longnote="${n.id}">${esc(n.body||'')}</div>`;
     return h},
@@ -2853,15 +2864,18 @@ const A={
   togChecklist:id=>{const n=noteOf(id||cur().id);if(!n)return;
     if((pendingTasks.get(n.id)||new Set()).size)return toast('عندك مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');
     if(n.checklist){noteToText(n);toast('رجعت نصاً عادياً')}
-    else{noteToTasks(n);toast('صارت قائمة مهام، النقطة بنهاية السطر تنهي المهمة')}
+    else{noteToTasks(n);toast('صارت قائمة مهام، النقطة تنهي المهمة والعنوان ينتهي بنقطتين :')}
     n.updated=Date.now();save();render()},
   togNumbered:id=>{const n=noteOf(id||cur().id);if(!n)return;n.numbered=!n.numbered;n.updated=Date.now();save();render()},
   taskPend:id=>{const n=noteOf(cur().id);if(!n)return;
     let pend=pendingTasks.get(n.id);if(!pend){pend=new Set();pendingTasks.set(n.id,pend)}
     pend.has(id)?pend.delete(id):pend.add(id);render()},
   taskAdd:()=>{const n=noteOf(cur().id),inp=$('#taskNew');if(!n||!inp)return;
-    const text=inp.value.trim().replace(taskDotEnd,'').trim();if(!text)return toast('اكتب المهمة');
-    n.tasks=n.tasks||[];n.tasks.push({id:uid(),text});syncNoteBody(n);n.updated=Date.now();save();render()},
+    const raw=inp.value.trim();if(!raw)return toast('اكتب المهمة');
+    n.tasks=n.tasks||[];
+    if(taskHeadEnd.test(raw)&&raw.replace(taskHeadEnd,'').trim())n.tasks.push({id:uid(),text:stripTaskNo(raw).replace(/\s*[:：]\s*$/,':'),head:true});
+    else{const text=raw.replace(taskDotEnd,'').trim();if(!text)return toast('اكتب المهمة');n.tasks.push({id:uid(),text})}
+    syncNoteBody(n);n.updated=Date.now();save();render()},
   shareNote:async id=>{const n=noteOf(id||cur().id);if(!n)return;const text=noteText(n);
     try{await navigator.share({title:n.title||'ملاحظة',text})}catch(e){if(e.name!=='AbortError')copy(text)}},
   cloneNote:id=>{const n=noteOf(id||cur().id);if(!n)return;const c=cloneObj(n);
