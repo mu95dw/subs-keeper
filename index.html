@@ -131,6 +131,13 @@ body[data-kind=mysubs] .fab{background:linear-gradient(135deg,#047857,#10b981);c
 .frow .lab .handle{width:40px;min-height:44px}
 .aboutgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.aboutgrid button{min-height:64px;padding:8px 4px;font-size:14px;line-height:1.45;text-align:center}
 .remrow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:7px 0;text-align:start;box-shadow:var(--shadow)}.remrow .grow{flex:1;min-width:0}.remrow b{display:block;overflow-wrap:anywhere}.remrow.done{opacity:.6}.remrow.done b{text-decoration:line-through}.remcheck{width:34px;height:34px;min-height:34px;border-radius:50%;flex:none;padding:0;border:2px solid #f59e0b;color:#fff;background:transparent;font-size:17px}.remrow.done .remcheck{background:#f59e0b}.remdue{color:#ea580c;font-weight:700}.remover{color:var(--no);font-weight:700}
+/* v1.8.1 ألوان التذكيرات بقسم التذكيرات فقط: متأخر أحمر، اليوم برتقالي، قريب خلال يومين أصفر، بعيد أخضر */
+.remrow.c-over{border-inline-start:4px solid #dc2626}.remrow.c-today{border-inline-start:4px solid #ea580c}.remrow.c-soon2{border-inline-start:4px solid #eab308}.remrow.c-far{border-inline-start:4px solid #16a34a}
+.remcheck.c-over{border-color:#dc2626}.remcheck.c-today{border-color:#ea580c}.remcheck.c-soon2{border-color:#eab308}.remcheck.c-far{border-color:#16a34a}
+.remdue.c-over{color:#f87171}.remdue.c-today{color:#fb923c}.remdue.c-soon2{color:#facc15}.remdue.c-far{color:#4ade80}
+html[data-theme=light] .remdue.c-over{color:#b91c1c}html[data-theme=light] .remdue.c-today{color:#c2410c}html[data-theme=light] .remdue.c-soon2{color:#a16207}html[data-theme=light] .remdue.c-far{color:#15803d}
+.tag.remtag{font-weight:700;margin-inline-end:4px}.tag.remtag.over{background:#dc2626;border-color:#dc2626;color:#fff}.tag.remtag.today{background:#ea580c;border-color:#ea580c;color:#fff}.tag.remtag.soon2{background:#facc15;border-color:#eab308;color:#422006}.tag.remtag.far{background:#16a34a;border-color:#16a34a;color:#fff}
+.remnoterow{display:flex;align-items:center;gap:8px;width:100%;text-align:start;margin:6px 0}.remnoterow .grow{flex:1;min-width:0}
 .seg{display:flex;gap:6px;margin:10px 0}
 .seg button{flex:1;min-width:0}
 .seg button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac);font-weight:700}
@@ -272,7 +279,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.8.0', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.8.2', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -327,7 +334,7 @@ function fresh(){
              {id:'f-mysubs',sec:'s-mysubs',name:'الإشتراكات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-accounts',sec:'s-accounts',name:'الحسابات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-notes',sec:'s-notes',name:'الملاحظات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0}],
-    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'dark',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0,auto:true},v12:true,v13:true,v14:true}};
+    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',planTomorrow:true,planTime:'20:00'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'dark',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0,auto:true},v12:true,v13:true,v14:true}};
 }
 /* ترحيل بيانات v1.1 دون كسرها: قالبان، قسم الحسابات، أرشفة، مظهر */
 const FIXED=[{id:'s-notes',name:'الملاحظات',kind:'notes'},{id:'s-reminders',name:'التذكيرات',kind:'reminders'},{id:'s-mysubs',name:'الإشتراكات',kind:'mysubs'},{id:'s-accounts',name:'الحسابات',kind:'accounts'}];
@@ -355,13 +362,19 @@ function migrate(d){
   if(!Array.isArray(d.remLists))d.remLists=[];
   if(!Array.isArray(d.deleted))d.deleted=[];
   d.reminders.forEach(r=>{if(r.done===undefined)r.done=false;if(r.pinned===undefined)r.pinned=false;if(!r.repeat)r.repeat='';if(r.note===undefined)r.note='';if(r.list===undefined)r.list='';if(r.order===undefined)r.order=0;if(r.snoozeUntil===undefined)r.snoozeUntil=0;
-    if(!r.repeatCfg&&r.repeat)r.repeatCfg={kind:r.repeat,every:1,unit:'week',days:[],endType:'',endDate:'',endCount:0,left:0}});
+    if(!r.repeatCfg&&r.repeat)r.repeatCfg={kind:r.repeat,every:1,unit:'week',days:[],endType:'',endDate:'',endCount:0,left:0};
+    /* v1.8.1 ملاحظات التذكير متعددة بعناوينها ومرفقاته؛ الملاحظة القديمة تصير الأولى حتى لا تضيع */
+    if(!Array.isArray(r.notes))r.notes=r.note?[{id:'rn-'+r.id,title:'',body:r.note}]:[];
+    r.notes=r.notes.filter(n=>n&&(n.title||n.body)).map(n=>({id:n.id||uid(),title:n.title||'',body:n.body||''}));
+    if(!Array.isArray(r.attachments))r.attachments=[]});
   if(!d.settings.sync)d.settings.sync={url:'',pass:'',last:'',rev:0,auto:true};
   if(d.settings.sync.auto===undefined)d.settings.sync.auto=true; /* v1.7.5 مزامنة تلقائية عند الفتح وبعد التعديل، قابلة للإيقاف */
   if(!d.settings.remSort)d.settings.remSort='due';
   /* v1.6.9: إعدادات الإشعارات والمخطط والتأجيل */
-  d.settings.notif={expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',...(d.settings.notif||{})};
+  d.settings.notif={expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',planTomorrow:true,planTime:'20:00',...(d.settings.notif||{})}; /* v1.8.2 إشعار قبل يوم: تشغيل/إيقاف ووقت يختاره، الافتراضي 8 مساءً */
   if(!/^\d{2}:\d{2}$/.test(d.settings.notif.expiryTime))d.settings.notif.expiryTime='09:00';
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.settings.notif.planTime||''))d.settings.notif.planTime='20:00';
+  if(d.settings.notif.planTomorrow===undefined)d.settings.notif.planTomorrow=true;
   if(!d.settings.planSort)d.settings.planSort='due';
   d.notes.forEach(n=>{if(!Array.isArray(n.attachments))n.attachments=[];if(!Array.isArray(n.fields))n.fields=[];if(!['s','m','l'].includes(n.fontSize))n.fontSize='';if(n.checklist===undefined)n.checklist=false;if(n.numbered===undefined)n.numbered=true;if(!Array.isArray(n.tasks))n.tasks=[]});
   d.accounts.forEach(a=>{if(a.archived===undefined)a.archived=false;if(!Array.isArray(a.hiddenFields))a.hiddenFields=[];if(!Array.isArray(a.attachments))a.attachments=[];if(a.fav===undefined)a.fav=false;if(a.pinned===undefined)a.pinned=false;if(a.uri===undefined)a.uri='';if(a.details===undefined)a.details='';a.type=a.end?'sub':'account';if(a.notifSnoozeUntil===undefined)a.notifSnoozeUntil=0;if(a.expiryAck===undefined)a.expiryAck=''});
@@ -658,7 +671,7 @@ addEventListener('scroll',()=>{if(!modal){const c=cur();if(c)c.y=scrollY}},{pass
 async function go(s,id){if(s!=='settings'&&!await leaveSettingsGuard())return;
   if(s==='settings'){setDraft=null;setDirty=false;syncEdit=false}
   if(!(s==='note'&&cur().s==='note'&&cur().id===id)&&!await leaveNoteGuard())return;cur().y=scrollY;stack.push({s,id,y:0});shown.clear();searchOpen=false;selMode=false;selIds.clear();if(s==='fol'){folQ='';folType='all'}render();scrollTo(0,0)}
-async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard(true))return;stack.pop();shown.clear();searchOpen=false;selMode=false;selIds.clear();render()}
+async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(cur().s==='remNoteEdit')return remNoteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard(true))return;stack.pop();shown.clear();searchOpen=false;selMode=false;selIds.clear();render()}
 const shown=new Set();
 let exiting=false;
 async function onBack(){
@@ -666,6 +679,7 @@ async function onBack(){
   if(overlayClose){const c=overlayClose;overlayClose=null;c();return}
   if($('#lock').style.display==='flex')return;
   if(cur().s==='noteEdit')return noteCancelEdit();
+  if(cur().s==='remNoteEdit')return remNoteCancelEdit();
   if(modal)return tryClose();
   if(selMode){selExit();return}
   if(searchOpen||q||folQ||noteQ||remQ||planQ||showF){searchOpen=false;q='';folQ='';noteQ='';remQ='';planQ='';showF=false;render();return}
@@ -938,18 +952,19 @@ function results(){
 /* v1.7.2 سرعة: عدّ مهام اليوم للرئيسية بمرور خفيف، بلا بناء المخطط
    كله وفرزه مع كل رسم للرئيسية */
 function planTodayCount(){
-  const now=Date.now(),t0=toN(today());let n=0;
+  /* v1.8.1: المخطط بالرئيسية ينبه لليوم والمتأخر وباكر */
+  const now=Date.now(),t0=toN(today());let n=0,tom=0;
   const dayOf=eff=>{const d=new Date(eff);
     return toN(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)-t0};
   for(const r of DB.reminders){if(r.done)continue;
     const eff=(r.snoozeUntil&&r.snoozeUntil>now)?r.snoozeUntil:(r.at||0);
     if(!eff)continue;const day=dayOf(eff);
-    if(day===0||(eff<now&&day<=0))n++}
+    if(day===0||(eff<now&&day<=0))n++;else if(day===1)tom++}
   for(const a of DB.accounts){if(a.archived||a.stopped||!a.end)continue;
     const eff=(a.notifSnoozeUntil&&a.notifSnoozeUntil>now)?a.notifSnoozeUntil:expiryAt(a);
     if(!eff)continue;const day=dayOf(eff);
-    if(day<=0)n++}
-  return n}
+    if(day<=0)n++;else if(day===1)tom++}
+  return {today:n,tomorrow:tom}}
 function homeBody(){
   const r=results();
   if(r){
@@ -958,7 +973,7 @@ function homeBody(){
     const folCards=fols.map(f=>{const n=DB.accounts.filter(a=>a.folder===f.id&&!a.archived).length;
       return `<button class="card${selCls('fol',f.id)}" data-a="fol" data-id="${f.id}"${selAttr('fol',f.id)}>${selBox()}<span><b class="val">${esc(f.name)}</b><small>${esc(secOf(f.sec).name)}</small></span><span class="tag account">${n}</span></button>`}).join('');
     const noteRes=nq?DB.notes.filter(n=>!n.archived&&norm(n.title+' '+n.body).includes(nq)):[];
-    const remRes=nq?DB.reminders.filter(r=>norm(r.title+' '+(r.note||'')+' '+((remListOf(r.list)||{}).name||'')).includes(nq)):[];
+    const remRes=nq?DB.reminders.filter(r=>norm(r.title+' '+remNotesText(r)+' '+((remListOf(r.list)||{}).name||'')).includes(nq)):[];
     return (folCards?`<h2>المجلدات (${fols.length})</h2>${folCards}`:'')+(noteRes.length?`<h2>الملاحظات (${noteRes.length})</h2>${noteRes.map(noteCard).join('')}`:'')+(remRes.length?`<h2>التذكيرات (${remRes.length})</h2>${remRes.map(remCard).join('')}`:'')+
       `<h2>النتائج (${r.length})</h2>${r.map(a=>accCard(a,true)).join('')||'<small>لا توجد نتائج</small>'}`;
   }
@@ -973,8 +988,11 @@ function homeBody(){
   if(!storageOK)h+='<div class="card banner">هذا المتصفح لا يحفظ البيانات من الملف. افتح التطبيق بمتصفح آخر أو من رابط.</div>';
   /* v1.7.0: المخطط بالرئيسية زر واحد فوق بنفس المكان، ينبه إن عنده مهمة
      اليوم، وإن ما عنده ما يكتب شيئاً؛ القائمة داخل المخطط والإشعارات على حطتها */
-  const todayN=planTodayCount();
-  h+=`<button class="card planbtn" data-a="planner"><span class="chip" style="color:#ea580c">${ic('cal')}</span><span class="grow"><b>المخطط</b></span>${todayN?`<span class="todaytag">عندك ${todayN===1?'مهمة اليوم':todayN+' مهام اليوم'}</span>`:''}</button>`;
+  const pc=planTodayCount();
+  const planTag=pc.today&&pc.tomorrow?`اليوم ${pc.today} • باكر ${pc.tomorrow}`
+    :pc.today?`عندك ${pc.today===1?'مهمة اليوم':pc.today+' مهام اليوم'}`
+    :pc.tomorrow?`عندك ${pc.tomorrow===1?'مهمة باكر':pc.tomorrow+' مهام باكر'}`:'';
+  h+=`<button class="card planbtn" data-a="planner"><span class="chip" style="color:#ea580c">${ic('cal')}</span><span class="grow"><b>المخطط</b></span>${planTag?`<span class="todaytag">${planTag}</span>`:''}</button>`;
   if(exp)h+=`<button class="card" data-a="expired"><span>المنتهية</span><span class="tag expired">${exp}</span></button>`;
   let archNotes=0,openNotes=0,openRems=0;
   for(const n of DB.notes){if(n.archived)archNotes++;else openNotes++}
@@ -1076,12 +1094,12 @@ async function openAttachment(owner,i){
     setTimeout(()=>URL.revokeObjectURL(u),60000)}catch(e){toast('تعذر فتح المرفق')}
 }
 function attWindow(kind){
-  const owner=kind==='note'?noteOf(cur().id):accOf(cur().id);if(!owner)return;
+  const owner=kind==='note'?noteOf(cur().id):kind==='remDraft'?remDraft:accOf(cur().id);if(!owner)return;
   const list=owner.attachments||[];
   openModal(`<h3>المرفقات (${list.length})</h3>`+
     (list.map((x,i)=>`<div class="card field"><div><small>${esc(x.name)}</small><span class="val">${Math.max(1,Math.round((x.size||0)/1024))} KB</span></div><button class="i" data-m="attOpen" data-i="${i}" aria-label="فتح">${ic('share')}</button><button class="i d" data-m="attDel" data-i="${i}" aria-label="حذف">${ic('trash')}</button></div>`).join('')||'<small>لا توجد مرفقات بعد</small>')+
     `<div class="grid"><button class="p" data-m="attAdd">${ic('clip')}إضافة مرفقات</button><button data-m="attClose">إغلاق</button></div>`,
-    {attKind:kind,onClose:()=>render()});
+    {attKind:kind,onClose:()=>{if(kind==='remDraft'){if(remDraft){if((remDraft.attachments||[]).length!==remDraft._attBefore)remDraft.dirty=true;remForm(remDraft.id,remDraft)}}else render()}});
   $('#box').onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
     if(m==='attClose')closeModal();
     else if(m==='attAdd')A.attAdd(kind);
@@ -1285,15 +1303,32 @@ function remDueText(r){if(!r.at)return'بدون موعد';
   const out=`${when} • ${fmtTime.format(d)} • ${fmtDate.format(d)}`;
   if(remDueCache.size>2000)remDueCache.clear();
   remDueCache.set(ck,out);return out}
-function remCard(r){
+const remNotesOf=r=>Array.isArray(r.notes)&&r.notes.length?r.notes:(r.note?[{id:'rn-'+r.id,title:'',body:r.note}]:[]);
+const remNotesText=r=>remNotesOf(r).map(n=>(n.title||'')+' '+(n.body||'')).join(' ');
+/* v1.8.1 لون التذكير بقسم التذكيرات فقط: متأخر أحمر، اليوم برتقالي،
+   قريب خلال يومين أصفر، بعيد أكثر من يومين أخضر */
+function remColor(r){
+  if(r.done||!r.at)return null;
+  if(r.at<Date.now())return{k:'over',t:'متأخر'};
+  const d=new Date(r.at);
+  const day=toN(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)-toN(today());
+  if(day===0)return{k:'today',t:'اليوم'};
+  if(day<=2)return{k:'soon2',t:'قريب'};
+  return{k:'far',t:'بعيد'};
+}
+function remCard(r,inSec){
   const over=!r.done&&r.at&&r.at<Date.now();
+  const col=inSec?remColor(r):null;
   const lst=r.list?remListOf(r.list):null;
   const grp=r.done?0:(r.pinned?2:1);
-  return `<div class="remrow${r.done?' done':''}${selCls('rem',r.id)}" data-dragitem="rem" data-id="${r.id}" data-group="${grp}"${selAttr('rem',r.id)}>${selBox()}<button class="remcheck" data-a="remDone" data-id="${r.id}" aria-label="إكمال">${r.done?'✓':''}</button><button data-a="remEdit" data-id="${r.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${r.pinned?markPin():''}${esc(r.title)}</b><small class="${over?'remover':'remdue'}">${esc(remDueText(r))}${repeatLabel(r)?' • '+esc(repeatLabel(r)):''}${lst&&remListFilter==='all'?' • <span class="listtag">'+esc(lst.name)+'</span>':''}</small>${r.note?`<small class="subline">${esc(r.note)}</small>`:''}</span></button></div>`}
+  const rn=remNotesOf(r);
+  const sub=[rn.length?(rn[0].title||(rn[0].body||'').split('\n')[0])+(rn.length>1?` • ${rn.length} ملاحظات`:''):'',
+    (r.attachments||[]).length?`مرفقات ${(r.attachments||[]).length}`:''].filter(Boolean).join(' • ');
+  return `<div class="remrow${r.done?' done':''}${col?' c-'+col.k:''}${selCls('rem',r.id)}" data-dragitem="rem" data-id="${r.id}" data-group="${grp}"${selAttr('rem',r.id)}>${selBox()}<button class="remcheck${col?' c-'+col.k:''}" data-a="remDone" data-id="${r.id}" aria-label="إكمال">${r.done?'✓':''}</button><button data-a="remEdit" data-id="${r.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${r.pinned?markPin():''}${esc(r.title)}</b><small class="${col?'remdue c-'+col.k:(over?'remover':'remdue')}">${col?`<span class="tag remtag ${col.k}">${col.t}</span>`:''}${esc(remDueText(r))}${repeatLabel(r)?' • '+esc(repeatLabel(r)):''}${lst&&remListFilter==='all'?' • <span class="listtag">'+esc(lst.name)+'</span>':''}</small>${sub?`<small class="subline">${esc(sub)}</small>`:''}</span></button></div>`}
 function remindersBody(){
   const nq=norm(remQ);
   let list=DB.reminders.filter(r=>(showDoneRem||!r.done)&&(remListFilter==='all'||(r.list||'')===remListFilter));
-  if(nq)list=list.filter(r=>norm(r.title+' '+(r.note||'')+' '+((remListOf(r.list)||{}).name||'')).includes(nq));
+  if(nq)list=list.filter(r=>norm(r.title+' '+remNotesText(r)+' '+((remListOf(r.list)||{}).name||'')).includes(nq));
   const byDue=(a,b)=>((a.at||9e15)-(b.at||9e15));
   let cmp=byDue;
   if(DB.settings.remSort==='far')cmp=(a,b)=>byDue(b,a);
@@ -1308,7 +1343,7 @@ function remindersBody(){
   const lst=remListFilter!=='all'?remListOf(remListFilter):null;
   return `<div class="grid"><button class="p" data-a="planner">${ic('cal')}المخطط — كل التذكيرات والانتهاء بمكان واحد</button></div>`+
     (lst?`<small>قائمة: ${esc(lst.name)} — من زر القوائم فوق تبدل أو ترجع للكل</small>`:'')+
-    (list.map(remCard).join('')||'<small>لا توجد تذكيرات</small>')+
+    (list.map(r=>remCard(r,true)).join('')||'<small>لا توجد تذكيرات</small>')+
     (doneN?`<div class="grid"><button data-a="togDoneRem">${showDoneRem?'إخفاء المكتملة':'المكتملة ('+doneN+')'}</button></div>`:'');
 }
 /* قوائم التذكيرات اختيارية ومخفية خلف زر فوق؛ لا تظهر إن لم توجد */
@@ -1421,15 +1456,29 @@ function snoozeModal(kind,id){
     if(r){r.snoozeUntil=v;r.updated=Date.now()}else{a.notifSnoozeUntil=v;a.updated=Date.now()}
     save();closeModal();refreshRemList();toast(v?'أُجّل، ويرجع يذكرك بوقته الجديد':'أُلغي التأجيل')};
 }
-function remForm(id){
+/* v1.8.1 مسودة التذكير: ملاحظاته ومرفقاته بمسودة لا تنحفظ إلا بحفظ
+   التذكير، فالإلغاء يرجع كل شيء كما كان */
+let remDraft=null, remNoteDraft=null, remNoteIdx=0, remNoteDirty=false;
+function remForm(id,draftIn){
   const old=id?remOf(id):null;
-  const d=old&&old.at?new Date(old.at):new Date(Date.now()+3600000);
+  if(draftIn)remDraft=draftIn;
+  else{
+    const at0=old&&old.at?old.at:Date.now()+3600000;
+    remDraft={id:old?old.id:null,title:old?old.title:'',at:at0,list:old?old.list||'':'',
+      cfg:old&&old.repeatCfg?cloneObj(old.repeatCfg):{kind:'',every:1,unit:'week',days:[new Date(at0).getDay()],endType:'',endDate:'',endCount:0,left:0},
+      notes:cloneObj(old?remNotesOf(old):[]),attachments:cloneObj(old?old.attachments||[]:[]),
+      pinned:!!(old&&old.pinned),dirty:false};
+  }
+  const d=new Date(remDraft.at||Date.now()+3600000);
   const date=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
   const time=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const cfg=old&&old.repeatCfg?old.repeatCfg:{kind:'',every:1,unit:'week',days:[d.getDay()],endType:'',endDate:'',endCount:0,left:0};
-  const listOpts=`<option value="">بدون قائمة</option>`+DB.remLists.map(l=>`<option value="${l.id}" ${old&&old.list===l.id?'selected':''}>${esc(l.name)}</option>`).join('');
+  const cfg=remDraft.cfg;
+  const listOpts=`<option value="">بدون قائمة</option>`+DB.remLists.map(l=>`<option value="${l.id}" ${remDraft.list===l.id?'selected':''}>${esc(l.name)}</option>`).join('');
+  const notesHtml=()=>remDraft.notes.length?remDraft.notes.map((n,i)=>
+    `<div class="row" style="margin:6px 0"><button type="button" class="remnoterow" data-rn="${i}"><span class="grow"><b class="val">${esc(n.title||(n.body||'').split('\n')[0]||'ملاحظة')}</b>${n.title&&n.body?`<small class="subline">${esc((n.body||'').split('\n')[0])}</small>`:''}</span>${ic('note')}</button><button type="button" class="i d" data-rndel="${i}" aria-label="حذف الملاحظة">${ic('trash')}</button></div>`).join('')
+    :'<small>لا ملاحظات بعد. اضغط إضافة ملاحظة فتفتح صفحة كبيرة تكتب بيها براحتك.</small>';
   openModal(`<h3>${old?'تعديل تذكير':'تذكير جديد'}</h3>
-  <label>العنوان</label><input id="rt" value="${esc(old?old.title:'')}" placeholder="شنو تريد تتذكر؟">
+  <label>العنوان</label><input id="rt" value="${esc(remDraft.title)}" placeholder="شنو تريد تتذكر؟">
   <div class="row"><div><label>التاريخ</label><input id="rd" type="date" value="${date}"></div><div><label>الوقت</label><input id="rtime" type="time" value="${time}"></div></div>
   ${DB.remLists.length?`<label>القائمة (اختيارية)</label><select id="rlist">${listOpts}</select>`:'<input type="hidden" id="rlist" value="">'}
   <label>التكرار</label><select id="rrep"><option value="">بدون تكرار</option>${Object.entries(REPEAT).map(([v,t])=>`<option value="${v}" ${cfg.kind===v?'selected':''}>${t}</option>`).join('')}</select>
@@ -1447,10 +1496,14 @@ function remForm(id){
     <div id="renddate" style="display:${cfg.endType==='date'?'':'none'}"><label>تاريخ النهاية</label><input id="rendd" type="date" value="${cfg.endDate||''}"></div>
     <div id="rendcount" style="display:${cfg.endType==='count'?'':'none'}"><label>عدد المرات الكلي</label><input id="rendn" type="number" min="1" max="9999" inputmode="numeric" value="${cfg.endCount||''}"></div>
   </div>
-  <label>ملاحظة (اختيارية)</label><textarea id="rnote" rows="3">${esc(old?old.note||'':'')}</textarea>
-  <label class="ck"><input type="checkbox" id="rpin" ${old&&old.pinned?'checked':''}> تثبيت فوق</label>
+  <label>ملاحظات (اختيارية)</label><div id="rnotes">${notesHtml()}</div>
+  <div class="grid"><button type="button" id="rnoteAdd">${ic('plus')}${remDraft.notes.length?'إضافة ملاحظة أخرى':'إضافة ملاحظة'}</button></div>
+  <label>المرفقات</label>
+  <div class="grid"><button type="button" id="ratt">${ic('clip')}المرفقات (${remDraft.attachments.length}) — صورة أو ملف أو أي شيء</button></div>
+  <label class="ck"><input type="checkbox" id="rpin" ${remDraft.pinned?'checked':''}> تثبيت فوق</label>
   <div class="grid"><button class="p" id="rok">حفظ</button><button id="rx">إلغاء</button></div>
   ${old?'<div class="grid"><button id="rclone">استنساخ التذكير</button><button class="d" id="rdel">حذف التذكير</button></div>':''}`);
+  if(modal)modal.dirty=!!remDraft.dirty;
   const box=$('#box');
   const syncRep=()=>{const k=$('#rrep').value;
     $('#rcustom').style.display=k==='custom'?'':'none';
@@ -1458,33 +1511,100 @@ function remForm(id){
     $('#rwd').style.display=$('#runit').value==='week'?'':'none';
     $('#renddate').style.display=$('#rendtype').value==='date'?'':'none';
     $('#rendcount').style.display=$('#rendtype').value==='count'?'':'none';};
-  box.oninput=()=>{if(modal)modal.dirty=true};
-  box.onchange=()=>{if(modal)modal.dirty=true;syncRep()};
-  box.onclick=e=>{const b=e.target.closest('[data-wd]');if(b){b.classList.toggle('on');if(modal)modal.dirty=true}};
-  $('#rx').onclick=tryClose;
-  if(old)$('#rdel').onclick=async()=>{if(!await yes('حذف هذا التذكير؟','حذف'))return;tomb(old.id,'rem');DB.reminders=DB.reminders.filter(x=>x.id!==old.id);save();closeModal();render()};
-  if(old)$('#rclone').onclick=()=>{const c=cloneObj(old);c.id=uid();c.title=copyName(c.title);c.done=false;c.doneAt=0;c.order=DB.reminders.length;c.created=Date.now();c.updated=Date.now();DB.reminders.push(c);save();closeModal();render();toast('استُنسخ التذكير')};
-  $('#rok').onclick=()=>{
-    const title=$('#rt').value.trim();if(!title)return toast('اكتب العنوان');
+  /* التقاط قيم النموذج بالمسودة قبل فتح صفحة الملاحظة أو المرفقات،
+     حتى يرجع لقائمة تعديل التذكير مثل ما تركها */
+  const capture=()=>{
     const at=new Date(`${$('#rd').value}T${$('#rtime').value||'09:00'}`).getTime();
-    if(!Number.isFinite(at))return toast('اختر التاريخ والوقت');
     const kind=$('#rrep').value;
     const endType=kind?$('#rendtype').value:'';
     const endCount=endType==='count'?Math.max(1,parseInt($('#rendn').value)||0):0;
-    if(endType==='count'&&!endCount)return toast('اكتب عدد المرات');
-    if(endType==='date'&&!$('#rendd').value)return toast('اختر تاريخ النهاية');
     const days=[...box.querySelectorAll('[data-wd].on')].map(b=>+b.dataset.wd);
-    const newCfg=kind?{kind,every:Math.max(1,parseInt($('#revery').value)||1),unit:$('#runit').value,
-      days:$('#runit').value==='week'?(days.length?days:[new Date(at).getDay()]):[],
+    remDraft.title=$('#rt').value;
+    if(Number.isFinite(at))remDraft.at=at;
+    remDraft.list=$('#rlist').value||'';
+    remDraft.cfg=kind?{kind,every:Math.max(1,parseInt($('#revery').value)||1),unit:$('#runit').value,
+      days:$('#runit').value==='week'?(days.length?days:[new Date(remDraft.at).getDay()]):[],
       endType,endDate:endType==='date'?$('#rendd').value:'',endCount,
-      left:endType==='count'?endCount:0}:null;
-    const r=old||{id:uid(),done:false,created:Date.now(),order:DB.reminders.length};
-    Object.assign(r,{title,at,repeat:kind,repeatCfg:newCfg,list:$('#rlist').value||'',
-      note:$('#rnote').value.trim(),pinned:$('#rpin').checked,done:false,updated:Date.now()});
-    if(!old)DB.reminders.push(r);
-    save();closeModal();render();toast('تم الحفظ');
+      left:endType==='count'?endCount:0}
+      :{kind:'',every:1,unit:'week',days:[new Date(remDraft.at).getDay()],endType:'',endDate:'',endCount:0,left:0};
+    remDraft.pinned=$('#rpin').checked;
+    remDraft.dirty=!!(modal&&modal.dirty)||remDraft.dirty;
+    return{at,kind,endType,endCount};
   };
-  setTimeout(()=>{const t=$('#rt');if(t&&!old)t.focus()},50);
+  box.oninput=()=>{if(modal)modal.dirty=true};
+  box.onchange=()=>{if(modal)modal.dirty=true;syncRep()};
+  box.onclick=async e=>{
+    const wd=e.target.closest('[data-wd]');
+    if(wd){wd.classList.toggle('on');if(modal)modal.dirty=true;return}
+    const rn=e.target.closest('[data-rn]');
+    if(rn){capture();openRemNote(+rn.dataset.rn);return}
+    const rd=e.target.closest('[data-rndel]');
+    if(rd){capture();
+      if(!await yes('حذف هذه الملاحظة من التذكير؟','حذف'))return;
+      remDraft.notes.splice(+rd.dataset.rndel,1);remDraft.dirty=true;
+      $('#rnotes').innerHTML=notesHtml();
+      $('#rnoteAdd').innerHTML=ic('plus')+(remDraft.notes.length?'إضافة ملاحظة أخرى':'إضافة ملاحظة');
+      if(modal)modal.dirty=true;return}
+    if(e.target.closest('#rnoteAdd')){capture();openRemNote(remDraft.notes.length);return}
+    if(e.target.closest('#ratt')){capture();remDraft._attBefore=remDraft.attachments.length;attWindow('remDraft');return}
+  };
+  $('#rx').onclick=async()=>{await tryClose();if(!modal)remDraft=null};
+  if(old)$('#rdel').onclick=async()=>{if(!await yes('حذف هذا التذكير؟','حذف'))return;tomb(old.id,'rem');DB.reminders=DB.reminders.filter(x=>x.id!==old.id);remDraft=null;save();closeModal();render()};
+  if(old)$('#rclone').onclick=()=>{const c=cloneObj(old);c.id=uid();c.title=copyName(c.title);c.done=false;c.doneAt=0;c.order=DB.reminders.length;c.created=Date.now();c.updated=Date.now();DB.reminders.push(c);remDraft=null;save();closeModal();render();toast('استُنسخ التذكير')};
+  $('#rok').onclick=()=>{
+    const{at,kind,endType,endCount}=capture();
+    const title=remDraft.title.trim();if(!title)return toast('اكتب العنوان');
+    if(!Number.isFinite(at))return toast('اختر التاريخ والوقت');
+    if(endType==='count'&&!endCount)return toast('اكتب عدد المرات');
+    if(endType==='date'&&!remDraft.cfg.endDate)return toast('اختر تاريخ النهاية');
+    const notes=remDraft.notes.filter(n=>n.title||n.body);
+    const r=old||{id:uid(),done:false,created:Date.now(),order:DB.reminders.length};
+    Object.assign(r,{title,at,repeat:kind,repeatCfg:kind?remDraft.cfg:null,list:remDraft.list,
+      notes:cloneObj(notes),
+      note:notes.map(n=>(n.title?n.title+':\n':'')+n.body).join('\n\n'),
+      attachments:cloneObj(remDraft.attachments),
+      pinned:remDraft.pinned,done:false,updated:Date.now()});
+    if(!old)DB.reminders.push(r);
+    remDraft=null;save();closeModal();render();toast('تم الحفظ');
+  };
+  setTimeout(()=>{const t=$('#rt');if(t&&!old&&!draftIn)t.focus()},50);
+}
+/* v1.8.1 ملاحظة التذكير صفحة كبيرة مثل قسم الملاحظات: عنوان ونص واسع،
+   حفظ أو تراجع، والرجوع لقائمة تعديل التذكير وبيها زر إضافة ملاحظة أخرى */
+function openRemNote(idx){
+  remNoteIdx=idx;
+  remNoteDraft=idx<remDraft.notes.length?{...remDraft.notes[idx]}:{id:uid(),title:'',body:''};
+  remNoteDirty=false;
+  closeModal();
+  stack.push({s:'remNoteEdit',id:remDraft.id||'new',y:0});
+  shown.clear();searchOpen=false;render();scrollTo(0,0);
+  setTimeout(()=>{const t=$(remNoteDraft.title?'#rnb':'#rnt');if(t)t.focus()},60);
+}
+function remNoteEditView(){
+  const n=remNoteDraft;if(!n)return V.reminders();
+  let h=`<header><button class="i c-back" data-a="remNoteCancel" aria-label="رجوع">${ic('back')}</button><h1 id="neh">${esc(n.title||'ملاحظة التذكير')}</h1><button class="cancelbtn" data-a="remNoteCancel">إلغاء</button><button class="p savebtn" data-a="remNoteSave">${ic('check')}حفظ</button></header>`;
+  h+=`<input id="rnt" class="noteedit-title" value="${esc(n.title)}" placeholder="عنوان الملاحظة">`;
+  h+=`<small>ملاحظة على تذكير «${esc((remDraft&&remDraft.title)||'')}»</small>`;
+  h+=`<textarea id="rnb" class="noteedit" placeholder="اكتب ملاحظتك…">${esc(n.body)}</textarea>`;
+  return h;
+}
+function remNoteReturn(){
+  remNoteDraft=null;remNoteDirty=false;
+  stack.pop();shown.clear();render();
+  if(remDraft)remForm(remDraft.id,remDraft);
+}
+async function remNoteCancelEdit(){
+  if(remNoteDirty&&!await yes('تجاهل التغييرات؟','تجاهل'))return;
+  remNoteReturn();
+}
+function remNoteSaveEdit(){
+  const n=remNoteDraft;if(!n||!remDraft)return;
+  n.title=$('#rnt').value.trim();n.body=$('#rnb').value;
+  if(!n.title&&!n.body.trim())return toast('اكتب عنواناً أو نصاً');
+  if(remNoteIdx<remDraft.notes.length)remDraft.notes[remNoteIdx]=n;
+  else remDraft.notes.push(n);
+  remDraft.dirty=true;
+  remNoteReturn();toast('تم حفظ الملاحظة');
 }
 /* v1.7.0 إعدادات: تعديلات بمسودة بلا حفظ ولا رسم مع كل ضغطة، وزر حفظ
    بالأخير يحفظ كل شيء مرة واحدة، والخروج بلا حفظ يسأل تجاهل أو حفظ */
@@ -1501,6 +1621,7 @@ function saveSettings(){
   const arch=parseInt(d.autoArchive,10);
   if(!Number.isInteger(arch)||arch<0||arch>3650){toast('اكتب عدد أيام أرشفة صحيحاً، أو 0 لتعطيلها');return false}
   if(!/^\d{2}:\d{2}$/.test(d.notif.expiryTime||'')){toast('اختر وقت إشعار الانتهاء');return false}
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.notif.planTime||'')){toast('اختر وقت إشعار قبل يوم');return false}
   DB.settings.theme=d.theme;DB.settings.noteFont=d.noteFont;DB.settings.bioLockMins=d.bioLockMins;
   DB.settings.remind=rem;DB.settings.autoArchive=arch;DB.settings.notif={...d.notif};
   DB.settings.sync={...(DB.settings.sync||{}),url:String(d.syncUrl||'').trim(),pass:d.syncPass||'',auto:d.syncAuto!==false};
@@ -1571,6 +1692,7 @@ const V={
     searchRow('nq','بحث في الملاحظات',noteQ)+selBar()+`<div id="noteres">${notesBody()}</div>`+
     `<button class="fab" data-a="addNoteFol" aria-label="ملاحظة جديدة">${ic('plus')}</button>`},
   noteEdit(){return noteEditView()},
+  remNoteEdit(){return remNoteEditView()},
   note({id}){const n=noteOf(id);if(!n)return V.notes();const f=n.folder?nfolOf(n.folder):null;
     let h=head(n.title||'ملاحظة',attBtn(n,'note')+`<button class="i c-edit" data-a="editNote" aria-label="تعديل">${ic('edit')}</button><button class="i c-dots" data-a="noteMenu" aria-label="خيارات">${ic('dots')}</button>`);
     h+=`<small>${esc([f?f.name:'',new Date(n.updated||Date.now()).toLocaleString('ar')].filter(Boolean).join(' • '))}</small>`;
@@ -1621,6 +1743,8 @@ const V={
     <div class="grid"><button data-a="archive">${ic('archive')}الأرشيف (${archN})</button></div>
     <h2>الإشعارات والمخطط</h2>
     <label>وقت إشعار الانتهاء باليوم</label><input id="setExpTime" type="time" value="${esc(nt.expiryTime||'09:00')}">
+    <label>إشعار قبل يوم «عندك مهمة باكر»</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="planTomorrow:${v}" class="${(nt.planTomorrow!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
+    <label>وقت إشعار قبل يوم</label><input id="setPlanTime" type="time" value="${esc(nt.planTime||'20:00')}">
     <label>تكرار التذكير حتى تأخذ إجراء</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="repeat:${v}" class="${(nt.repeat?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>فترة التكرار</label><div class="seg">${[[15,'ربع ساعة'],[30,'نصف ساعة'],[60,'ساعة'],[180,'3 ساعات']].map(([v,t])=>`<button data-a="notifSet" data-id="repeatMins:${v}" class="${(+nt.repeatMins||60)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>مدة التأجيل السريع من الإشعار</label><div class="seg">${[[30,'نصف ساعة'],[60,'ساعة'],[180,'3 ساعات'],[1440,'يوم']].map(([v,t])=>`<button data-a="notifSet" data-id="snoozeMins:${v}" class="${(+nt.snoozeMins||60)===v?'on':''}">${t}</button>`).join('')}</div>
@@ -1669,7 +1793,7 @@ function render(){
   if(key===render._k)c.y=scrollY; /* إعادة رسم نفس الشاشة تبقي موضعها */
   if((c.s==='acc'&&!accOf(c.id))||(c.s==='fol'&&!folOf(c.id))||(c.s==='sec'&&!secOf(c.id))||(c.s==='note'&&!noteOf(c.id))||(c.s==='nfol'&&!nfolOf(c.id))){stack.pop();return render()}
   $('#app').innerHTML=V[c.s](c);{const h=document.querySelector('#app header h1');if(h&&h.textContent.length>16)fitHeadTitle()}document.body.classList.toggle('selmode',selMode);
-  document.body.dataset.kind=c.s==='notes'||c.s==='nfol'||c.s==='note'||c.s==='noteEdit'?'notes':c.s==='reminders'?'reminders':c.s==='planner'?'planner':c.s==='fol'?(secOf(folOf(c.id).sec)||{}).kind||'':c.s==='sec'?(secOf(c.id)||{}).kind||'':'';
+  document.body.dataset.kind=c.s==='notes'||c.s==='nfol'||c.s==='note'||c.s==='noteEdit'?'notes':c.s==='reminders'||c.s==='remNoteEdit'?'reminders':c.s==='planner'?'planner':c.s==='fol'?(secOf(folOf(c.id).sec)||{}).kind||'':c.s==='sec'?(secOf(c.id)||{}).kind||'':'';
   if(searchOpen){const inp=$('#app .searchrow input');if(inp&&document.activeElement!==inp){inp.focus();const v=inp.value;inp.setSelectionRange(v.length,v.length)}}
   if(c.s==='acc'&&accOf(c.id)&&accOf(c.id).totp){const el=$('#totpVal');totpCode(accOf(c.id).totp).then(v=>{if(el&&document.body.contains(el))el.textContent=v}).catch(()=>{if(el)el.textContent='غير صالح'})}
   render._k=key;scrollTo(0,c.y||0);
@@ -2206,7 +2330,7 @@ async function bwImportFile(file){
 }
 
 /* ---------- النسخ الاحتياطي ---------- */
-function attSizeText(){let n=0,c=0;[...DB.accounts,...DB.notes].forEach(o=>(o.attachments||[]).forEach(x=>{n+=+x.size||0;c++}));
+function attSizeText(){let n=0,c=0;[...DB.accounts,...DB.notes,...DB.reminders].forEach(o=>(o.attachments||[]).forEach(x=>{n+=+x.size||0;c++}));
   const t=n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.round(n/1024)+' KB':n+' بايت';
   return c?`${t} (${c} مرفق)`:'لا مرفقات'}
 function exportData(mark=true){
@@ -2441,7 +2565,7 @@ async function syncNow(opts={}){
     DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev};
     save();
     /* التلقائية لا تقاطع الكتابة ولا الإعدادات ولا النوافذ؛ اليدوية ترسم كالمعتاد */
-    if(!auto||(!modal&&cur().s!=='settings'&&cur().s!=='noteEdit'))render();
+    if(!auto||(!modal&&cur().s!=='settings'&&cur().s!=='noteEdit'&&cur().s!=='remNoteEdit'))render();
     if(!auto)toast('تمت المزامنة');
     return true;
   }catch(e){
@@ -2923,7 +3047,7 @@ const A={
   copyv:(id,b)=>copy(b.dataset.v),
   saveSettings:()=>saveSettings(),
   notifSet:(id,b)=>{const [k,v]=String(id).split(':');const d=draft();
-    d.notif[k]=(k==='repeat')?v==='1':(['repeatMins','snoozeMins'].includes(k)?+v:v);
+    d.notif[k]=(k==='repeat'||k==='planTomorrow')?v==='1':(['repeatMins','snoozeMins'].includes(k)?+v:v);
     segPick(b);
     if(k==='reminderSound')previewSound('reminder',v);
     if(k==='expirySound')previewSound('expiry',v)},
@@ -2949,6 +3073,8 @@ const A={
   editNote:id=>{const nid=id||cur().id;if((pendingTasks.get(nid)||new Set()).size)return toast('عندك مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');noteForm(nid)},
   noteSave:()=>noteSaveEdit(),
   noteCancel:()=>noteCancelEdit(),
+  remNoteSave:()=>remNoteSaveEdit(),
+  remNoteCancel:()=>remNoteCancelEdit(),
   addNFol:()=>prompt2('اسم المجلد','',n=>{DB.noteFolders.push({id:uid(),name:n,order:DB.noteFolders.length});save();render()}),
   renNFol:()=>prompt2('اسم المجلد',nfolOf(cur().id).name,n=>{nfolOf(cur().id).name=n;save();render()}),
   delNFol:async()=>{const id=cur().id;if(!await yes('حذف المجلد؟ ملاحظاته تبقى في كل الملاحظات.','حذف'))return;DB.notes.forEach(n=>{if(n.folder===id)n.folder=''});tomb(id,'nfol');DB.noteFolders=DB.noteFolders.filter(f=>f.id!==id);save();back()},
@@ -3150,9 +3276,11 @@ $('#app').addEventListener('input',e=>{if(cur().s==='settings'){const d=draft(),
     if(id0==='setRem')d.remind=e.target.value;
     else if(id0==='setArch')d.autoArchive=e.target.value;
     else if(id0==='setExpTime')d.notif.expiryTime=e.target.value;
+    else if(id0==='setPlanTime')d.notif.planTime=e.target.value;
     else if(id0==='syncUrl')d.syncUrl=e.target.value;
     else if(id0==='syncPass')d.syncPass=e.target.value;
     else return;markSetDirty();return}
+  if(cur().s==='remNoteEdit'&&(e.target.id==='rnt'||e.target.id==='rnb')){remNoteDirty=true;return}
   if(cur().s==='noteEdit'&&(e.target.id==='nt'||e.target.id==='nb')){noteDraftDirty=true;
     if(e.target.id==='nt'&&noteDraft&&noteDraft._new){const h=$('#neh');if(h){h.textContent=e.target.value.trim()||'ملاحظة جديدة';fitHeadTitle()}}return}
   const id=e.target.id,val=e.target.value;
@@ -3173,7 +3301,7 @@ document.addEventListener('change',e=>{const x=e.target;
   if(x.id==='file'&&x.files[0]){const f=x.files[0];x.value='';window.__picking=false;importFile(f)}
   if(x.id==='bwFile'&&x.files[0]){const f=x.files[0];x.value='';window.__picking=false;bwImportFile(f)}
   if(x.id==='attFile'&&x.files.length){const files=[...x.files];x.value='';window.__picking=false;
-    const owner=window.__attKind==='note'?noteOf(window.__attId):accOf(window.__attId);
+    const owner=window.__attKind==='note'?noteOf(window.__attId):window.__attKind==='remDraft'?remDraft:accOf(window.__attId);
     if(owner)addAttachment(owner,files);else toast('تعذر إضافة المرفق')}
 });
 window.addEventListener('focus',()=>{if(window.__picking)setTimeout(()=>{window.__picking=false},800)});
