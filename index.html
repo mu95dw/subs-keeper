@@ -273,7 +273,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.7.6', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.7.7', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -1599,8 +1599,8 @@ const V={
     <h2>أدوات الخزنة</h2><div class="grid"><button data-a="gen">مولّد كلمات المرور</button><button data-a="health">تقارير صحة الخزنة</button></div><small>البيانات مشفرة على الجهاز داخل التطبيق بمفتاح نظام أندرويد.</small>
     <h2>المزامنة السحابية</h2><small>مزامنة سحابية مشفرة بكلمة المرور قبل الرفع، على حسابك أنت؛ كل مستخدم يربط حسابه هو.</small>
     <div class="grid"><button data-a="syncHelp">تعليمات المزامنة</button><button data-a="syncEdit">${ic('edit')}${syncEdit?'إخفاء التعديل':'تعديل المزامنة'}</button></div>
-    ${syncEdit?`<label>رابط المزامنة</label><input id="syncUrl" dir="ltr" value="${esc(sy.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-    <label>كلمة مرور المزامنة</label><div class="row"><input id="syncPass" type="password" dir="ltr" value="${esc(sy.pass||'')}" autocomplete="off"><button type="button" class="i" data-a="syncEye" aria-label="إظهار">${ic('eye')}</button></div>
+    ${syncEdit?`<label>رابط المزامنة</label><input id="syncUrl" name="mdsubnest-sync-endpoint-7f3a" type="text" inputmode="url" dir="ltr" value="${esc(sy.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true">
+    <label>كلمة مرور المزامنة</label><div class="row"><input id="syncPass" name="mdsubnest-sync-secret-9c1e" type="password" dir="ltr" value="${esc(sy.pass||'')}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true"><button type="button" class="i" data-a="syncEye" aria-label="إظهار">${ic('eye')}</button></div>
     <div class="grid"><button class="p" data-a="saveSync">حفظ المزامنة</button></div>`
     :`<small>${sy.url&&sy.pass?'رابط المزامنة وكلمة المرور محفوظان ومخفيان. اضغط «تعديل المزامنة» لعرضهما وتغييرهما.':'لم تُربط المزامنة بعد. اضغط «تعديل المزامنة» لوضع الرابط وكلمة المرور.'}</small>`}
     <label>المزامنة التلقائية عند الفتح وبعد التعديل</label><div class="seg">${[[1,'مفعّلة'],[0,'معطّلة']].map(([v,t])=>`<button data-a="syncAuto" data-id="${v}" class="${(d.syncAuto!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
@@ -1663,7 +1663,7 @@ function accForm(folderId,accId){
   if(!a.hiddenFields)a.hiddenFields=[];if(!a.extra)a.extra=[];
   let manual=!!a.endManual;
   const dur0=a.dur||(tpl?tpl.dur:minimalTpl().dur);
-  const valInput=(secret,v,attr)=>`<input ${attr} value="${esc(v)}" autocomplete="off" ${secret?'type="password" dir="ltr"':''}>`;
+  const valInput=(secret,v,attr)=>secret?`<input ${attr} name="mdsubnest-secret-field" value="${esc(v)}" type="password" dir="ltr" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true">`:`<input ${attr} value="${esc(v)}" autocomplete="off">`;
   const eyeBtn=secret=>secret?`<button type="button" class="i" data-m="eye" aria-label="إظهار">${ic('eye')}</button>`:'';
   const genBtn=`<button type="button" class="i" data-m="genF" aria-label="مولّد كلمة مرور" title="مولّد">${ic('renew')}</button>`;
   const kindVal=(x,v,attr)=>x.kind==='note'?`<textarea ${attr} rows="3" placeholder="اكتب الملاحظة…">${esc(v)}</textarea>`:x.kind==='link'?`<input ${attr} dir="ltr" value="${esc(v)}" placeholder="example.com" autocomplete="off">`:valInput(x.secret,v,attr);
@@ -1683,7 +1683,7 @@ function accForm(folderId,accId){
   <div class="row"><input id="auri" dir="ltr" value="${esc(a.uri||'')}" placeholder="example.com أو رابط متجر بلاي" autocomplete="off"></div>
   <small id="urihint">${a.uri?esc(uriLabel(a.uri)):''}</small></div>`;
   const totpRow=`<div class="frow" data-oid="__totp"><div class="lab">${handle}<span class="flab">مفتاح المصادقة (TOTP) — اختياري</span></div>
-  <div class="row"><input id="atotp" dir="ltr" value="${esc(a.totp||'')}" autocomplete="off">${eyeBtn(true)}</div></div>`;
+  <div class="row"><input id="atotp" name="mdsubnest-totp-field" dir="ltr" value="${esc(a.totp||'')}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true">${eyeBtn(true)}</div></div>`;
   const extraRow=`<div class="frow" data-oid="__extra"><div class="lab">${handle}<span class="flab">${sec.kind==='mysubs'?'الانتهاء والتذكير':'الانتهاء والتذكير والتفاصيل (اختيارية)'}</span></div>
   <details ${a.end||a.details||sec.kind==='mysubs'?'open':''}><summary>فتح القسم</summary>
    <label>طريقة حساب المدة</label><div class="row"><select id="mode">${building?'':'<option value="">حسب المجلد ('+esc(durName(tpl.dur))+')</option>'}<option value="d30">الشهر 30 يوماً</option><option value="cal">حسب التقويم</option><option value="custom">أيام مخصصة</option></select><input id="days" type="number" min="1" inputmode="numeric" value="${dur0.days||30}"></div>
@@ -2922,7 +2922,7 @@ const A={
       if(e.target.id==='icSave'){const v=$('#icUrl').value.trim();a.iconUrl=v;if(v)a.icon='';a.updated=Date.now();save();closeModal();render();toast('حُفظت الأيقونة')}
       else if(e.target.id==='icAuto'){a.icon='';a.iconUrl='';a.updated=Date.now();save();closeModal();render();toast('رجعت الأيقونة تلقائية')}
       else if(e.target.id==='icX')closeModal()}},
-  totpSet:id=>{const a=accOf(id||cur().id);if(!a)return;openModal(`<h3>رمز التحقق TOTP</h3><label>المفتاح السري (Base32)</label><input id="tv" dir="ltr" value="${esc(a.totp||'')}"><div class="grid"><button class="p" id="tok">حفظ</button><button id="tx">إلغاء</button></div>`,{pos:'top'});
+  totpSet:id=>{const a=accOf(id||cur().id);if(!a)return;openModal(`<h3>رمز التحقق TOTP</h3><label>المفتاح السري (Base32)</label><input id="tv" name="mdsubnest-totp-field" dir="ltr" value="${esc(a.totp||'')}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true"><div class="grid"><button class="p" id="tok">حفظ</button><button id="tx">إلغاء</button></div>`,{pos:'top'});
     $('#tx').onclick=closeModal;$('#tok').onclick=()=>{a.totp=$('#tv').value.trim();a.updated=Date.now();save();closeModal();render();toast(a.totp?'حُفظ مفتاح TOTP':'حُذف مفتاح TOTP')}},
   copyTotp:async()=>{try{copy(await totpCode(accOf(cur().id).totp))}catch(e){toast('مفتاح TOTP غير صالح')}},
   planner:()=>go('planner'),
@@ -3156,7 +3156,7 @@ lock(()=>{applyPendingNotif();render();autoSyncOnOpen();
 setTimeout(()=>{let last=0;try{last=+localStorage.getItem('subskeeper.updcheck')||0}catch(e){}
   if(Date.now()-last>86400000)checkUpdates(false)},6000);
 </script>
-<script>/* v1.7.6 PWA: تثبيت الموقع على الشاشة الرئيسية بأيقونته، على الويب فقط لا داخل التطبيق */
+<script>/* v1.7.7 PWA: تثبيت الموقع على الشاشة الرئيسية بأيقونته، على الويب فقط لا داخل التطبيق */
 if(location.protocol==='https:'&&!window.AndroidBridge&&'serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>
 </html>
