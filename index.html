@@ -92,18 +92,11 @@ textarea.note{font-size:19px;line-height:1.9;min-height:55dvh}.notepage{font-siz
 .accchip{position:relative;overflow:hidden}.accchip img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:9px;object-fit:contain;background:#fff}.letterchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1;color:#fff}.brandchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#fff}.planbtn{display:flex;align-items:center;gap:10px}.planbtn .grow{flex:1;min-width:0;text-align:start}.planbtn .todaytag{flex:none;background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
 .iconpick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.iconpick button{min-height:56px}.iconpick button.on{outline:2px solid var(--ac)}
 .noterow{padding:14px}.noterow b{font-size:17px}
-.dragrow{cursor:grab}
-/* v1.9.3 سحب واضح: العنصر مرفوع بظل، وفراغ محجوز يبين مكان الإفلات،
-   والأشقاء ينزلقون بنعومة بدل القفز */
-.dragging{opacity:.96!important;box-shadow:0 14px 34px #0005!important;position:relative;z-index:8;transition:none!important;will-change:transform;cursor:grabbing}
-.drag-ph{border:2px dashed var(--ac);border-radius:14px;background:#05966918;box-sizing:border-box;margin:7px 0}
-#box .drag-ph{margin:6px 0;border-radius:13px}
-.flip{transition:transform .18s ease}
-#box .frow .handle{width:44px;min-height:44px}
+.dragrow{cursor:grab}.dragrow.dragging{opacity:.45}
 .handle{width:44px;min-height:48px;padding:0;flex:none;touch-action:none;cursor:grab;background:transparent;border-color:transparent;color:var(--mu)}
 /* v1.7.2 سرعة: will-change للصف المسحوب فقط، لا لكل صف بالقائمة */
 [data-dragitem].dragging{will-change:transform}
-
+[data-dragitem].dragging{opacity:.85;box-shadow:var(--shadow);position:relative;z-index:3}
 .searchrow{display:flex;gap:8px;margin:2px 0 10px}.searchrow input{flex:1}
 header button.i{width:46px;height:46px;min-height:46px;border-radius:13px}
 /* v1.7.4: أيقونة البطاقة عند المعاينة يم اسمها بالشريط الفوك، بحجم أزراره وانحنائها */
@@ -301,7 +294,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.9.3', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.9.4', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -444,7 +437,7 @@ function fresh(){
              {id:'f-mysubs',sec:'s-mysubs',name:'الإشتراكات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-accounts',sec:'s-accounts',name:'الحسابات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-notes',sec:'s-notes',name:'الملاحظات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0}],
-    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',planTomorrow:true,planTime:'20:00'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'dark',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0,auto:true,failed:false,pending:false},renewMsg:RENEW_DEF,v191:true,v12:true,v13:true,v14:true}};
+    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',planTomorrow:true,planTime:'20:00'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'auto',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0,auto:true,failed:false,pending:false},renewMsg:RENEW_DEF,v191:true,v12:true,v13:true,v14:true}};
 }
 /* ترحيل بيانات v1.1 دون كسرها: قالبان، قسم الحسابات، أرشفة، مظهر */
 const FIXED=[{id:'s-notes',name:'الملاحظات',kind:'notes'},{id:'s-reminders',name:'التذكيرات',kind:'reminders'},{id:'s-mysubs',name:'الإشتراكات',kind:'mysubs'},{id:'s-accounts',name:'الحسابات',kind:'accounts'}];
@@ -455,7 +448,9 @@ function mergeTplInto(dst,src){if(!src)return;ensureTpls(dst);ensureTpls(src);
   syncTpl(dst)}
 function migrate(d){
   d.settings=d.settings||{};
-  if(!d.settings.theme)d.settings.theme='dark';
+  if(!d.settings.theme)d.settings.theme='auto';
+  if(!d.settings.v194){/* v1.9.4 الافتراضي حسب الجهاز؛ اختيار صريح سابق (themeSet) يبقى */
+    if(!d.settings.themeSet)d.settings.theme='auto';d.settings.v194=true}
   if(d.settings.autoArchive===undefined)d.settings.autoArchive=7;
   if(d.settings.bioLock===undefined)d.settings.bioLock=false;
   if(!['s','m','l'].includes(d.settings.noteFont))d.settings.noteFont='m';
@@ -626,6 +621,7 @@ function scheduleFlush(){clearTimeout(saveT);
   const run=()=>{saveT=null;flushSave()};
   if(window.requestIdleCallback)saveT=setTimeout(()=>requestIdleCallback(run,{timeout:2500}),900);
   else saveT=setTimeout(run,1600)}
+let planCountCache=null,planCountAt=0; /* v1.9.4 يُعلن قبل save حتى لا خطأ ترتيب */
 let syncBusy=false; /* v1.8.5 يُعلن قبل save حتى تعلّم التعديلات غير المزامنة */
 function save(){
   if(loadFailed){toast('بياناتك الأصلية محفوظة ولا تُمس: تعذر قراءتها، أغلق التطبيق وافتحه من جديد أو استرجع نسختك الاحتياطية');return false}
@@ -1088,7 +1084,6 @@ function results(){
 }
 /* v1.7.2 سرعة: عدّ مهام اليوم للرئيسية بمرور خفيف، بلا بناء المخطط
    كله وفرزه مع كل رسم للرئيسية */
-let planCountCache=null,planCountAt=0;
 function planTodayCount(){
   /* v1.9.3 سرعة: عدّ المخطط يُحسب مرة ويُعاد 20 ثانية، ويُبطل عند أي حفظ */
   if(planCountCache&&Date.now()-planCountAt<20000)return planCountCache;
@@ -1784,7 +1779,7 @@ function saveSettings(){
   if(!Number.isInteger(arch)||arch<0||arch>3650){toast('اكتب عدد أيام أرشفة صحيحاً، أو 0 لتعطيلها');return false}
   if(!/^\d{2}:\d{2}$/.test(d.notif.expiryTime||'')){toast('اختر وقت إشعار الانتهاء');return false}
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.notif.planTime||'')){toast('اختر وقت إشعار قبل يوم');return false}
-  DB.settings.theme=d.theme;DB.settings.noteFont=d.noteFont;DB.settings.bioLockMins=d.bioLockMins;
+  DB.settings.theme=d.theme;DB.settings.themeSet=true;DB.settings.noteFont=d.noteFont;DB.settings.bioLockMins=d.bioLockMins;
   DB.settings.remind=rem;DB.settings.autoArchive=arch;DB.settings.notif={...d.notif};DB.settings.renewMsg=String(d.renewMsg||'').trim()||RENEW_DEF;
   DB.settings.sync={...(DB.settings.sync||{}),url:String(d.syncUrl||'').trim(),pass:d.syncPass||'',auto:d.syncAuto!==false};
   save();applyTheme();autoArchive();
@@ -2315,7 +2310,7 @@ function secMgr(){
         const move=ev=>{if(!armed){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>12){clearTimeout(t);cleanup()}return}
           if(Math.abs(ev.clientY-curY)>6)dragging=true;
           if(dragging){ev.preventDefault();curY=dragMove(el,el.parentNode,curY,ev.clientY)}};
-        const up=()=>{clearTimeout(t);cleanup();dragLock=false;dragEnd(el,!dragging);el.classList.remove('dragging');el.style.transform='';
+        const up=()=>{clearTimeout(t);cleanup();dragLock=false;el.classList.remove('dragging');el.style.transform='';
           if(dragging){const ids=[...el.parentNode.querySelectorAll('[data-drag]')].map(x=>DB.sections[+x.dataset.drag].id);
             DB.sections=[...DB.sections.slice(0,5),...ids.map(id=>DB.sections.find(x=>x.id===id))];
             save();render();draw();toast('حُفظ ترتيب الأقسام')}};
@@ -3733,93 +3728,45 @@ function saveDragOrder(item,parent){
     save();toast(grp==='2'?'حُفظ ترتيب المثبتات':'حُفظ الترتيب');
   }
 }
-/* v1.9.3 سحب واضح بكل القوائم والحقول والأقسام: العنصر مرفوع بظل
-   يتبع الإصبع، وفراغ محجوز (placeholder) يتحرك بين الصفوف مبيناً مكان
-   الإفلات قبل الإفلات، والأشقاء ينزلقون بـFLIP، وتمرير تلقائي عند
-   الحواف. عند الإفلات يثبت العنصر مكان الفراغ، وعند الإلغاء يرجع. */
-const dragState=new WeakMap();
-function dragSiblings(item,parent){
-  return [...parent.children].filter(x=>x!==item&&(item.dataset.dragitem?x.dataset.dragitem===item.dataset.dragitem
-    :item.matches('.frow')?x.matches('.frow'):x.matches('[data-drag]')))}
-function dragInit(item,parent,clientY){
-  if(dragState.has(item))return dragState.get(item);
-  const r=item.getBoundingClientRect(),pr=parent.getBoundingClientRect();
-  const ph=document.createElement('div');ph.className='drag-ph';
-  ph.style.height=r.height+'px';
-  const cs=getComputedStyle(item);
-  ph.style.marginTop=cs.marginTop;ph.style.marginBottom=cs.marginBottom;
-  parent.insertBefore(ph,item);
-  const parentPos=parent.style.position;
-  if(getComputedStyle(parent).position==='static')parent.style.position='relative';
-  const st={ph,parent,origNext:item.nextSibling,lastY:clientY,raf:0,parentPos,
-    top:item.offsetTop,left:item.offsetLeft,width:item.offsetWidth};
-  item.style.position='absolute';item.style.top=st.top+'px';
-  item.style.left=st.left+'px';item.style.width=st.width+'px';item.style.margin='0';
-  item.classList.add('dragging');
-  dragState.set(item,st);
-  const loop=()=>{if(!dragState.has(item))return;
-    const box=parent.closest('#box');
-    const edge=64;let dy=0;
-    if(box){const br=box.getBoundingClientRect();
-      if(st.lastY<br.top+edge)dy=-Math.ceil((br.top+edge-st.lastY)/6);
-      else if(st.lastY>br.bottom-edge)dy=Math.ceil((st.lastY-(br.bottom-edge))/6);
-      if(dy){box.scrollTop+=dy;st.scrollDy=(st.scrollDy||0)+dy}}
-    else{if(st.lastY<edge+70)dy=-8;else if(st.lastY>innerHeight-edge)dy=8;
-      if(dy){scrollBy(0,dy);st.scrollDy=(st.scrollDy||0)+dy}}
-    if(dy)dragMove(item,parent,st.startY,st.lastY,true);
-    st.raf=requestAnimationFrame(loop)};
-  st.raf=requestAnimationFrame(loop);
-  return st}
-function dragMove(item,parent,startY,clientY,fromScroll){
-  const st=dragInit(item,parent,clientY);
-  if(st.startY===undefined)st.startY=startY;
-  st.lastY=clientY;
-  const dy=(clientY-st.startY)+(st.scrollDy||0);
-  item.style.transform=`translateY(${dy}px) scale(1.02)`;
+function dragMove(item,parent,startY,clientY){
+  item.style.transform=`translateY(${clientY-startY}px)`;
   const r=item.getBoundingClientRect(),mid=r.top+r.height/2;
-  const sibs=dragSiblings(item,parent);
-  const phIdx=[...parent.children].indexOf(st.ph);
-  for(const sib of sibs){
-    if(item.dataset.group!==undefined&&sib.dataset.group!==undefined&&item.dataset.group!==sib.dataset.group)continue;
-    const sr=sib.getBoundingClientRect(),smid=sr.top+sr.height/2;
-    const sibIdx=[...parent.children].indexOf(sib);
-    const move=(sibIdx>phIdx&&mid>smid)||(sibIdx<phIdx&&mid<smid);
-    if(!move)continue;
-    /* FLIP: سجل مواضع الأشقاء، حرّك الفراغ، ثم أنزلقهم من القديم للجديد */
-    const before=new Map(sibs.map(x=>[x,x.getBoundingClientRect().top]));
-    if(sibIdx>phIdx)sib.after(st.ph);else sib.before(st.ph);
-    for(const x of sibs){const d=before.get(x)-x.getBoundingClientRect().top;
-      if(!d)continue;x.classList.remove('flip');x.style.transform=`translateY(${d}px)`;
-      requestAnimationFrame(()=>{x.classList.add('flip');x.style.transform='';
-        setTimeout(()=>x.classList.remove('flip'),200)})}
-    break}
-  return st.startY}
-function dragEnd(item,cancelled){
-  const st=dragState.get(item);if(!st)return false;
-  cancelAnimationFrame(st.raf);dragState.delete(item);
-  const parent=st.parent;
-  const moved=!cancelled&&st.ph.nextSibling!==item&&st.origNext!==st.ph.nextSibling;
-  if(cancelled){if(st.origNext&&st.origNext.parentNode===parent)parent.insertBefore(item,st.origNext);else parent.appendChild(item)}
-  else parent.insertBefore(item,st.ph);
-  st.ph.remove();
-  item.classList.remove('dragging');
-  item.style.position='';item.style.top='';item.style.left='';item.style.width='';
-  item.style.margin='';item.style.transform='';
-  if(st.parentPos!==undefined)parent.style.position=st.parentPos;
-  return moved}
+  const list=[...parent.children].filter(x=>x===item||(item.dataset.dragitem?x.dataset.dragitem===item.dataset.dragitem:x.matches('[data-drag]')));
+  const idx=list.indexOf(item);
+  for(const sib of list){
+    if(sib===item)continue;
+    const sr=sib.getBoundingClientRect(),smid=sr.top+sr.height/2,sibIdx=list.indexOf(sib);
+    if(sibIdx>idx&&mid>smid||sibIdx<idx&&mid<smid){
+      if(item.dataset.group!==undefined&&sib.dataset.group!==undefined&&item.dataset.group!==sib.dataset.group)continue;
+      const before=item.offsetTop;
+      if(sibIdx>idx)parent.insertBefore(item,sib.nextSibling);else parent.insertBefore(item,sib);
+      startY+=item.offsetTop-before;
+      item.style.transform=`translateY(${clientY-startY}px)`;
+      break;
+    }
+  }
+  return startY;
+}
 /* مقبض الحقول بنموذج التعديل فقط */
 document.addEventListener('pointerdown',e=>{
   const h=e.target.closest('[data-handle]');if(!h)return;
   const item=h.closest('.frow');if(!item)return;
   e.preventDefault();e.stopPropagation();
-  const parent=item.parentNode;let startY=e.clientY,moved=false,started=false;
-  try{h.setPointerCapture(e.pointerId)}catch(_){}
-  const move=ev=>{if(!started&&Math.abs(ev.clientY-startY)>4){started=true;moved=true;dragLock=true;dragInit(item,parent,startY)}
-    if(started)dragMove(item,parent,startY,ev.clientY)};
-  const up=cancelled=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',upFn);document.removeEventListener('pointercancel',cancelFn);
-    dragLock=false;const did=dragEnd(item,cancelled);if((moved||did)&&modal&&!cancelled)modal.dirty=true};
-  const upFn=()=>up(false),cancelFn=()=>up(true);
-  document.addEventListener('pointermove',move);document.addEventListener('pointerup',upFn);document.addEventListener('pointercancel',cancelFn);
+  const parent=item.parentNode;let startY=e.clientY,moved=false;
+  dragLock=true;item.classList.add('dragging');
+  const move=ev=>{if(Math.abs(ev.clientY-startY)>4)moved=true;
+    const list=[...parent.children].filter(x=>x===item||x.matches('.frow'));
+    item.style.transform=`translateY(${ev.clientY-startY}px)`;
+    const r=item.getBoundingClientRect(),mid=r.top+r.height/2,idx=list.indexOf(item);
+    for(const sib of list){if(sib===item)continue;
+      const sr=sib.getBoundingClientRect(),smid=sr.top+sr.height/2,sibIdx=list.indexOf(sib);
+      if(sibIdx>idx&&mid>smid||sibIdx<idx&&mid<smid){
+        const before=item.offsetTop;
+        if(sibIdx>idx)parent.insertBefore(item,sib.nextSibling);else parent.insertBefore(item,sib);
+        startY+=item.offsetTop-before;item.style.transform=`translateY(${ev.clientY-startY}px)`;break}}};
+  const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+    dragLock=false;item.style.transform='';item.classList.remove('dragging');if(moved&&modal)modal.dirty=true};
+  document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 });
 let lpT=null,lpFired=false,lpX=0,lpY=0,lpItem=null,lpBtn=null,lpArmed=false,lpDragging=false,lpStartY=0,lpMoved=false,dragLock=false,lpSuppressUntil=0;
 const dragEligible=item=>{if(!item)return false;const k=item.dataset.dragitem,g=item.dataset.group,c=cur();
@@ -3856,7 +3803,6 @@ $('#app').addEventListener('pointermove',e=>{
    الإلغاء من النظام لا يفتح خيارات ولا يحفظ ترتيباً نصف مكتمل. */
 function lpEnd(cancelled){
   clearTimeout(lpT);dragLock=false;
-  if(lpItem&&lpDragging)dragEnd(lpItem,cancelled);
   if(lpItem)lpItem.classList.remove('dragging');
   if(lpFired||lpDragging)lpSuppressUntil=Date.now()+600; /* نقرة نفس اللمسة فقط، لا النقرة التالية */
   if(!cancelled&&lpDragging&&lpItem){lpItem.style.transform='';lpItem.style.touchAction='';saveDragOrder(lpItem,lpItem.parentNode)}
@@ -3871,6 +3817,9 @@ function lpEnd(cancelled){
 }
 $('#app').addEventListener('pointerup',()=>lpEnd(false));
 $('#app').addEventListener('pointercancel',()=>lpEnd(true));
+/* v1.9.4 شبكة أمان: أي نهاية لمسة خارج #app تفك قفل السحب حتى لا تعلق الواجهة */
+addEventListener('pointerup',()=>{if(lpItem||lpBtn)lpEnd(false)});
+addEventListener('pointercancel',()=>{if(lpItem||lpBtn)lpEnd(true)});
 $('#app').addEventListener('contextmenu',e=>{if(selMode||e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-a="remEdit"],[data-longnote]'))e.preventDefault()});
 /* بعد الضغط المتواصل اللمس للسحب لا للتمرير: منع التمرير من سرقته وإلغاء المؤشر */
 document.addEventListener('touchmove',e=>{if(dragLock)e.preventDefault()},{passive:false});
@@ -3942,7 +3891,7 @@ async function checkUpdates(manual){
   if(b){b.disabled=false;b.textContent='التحقق من التحديثات'}
 }
 function applyTheme(){
-  const th=(cur&&cur().s==='settings'&&setDraft?setDraft.theme:DB.settings.theme)||'dark';
+  const th=(cur&&cur().s==='settings'&&setDraft?setDraft.theme:DB.settings.theme)||'auto';
   const light=th==='light'||(th==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme=light?'light':'dark';
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#eef6f2':'#052e22';
