@@ -290,7 +290,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.8.6', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.8.7', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -1611,7 +1611,7 @@ function remNoteEditView(){
   const n=remNoteDraft;if(!n)return V.reminders();
   const view=remNoteMode==='view';
   /* القلم بالنص بين إلغاء وحفظ، والأزرار أصغر قليلاً حتى المكان مرتب */
-  let h=`<header class="remnotehead"><button class="i c-back" data-a="remNoteCancel" aria-label="رجوع">${ic('back')}</button><h1 id="neh">${esc(n.title||'ملاحظة التذكير')}</h1><button class="cancelbtn" data-a="remNoteCancel">إلغاء</button><button class="i c-edit" data-a="remNoteEditBtn" aria-label="تعديل" title="تعديل">${ic('edit')}</button><button class="p savebtn" data-a="remNoteSave">${ic('check')}حفظ</button></header>`;
+  let h=`<header class="remnotehead"><button class="i c-back" data-a="remNoteCancel" aria-label="رجوع">${ic('back')}</button><h1 id="neh">${esc(n.title||'ملاحظة التذكير')}</h1><button class="cancelbtn" data-a="remNoteCancel">إلغاء</button>${view?`<button class="i" data-a="copyRemNote" aria-label="نسخ الملاحظة" title="نسخ">${ic('copy')}</button>`:''}<button class="i c-edit" data-a="remNoteEditBtn" aria-label="تعديل" title="تعديل">${ic('edit')}</button><button class="p savebtn" data-a="remNoteSave">${ic('check')}حفظ</button></header>`;
   if(view){
     h+=`<div class="remnoteview-title">${esc(n.title||'ملاحظة التذكير')}</div>`;
     h+=`<small>ملاحظة على تذكير «${esc((remDraft&&remDraft.title)||'')}»</small>`;
@@ -1761,7 +1761,7 @@ const V={
     if(a.uri)blocks['__uri']=`<div class="card field"><div><small>الموقع (URI)</small><span class="val" dir="ltr">${esc(uriLabel(a.uri))}</span></div><button class="i" data-a="openUri" aria-label="فتح">${ic('share')}</button><button class="i" data-a="copyv" data-v="${esc(a.uri)}" aria-label="نسخ">${ic('copy')}</button></div>`;
     if(a.totp)blocks['__totp']=`<div class="card field"><div><small>رمز التحقق TOTP</small><span class="val" id="totpVal" dir="ltr">------</span></div><button class="i" data-a="copyTotp" aria-label="نسخ الرمز">${ic('copy')}</button></div>`;
     let extra='';
-    if(a.details)extra+=`<div class="card"><small>تفاصيل</small><span class="val">${esc(a.details)}</span></div>`;
+    if(a.details)extra+=`<div class="card field"><div><small>تفاصيل</small><span class="val">${esc(a.details)}</span></div><button class="i" data-a="copyDetails" aria-label="نسخ التفاصيل">${ic('copy')}</button></div>`;
     if(a.end){
       extra+=[['تاريخ البدء',a.start],['تاريخ الانتهاء',a.end],['السعر',a.price]].filter(x=>x[1]).map(x=>`<div class="card field"><div><small>${x[0]}</small><span class="val">${esc(x[1])}</span></div><button class="i" data-a="copyv" data-v="${esc(x[1])}" aria-label="نسخ">${ic('copy')}</button></div>`).join('');
       const t=tplOf(f);
@@ -1786,7 +1786,7 @@ const V={
     <label>وقت إشعار الانتهاء باليوم</label><input id="setExpTime" type="time" value="${esc(nt.expiryTime||'09:00')}">
     <label>إشعار قبل يوم «عندك مهمة باكر»</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="planTomorrow:${v}" class="${(nt.planTomorrow!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>وقت إشعار قبل يوم</label><input id="setPlanTime" type="time" value="${esc(nt.planTime||'20:00')}">
-    <label>نص رسالة تذكير التجديد</label><textarea id="setRenewMsg" rows="3">${esc(d.renewMsg||RENEW_DEF)}</textarea><small>تنعوض تلقائياً: {الاسم} و{القسم} و{تاريخ الانتهاء} و{السعر}. تطلع بزر الإرسال بالمخطط لبطاقات أقسامك فقط.</small>
+    <label>نص رسالة تذكير التجديد</label><textarea id="setRenewMsg" rows="3">${esc(d.renewMsg||RENEW_DEF)}</textarea><small>تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء} و{السعر}. تطلع بزر الإرسال بالمخطط لبطاقات أقسامك فقط.</small>
     <label>تكرار التذكير حتى تأخذ إجراء</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="repeat:${v}" class="${(nt.repeat?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>فترة التكرار</label><div class="seg">${[[15,'ربع ساعة'],[30,'نصف ساعة'],[60,'ساعة'],[180,'3 ساعات']].map(([v,t])=>`<button data-a="notifSet" data-id="repeatMins:${v}" class="${(+nt.repeatMins||60)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>مدة التأجيل السريع من الإشعار</label><div class="seg">${[[30,'نصف ساعة'],[60,'ساعة'],[180,'3 ساعات'],[1440,'يوم']].map(([v,t])=>`<button data-a="notifSet" data-id="snoozeMins:${v}" class="${(+nt.snoozeMins||60)===v?'on':''}">${t}</button>`).join('')}</div>
@@ -1953,7 +1953,7 @@ function accForm(folderId,accId){
    <label>السعر</label><input id="price" value="${esc(a.price||'')}">
    <label>أيام التذكير قبل الانتهاء (فارغ = حسب الإعدادات)</label><input id="rem" dir="ltr" placeholder="${DB.settings.remind.join(',')}" value="${a.remind?a.remind.join(','):''}">
    <label>تفاصيل</label><textarea id="adetails" rows="3">${esc(a.details||'')}</textarea>
-   ${!isFixedSec(sec)&&!isBwSec(sec)?`<label>رسالة تجديد خاصة (اختياري، فارغة = الافتراضية من الإعدادات)</label><textarea id="arenew" rows="3" placeholder="تنعوض بيها {الاسم} و{القسم} و{تاريخ الانتهاء} و{السعر}">${esc(a.renewMsg||'')}</textarea>`:''}
+   ${!isFixedSec(sec)&&!isBwSec(sec)?`<label>رسالة تجديد خاصة (اختياري، فارغة = الافتراضية من الإعدادات)</label><textarea id="arenew" rows="3" placeholder="تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء} و{السعر}">${esc(a.renewMsg||'')}</textarea>`:''}
   </details></div>`;
   const fieldRows=()=>{
     const rows=building?[]:[...tpl.fields.filter(x=>!x.hidden&&x.id!=='name').map(x=>({id:x.id,html:tplRow(x)})),
@@ -2498,7 +2498,7 @@ function lock(after){
   if(!DB.settings.bioLock||!deviceLocked()){unlocked=true;if(after)after();return}
   if(withinLockGrace()){unlocked=true;bridgeCall('markUnlocked');hiddenAt=0;if(after)after();return}
   bridgeCall('markLocked');unlocked=false;
-  if(asking)asking();if(modal&&!modal.dirty)closeModal();
+  if(asking)asking(); /* النموذج يبقى تحت القفل كما هو، بمسودته وموضع كتابته */
   const l=$('#lock');l.style.display='flex';
   l.innerHTML=`<h2>MD SubNest</h2><small>مقفل ببصمة جهازك</small><button class="p" id="lok">فتح بالبصمة</button>`;
   const tryOpen=async()=>{if(lockBusy)return;lockBusy=true;
@@ -2563,32 +2563,76 @@ function wipe(){
   loadFailed=false;try{localStorage.removeItem(KEY)}catch(e){}try{window.AndroidBridge&&AndroidBridge.clearPendingNotifActions&&AndroidBridge.clearPendingNotifActions()}catch(e){}setDraft=null;setDirty=false;DB=fresh();bridgeCall('markLocked');save();flushSave();$('#lock').style.display='none';stack=[{s:'home'}];render();toast('تم المسح');
 }
 
-/* v1.8.6 حفظ موضع الكتابة: من يطلع من التطبيق (ينقل رقم من صورة مثلاً)
-   ويرجع، يبقى بنفس الحقل وموضع المؤشر، بكل الحقول والنوافذ */
-let focusSave=null,focusHidden=false;
+/* v1.8.7 حفظ موضع الكتابة — إصلاح جذري: سبب فشل v1.8.6 أن التقاط
+   المؤشر كان يُكتب فوقه بصفر عند فقدان التركيز/انهيار التحديد أثناء
+   الانتقال للخلفية والرجوع، والقفل كان يغلق النموذج غير المعدّل.
+   الآن: الالتقاط يتجمد من لحظة مغادرة النافذة لحد اكتمال الاستعادة،
+   والاستعادة تعيد التركيز والتحديد والتمرير بمحاولات متتابعة حتى
+   تستقر لوحة المفاتيح، وتتوقف إن كتب المستخدم أو لمس حقلاً. */
+let focusSave=null,focusHidden=false,focusFrozen=false,restoreToken=0;
 const isTextField=el=>el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!['checkbox','radio','file','date','time','range','color','submit','button'].includes(el.type)));
-function captureFocus(){const el=document.activeElement;
-  if(isTextField(el)&&el.isConnected){try{focusSave={el,start:el.selectionStart,end:el.selectionEnd}}catch(e){focusSave={el,start:null,end:null}}}}
+/* هوية ثابتة للحقل: لو أعيد رسم النموذج أثناء الغياب نلقى الحقل نفسه
+   بمعرّفه أو بصفة بياناته وترتيبه بين أشباهه، لا بالعنصر القديم فقط */
+function fieldKey(el){
+  if(el.id)return '#'+CSS.escape(el.id);
+  for(const at of ['data-v','data-xv','data-bv','data-xlabel','data-blabel','data-tlabel','name']){
+    if(el.hasAttribute(at)){
+      const sel=el.tagName.toLowerCase()+'['+at+'="'+CSS.escape(el.getAttribute(at))+'"]';
+      const all=[...document.querySelectorAll(sel)];
+      return sel+'@@'+Math.max(0,all.indexOf(el));}}
+  return null}
+function fieldByKey(key){
+  if(!key)return null;
+  const [sel,ix]=key.split('@@');
+  try{const all=document.querySelectorAll(sel);return all[+(ix||0)]||all[0]||null}catch(e){return null}}
+function captureFocus(){if(focusFrozen||document.hidden)return;const el=document.activeElement;
+  if(isTextField(el)&&el.isConnected){try{focusSave={el,key:fieldKey(el),start:el.selectionStart,end:el.selectionEnd,
+    winY:scrollY,boxY:($('#box')||{}).scrollTop||0,elY:el.scrollTop||0}}catch(e){focusSave={el,key:fieldKey(el),start:null,end:null}}}}
+/* التجميد من أول لحظة مغادرة: بعدها لا التقاط يكتب فوق الموضع الصحيح،
+   لا انهيار التحديد عند إغلاق اللوحة ولا focusin الصفر عند الرجوع */
+function freezeFocus(){if(!focusFrozen)captureFocus();focusFrozen=true;if(focusSave)focusHidden=true}
+function unfreezeFocus(){focusHidden=false;focusFrozen=false}
 document.addEventListener('focusin',e=>{if(isTextField(e.target))captureFocus()});
-document.addEventListener('selectionchange',()=>{if(!document.hidden)captureFocus()});
-document.addEventListener('input',()=>captureFocus(),true);
+document.addEventListener('selectionchange',()=>captureFocus());
+document.addEventListener('input',()=>{if(focusHidden){restoreToken++;unfreezeFocus()}captureFocus()},true);
+document.addEventListener('pointerdown',e=>{if(focusHidden&&isTextField(e.target)){restoreToken++;unfreezeFocus()}},true);
+addEventListener('blur',freezeFocus);
+addEventListener('pagehide',freezeFocus);
 function restoreFocus(){
-  if(!focusHidden||!focusSave)return;focusHidden=false;
-  const {el,start,end}=focusSave;
-  if(!el.isConnected)return;
+  if(!focusHidden||!focusSave){focusFrozen=false;return}
+  const sv=focusSave,{start,end}=sv;
+  let el=sv.el&&sv.el.isConnected?sv.el:fieldByKey(sv.key);
+  if(!el||!isTextField(el)){unfreezeFocus();return}
   const ae=document.activeElement;
-  if(ae&&ae!==document.body&&ae!==el&&isTextField(ae))return; /* ضغط حقل ثاني بعد الرجوع */
-  [60,350].forEach(ms=>setTimeout(()=>{
-    if(!el.isConnected||document.hidden)return;
+  if(ae&&ae!==document.body&&ae!==el&&isTextField(ae)){unfreezeFocus();return}
+  const tok=++restoreToken;
+  const attempt=last=>{
+    if(tok!==restoreToken||document.hidden)return;
+    if(!el.isConnected)el=fieldByKey(sv.key);
+    if(!el||!isTextField(el)){unfreezeFocus();return}
     const cur=document.activeElement;
-    if(cur&&cur!==document.body&&cur!==el&&isTextField(cur))return;
-    try{el.focus({preventScroll:true});
-      if(start!==null&&start!==undefined)el.setSelectionRange(Math.min(start,el.value.length),Math.min(end??start,el.value.length));
+    if(cur&&cur!==document.body&&cur!==el&&isTextField(cur)){unfreezeFocus();return}
+    try{
+      if(document.activeElement!==el)el.focus({preventScroll:true});
+      if(start!==null&&start!==undefined){
+        const a=Math.min(start,el.value.length),b=Math.min(end??start,el.value.length);
+        if(el.selectionStart!==a||el.selectionEnd!==b)el.setSelectionRange(a,b);}
+      const box=$('#box');
+      if(box&&box.contains(el)){box.scrollTop=sv.boxY||0;
+        const r=el.getBoundingClientRect(),br=box.getBoundingClientRect();
+        if(r.top<br.top||r.bottom>br.bottom)el.scrollIntoView({block:'nearest'});}
+      else if(sv.winY!==undefined&&Math.abs(scrollY-sv.winY)>2)scrollTo(0,sv.winY);
+      if(sv.elY)el.scrollTop=sv.elY;
     }catch(e){}
-  },ms));
+    if(last){unfreezeFocus();captureFocus()}};
+  [0,120,450,1000].forEach((ms,i,arr)=>setTimeout(()=>attempt(i===arr.length-1),ms));
+  /* فتح لوحة المفاتيح يغيّر حجم النافذة وقد يصفّر التحديد بعده */
+  const onResize=()=>{if(tok!==restoreToken){removeEventListener('resize',onResize);return}attempt(false)};
+  addEventListener('resize',onResize);
+  setTimeout(()=>removeEventListener('resize',onResize),1400);
 }
 let hiddenAt=0;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){captureFocus();focusHidden=!!focusSave;hiddenAt=Date.now();flushSave()}else{autoArchive();advanceReminders();const need=()=>{applyPendingNotif();if(!window.__picking&&!modal&&cur().s!=='settings'&&!isTextField(document.activeElement)&&!(focusHidden&&focusSave&&focusSave.el.isConnected))render();restoreFocus()};const bg=bridgeCall('backgroundElapsedMs');const elapsed=hiddenAt?Date.now()-hiddenAt:(typeof bg==='number'&&bg>=0?bg:0);hiddenAt=0;if(elapsed>lockMins()*60000)lock(need);else{if(unlocked&&$('#lock').style.display!=='flex')bridgeCall('markUnlocked');need()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){freezeFocus();hiddenAt=Date.now();flushSave()}else{autoArchive();advanceReminders();const need=()=>{applyPendingNotif();if(!window.__picking&&!modal&&cur().s!=='settings'&&!isTextField(document.activeElement)&&!(focusSave&&(focusHidden||(focusSave.el&&document.activeElement===focusSave.el))))render();restoreFocus()};const bg=bridgeCall('backgroundElapsedMs');const elapsed=hiddenAt?Date.now()-hiddenAt:(typeof bg==='number'&&bg>=0?bg:0);hiddenAt=0;if(elapsed>lockMins()*60000)lock(need);else{if(unlocked&&$('#lock').style.display!=='flex')bridgeCall('markUnlocked');need()}}});
 
 
 /* تأكيد مسح كل البيانات: إن كان للجهاز قفل فالتأكيد ببصمة الجهاز
@@ -2714,7 +2758,7 @@ async function syncNow(opts={}){
     DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev,failed:false,pending:false};
     save();
     /* التلقائية لا تقاطع الكتابة ولا الإعدادات ولا النوافذ؛ اليدوية ترسم كالمعتاد */
-    if(!auto||(!modal&&cur().s!=='settings'&&cur().s!=='noteEdit'&&cur().s!=='remNoteEdit'&&!isTextField(document.activeElement)))render();
+    if(!auto||(!modal&&cur().s!=='settings'&&cur().s!=='noteEdit'&&cur().s!=='remNoteEdit'&&!isTextField(document.activeElement)&&!focusHidden&&!focusFrozen))render();
     if(!auto)toast('تمت المزامنة');
     return true;
   }catch(e){
@@ -3238,6 +3282,8 @@ const A={
   eye:id=>{shown.has(id)?shown.delete(id):shown.add(id);render()},
   copy:id=>copy(fieldsOf(accOf(cur().id)).find(f=>f.id===id).value),
   copyv:(id,b)=>copy(b.dataset.v),
+  copyDetails:()=>copy(accOf(cur().id).details||''),
+  copyRemNote:()=>copy((remNoteDraft&&remNoteDraft.body)||''),
   saveSettings:()=>saveSettings(),
   notifSet:(id,b)=>{const [k,v]=String(id).split(':');const d=draft();
     d.notif[k]=(k==='repeat'||k==='planTomorrow')?v==='1':(['repeatMins','snoozeMins'].includes(k)?+v:v);
