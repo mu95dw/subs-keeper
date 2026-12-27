@@ -299,7 +299,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.9.8', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.9.9', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -337,9 +337,8 @@ const durName=d=>d.mode==='cal'?'حسب التقويم':d.mode==='custom'?`${d.d
    الاستثناء الوحيد المبرمج: الانتهاء والتذكير للاشتراك. */
 const minimalTpl=()=>({type:'item',dur:{mode:'d30',days:30},fields:[{id:'name',label:'عنوان البطاقة',hidden:false,secret:false}]});
 const tplOf=f=>f&&f.tpls?f.tpls.item||null:null;
-/* v1.9.8 ترتيب القالب الكامل: حقوله + الرابط الرئيسي (URI) وTOTP وقسم الانتهاء،
-   يُرتب بحرية من إعدادات المجلد فقط ومكان الرابط الرئيسي يثبت؛
-   الإضافات الجديدة تنزل بعده ولا تتجاوزه */
+/* ترتيب القالب الكامل: حقوله + الرابط الرئيسي (URI) وTOTP وقسم الانتهاء،
+   يُرتب بحرية من إعدادات المجلد فقط؛ v1.9.9 الإضافة الجديدة آخر شيء دائماً */
 const TPL_PSEUDO=['__uri','__totp','__extra'];
 function tplLayout(t){if(!t||!Array.isArray(t.fields))return[...TPL_PSEUDO];
   const valid=new Set([...t.fields.filter(x=>x.id!=='name').map(x=>x.id),...TPL_PSEUDO]);
@@ -386,8 +385,8 @@ function cleanupDupAll(d){let changed=0;const now=Date.now();
         else if(dv)touched=true;
         if(x.id in a.values){delete a.values[x.id];touched=true}
         if(a.fieldLabels&&x.id in a.fieldLabels){delete a.fieldLabels[x.id];touched=true}});
-      if(Array.isArray(a.hiddenFields)){const h=a.hiddenFields.filter(id=>!dropIds.has(id));
-        if(h.length!==a.hiddenFields.length){a.hiddenFields=h;touched=true}}
+      if(Array.isArray(a.deletedFields)){const h=a.deletedFields.filter(id=>!dropIds.has(id));
+        if(h.length!==a.deletedFields.length){a.deletedFields=h;touched=true}}
       if(Array.isArray(a.fieldOrder)){const o=a.fieldOrder.filter(id=>!dropIds.has(id));
         if(o.length!==a.fieldOrder.length){a.fieldOrder=o;touched=true}}
       if(touched){a.updated=now;changed++}});
@@ -397,7 +396,7 @@ function cleanupDupAll(d){let changed=0;const now=Date.now();
     ensureTpls(f);const t=tplOf(f);a.values=a.values||{};
     if(!Array.isArray(a.extra))a.extra=[];
     const seen=new Map();let touched=false;
-    const tplEntries=t?t.fields.filter(x=>x.id!=='name').map(x=>({id:x.id,tpl:true,
+    const tplEntries=t?t.fields.filter(x=>x.id!=='name'&&!(a.deletedFields||[]).includes(x.id)).map(x=>({id:x.id,tpl:true,
       label:(a.fieldLabels&&a.fieldLabels[x.id])||x.label,value:a.values[x.id]||''})):[];
     tplEntries.forEach(e=>{const v=normVal(e.value);if(v)seen.set(exactKey(e.label,e.value),e)});
     const keptExtra=[];
@@ -484,7 +483,16 @@ function migrate(d){
   if(!d.settings.planSort)d.settings.planSort='due';
   if(d.settings.renewMsg===undefined)d.settings.renewMsg=RENEW_DEF; /* v1.8.6 رسالة تذكير التجديد الافتراضية */
   d.notes.forEach(n=>{if(!Array.isArray(n.attachments))n.attachments=[];if(!Array.isArray(n.fields))n.fields=[];if(!['s','m','l'].includes(n.fontSize))n.fontSize='';if(n.checklist===undefined)n.checklist=false;if(n.numbered===undefined)n.numbered=true;if(!Array.isArray(n.tasks))n.tasks=[]});
-  d.accounts.forEach(a=>{if(a.archived===undefined)a.archived=false;if(!Array.isArray(a.hiddenFields))a.hiddenFields=[];if(!Array.isArray(a.attachments))a.attachments=[];if(a.fav===undefined)a.fav=false;if(a.pinned===undefined)a.pinned=false;if(a.uri===undefined)a.uri='';if(a.details===undefined)a.details='';a.type=a.end?'sub':'account';if(a.notifSnoozeUntil===undefined)a.notifSnoozeUntil=0;if(a.expiryAck===undefined)a.expiryAck=''});
+  d.accounts.forEach(a=>{if(a.archived===undefined)a.archived=false;
+    /* v1.9.9 لا «مخفي/إظهار» بعد: المخفي القديم يُحذف نهائياً من بطاقته وحدها
+       (قيمته واسمه الخاص يروحان، والقالب وباقي البطاقات لا تُمس)، ويبقى سجل
+       داخلي deletedFields حتى لا يرجع الحقل من القالب، بلا أي واجهة إظهار */
+    if(!Array.isArray(a.deletedFields))a.deletedFields=[];
+    if(Array.isArray(a.hiddenFields)&&a.hiddenFields.length){a.values=a.values||{};
+      a.hiddenFields.forEach(id=>{if(!a.deletedFields.includes(id))a.deletedFields.push(id);
+        delete a.values[id];if(a.fieldLabels)delete a.fieldLabels[id]});
+      a.updated=Date.now()}
+    delete a.hiddenFields;if(!Array.isArray(a.attachments))a.attachments=[];if(a.fav===undefined)a.fav=false;if(a.pinned===undefined)a.pinned=false;if(a.uri===undefined)a.uri='';if(a.details===undefined)a.details='';a.type=a.end?'sub':'account';if(a.notifSnoozeUntil===undefined)a.notifSnoozeUntil=0;if(a.expiryAck===undefined)a.expiryAck=''});
   if(!d.settings.v13){
     /* الإشتراكات والحسابات ثابتتان أولاً؛ اشتراكاته مباشرة دون مجلد */
     const oldMine=d.sections.find(x=>x.kind==='mysubs'||/^[اإ]شتراكاتي$/.test(x.name.trim()));
@@ -572,7 +580,7 @@ function migrate(d){
           ...(x.kind?{kind:x.kind}:{}),value:v,...(x.id.startsWith('bw-')?{bw:true}:{})});
         if(a.values)delete a.values[x.id];if(a.fieldLabels)delete a.fieldLabels[x.id]});
       a.extra=[...conv,...a.extra];
-      a.hiddenFields=(a.hiddenFields||[]).filter(id=>!tplFields.some(x=>x.id===id));
+      a.deletedFields=(a.deletedFields||[]).filter(id=>!tplFields.some(x=>x.id===id));
     });
     f.tpls.item=minimalTpl();syncTpl(f);
   });
@@ -655,7 +663,7 @@ function statusCalc(a){
   if(n<=Math.max(...remindOf(a)))return{k:'soon',t:n?`باقي ${n} يوم`:'ينتهي اليوم',n};
   return{k:'active',t:`فعال، باقي ${n} يوم`,n};
 }
-/* الحقول الظاهرة لحساب: قالب نوعه + حقوله الخاصة، عدا المخفي عنه استثناءً */
+/* الحقول الظاهرة لحساب: قالب نوعه + حقوله الخاصة، عدا المحذوف نهائياً من هذه البطاقة */
 function fieldsOf(a){
   const ck=a.id+'|'+(a.updated||0)+'|'+a.folder+'|'+((folOf(a.folder)||{}).updated||0);
   if(fieldsCache.has(ck))return fieldsCache.get(ck);
@@ -663,7 +671,7 @@ function fieldsOf(a){
   fieldsCache.set(ck,out);return out}
 function fieldsCalc(a){
   const t=tplOf(folOf(a.folder))||minimalTpl();
-  const hid=new Set(a.hiddenFields||[]);
+  const hid=new Set(a.deletedFields||[]);
   const all=dedupeExactFields([...t.fields.filter(f=>!f.hidden&&!hid.has(f.id)).map(f=>({...f,label:(a.fieldLabels&&a.fieldLabels[f.id])||f.label,value:a.values[f.id]||''})),...a.extra.map(f=>({...f,own:true}))]); /* v1.9.1 شبكة أمان: إخفاء التكرار التام بالعرض */
   if(Array.isArray(a.fieldOrder)&&a.fieldOrder.length){const ix=new Map(a.fieldOrder.map((id,i)=>[id,i]));all.sort((x,y)=>(ix.has(x.id)?ix.get(x.id):999)-(ix.has(y.id)?ix.get(y.id):999))}
   else{const lay=tplLayout(t),ix=new Map(lay.map((id,i)=>[id,i])); /* بلا ترتيب خاص: ترتيب القالب، والخاصة بعد حقوله */
@@ -2052,8 +2060,8 @@ function accForm(folderId,accId){
   const f=folOf(folderId), sec=secOf(f.sec);
   const old=accId?accOf(accId):null;
   const tpl=tplOf(f)||minimalTpl(), building=false; /* v1.9.8 القالب من إعدادات المجلد فقط، البطاقة لا تؤسسه ولا تعدله */
-  const a=old?JSON.parse(JSON.stringify(old)):{id:uid(),folder:f.id,type:'account',values:{},extra:[],history:[],stopped:false,archived:false,hiddenFields:[],dur:null,count:1,start:'',end:'',price:'',remind:null,uri:'',details:'',totp:'',fav:false};
-  if(!a.hiddenFields)a.hiddenFields=[];if(!a.extra)a.extra=[];
+  const a=old?JSON.parse(JSON.stringify(old)):{id:uid(),folder:f.id,type:'account',values:{},extra:[],history:[],stopped:false,archived:false,deletedFields:[],dur:null,count:1,start:'',end:'',price:'',remind:null,uri:'',details:'',totp:'',fav:false};
+  if(!Array.isArray(a.deletedFields))a.deletedFields=[];delete a.hiddenFields;if(!a.extra)a.extra=[];
   let manual=!!a.endManual;
   const dur0=a.dur||(tpl?tpl.dur:minimalTpl().dur);
   const valInput=(secret,v,attr)=>secret?`<input ${attr} name="mdsubnest-secret-field" value="${esc(v)}" type="password" dir="ltr" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true">`:`<input ${attr} value="${esc(v)}" autocomplete="off">`;
@@ -2064,12 +2072,11 @@ function accForm(folderId,accId){
   const buildRow=(x,v)=>`<div class="frow" data-brow data-oid="${x.id}" data-id="${x.id}" data-secret="${x.secret?1:''}" data-kind="${x.kind||''}">
     <div class="lab">${x.id==='name'?'':handle}<input data-blabel value="${esc(x.label)}" placeholder="اسم الحقل">${x.id==='name'?'':`<button type="button" class="i" data-m="secT" aria-label="سري أو عادي">${ic(x.secret?'key':'edit')}</button><button type="button" class="i d" data-m="delRow" aria-label="حذف الحقل">${ic('trash')}</button>`}</div>
     <div class="row">${kindVal(x,v,'data-bv')}${x.id==='name'||x.kind?'':genBtn}${eyeBtn(x.secret)}</div></div>`;
-  const tplRow=x=>{const hid=a.hiddenFields.includes(x.id);
-    return `<div class="frow" data-trow="${x.id}" data-oid="${x.id}" data-kind="${x.kind||''}" ${hid?'style="display:none"':''}>
+  const tplRow=x=>{if(x.id!=='name'&&a.deletedFields.includes(x.id))return'';
+    return `<div class="frow" data-trow="${x.id}" data-oid="${x.id}" data-kind="${x.kind||''}">
     ${x.id!=='name'?`<div class="lab">${handle}<input data-tlabel value="${esc((a.fieldLabels&&a.fieldLabels[x.id])||x.label)}" placeholder="اسم الحقل"></div>`:`<label>${esc(x.label)} (مطلوب)</label>`}
-    <div class="row">${kindVal(x,a.values[x.id]||'',`data-v="${x.id}"`)}${x.id==='name'||x.kind?'':genBtn}${eyeBtn(x.secret)}${x.id==='name'?'':`<button type="button" class="i" data-m="hideF" data-id="${x.id}" aria-label="إخفاء عن هذه البطاقة">${ic('archive')}</button>`}</div></div>`};
+    <div class="row">${kindVal(x,a.values[x.id]||'',`data-v="${x.id}"`)}${x.id==='name'||x.kind?'':genBtn}${eyeBtn(x.secret)}${x.id==='name'?'':`<button type="button" class="i d" data-m="delTpl" data-id="${x.id}" aria-label="حذف الحقل نهائياً من هذه البطاقة">${ic('trash')}</button>`}</div></div>`};
   const extraHTML=x=>`<div class="frow" data-x="${x.id}" data-oid="${x.id}" data-secret="${x.secret?1:''}" data-kind="${x.kind||''}"><div class="lab">${handle}<input data-xlabel value="${esc(x.label)}" placeholder="اسم الحقل"></div><small>لهذه البطاقة فقط</small><div class="row">${kindVal(x,x.value,'data-xv')}${x.kind?'':genBtn}${eyeBtn(x.secret)}<button type="button" class="i d" data-m="delX" aria-label="حذف الحقل">${ic('trash')}</button></div></div>`;
-  const hiddenList=()=>building?'':tpl.fields.filter(x=>!x.hidden&&a.hiddenFields.includes(x.id)).map(x=>`<div class="row" style="margin:6px 0"><small style="flex:1">مخفي عن هذه البطاقة: ${esc(x.label)}</small><button type="button" data-m="showF" data-id="${x.id}" style="flex:none">إظهار</button></div>`).join('');
   /* URI وTOTP وقسم الانتهاء والتفاصيل: كل واحد حقل مستقل بمقبض سحب،
      يننقل لأي مكان بين الحقول وترتيبه ينحفظ ويبين بالعرض */
   const uriRow=`<div class="frow" data-oid="__uri"><div class="lab">${handle}<span class="flab">الموقع (URI) — اختياري، يُتعرف عليه تلقائياً ويجلب الأيقونة</span></div>
@@ -2090,7 +2097,7 @@ function accForm(folderId,accId){
   </details></div>`;
   const fieldRows=()=>{
     const byId=new Map();
-    tpl.fields.filter(x=>!x.hidden&&x.id!=='name').forEach(x=>byId.set(x.id,tplRow(x)));
+    tpl.fields.filter(x=>!x.hidden&&x.id!=='name'&&!a.deletedFields.includes(x.id)).forEach(x=>byId.set(x.id,tplRow(x)));
     a.extra.forEach(x=>byId.set(x.id,extraHTML(x)));
     byId.set('__uri',uriRow);byId.set('__totp',totpRow);byId.set('__extra',extraRow);
     let order;
@@ -2107,22 +2114,19 @@ function accForm(folderId,accId){
   <label class="ck"><input type="checkbox" id="afav" ${a.fav?'checked':''}> مفضلة ★</label></div>
   ${f.system?`<input type="hidden" id="afol" value="${f.id}">`:`<label>المجلد</label><select id="afol">${folOpts}</select>`}</div>
   <div class="bwsec"><h4>الحقول</h4>
-  <div id="fields">${fieldRows()}</div><div id="hiddenList">${hiddenList()}</div>
+  <div id="fields">${fieldRows()}</div>
   <div class="grid"><button type="button" data-m="addMenu">${ic('plus')}إضافة</button></div>
   <small>المولّد بجانب كل حقل: يولّد كلمة مرور ويملؤها فيه. رتّب أي حقل أو قسم بأزرار فوق/تحت، ويُحفظ ترتيبه لهذه البطاقة ويظهر في العرض. القالب يُعدَّل من إعدادات المجلد فقط، وإضافاتك هنا لهذه البطاقة وحدها.</small></div>
   <div class="grid"><button class="p" type="button" data-m="save">حفظ</button><button type="button" data-m="cancel">إلغاء</button></div>`);
   const box=$('#box');
-  /* v1.9.3 إضافة حقل بمكان المستخدم: آخر حقل لمسه، حوار واحد يتذكر
-     آخر اختيار، تمرير ناعم مرة واحدة وتركيز بلا قفزة لوحة المفاتيح */
-  let lastRow=null;
-  box.addEventListener('focusin',e=>{const r=e.target.closest&&e.target.closest('#fields .frow');if(r)lastRow=r});
-  box.addEventListener('pointerdown',e=>{const r=e.target.closest&&e.target.closest('#fields .frow');if(r)lastRow=r},true);
+  /* إضافة حقل: حوار واحد يتذكر آخر اختيار، والجديد آخر شيء دائماً (v1.9.9)،
+     تمرير ناعم مرة واحدة وتركيز بلا قفزة لوحة المفاتيح */
   const addChoice=()=>{try{return JSON.parse(localStorage.getItem('mdsubnest.addfield')||'{}')}catch(e){return{}}};
   const saveAddChoice=c=>{try{localStorage.setItem('mdsubnest.addfield',JSON.stringify(c))}catch(e){}};
   const revealField=row=>{const inp=row.querySelector('[data-blabel],[data-label]');
     requestAnimationFrame(()=>{row.scrollIntoView({behavior:'smooth',block:'nearest'});
       setTimeout(()=>{if(inp&&inp.isConnected)inp.focus({preventScroll:true})},320)})};
-  const insertField=(type,scope,afterRow)=>{
+  const insertField=(type,scope)=>{ /* v1.9.9 الإضافة الجديدة آخر شيء دائماً، يرفعها بيده بلا ربكة */
     saveAddChoice({type,scope});
     const kind=type==='link'?'link':type==='note'?'note':'';
     const d=document.createElement('div');let row;
@@ -2130,11 +2134,8 @@ function accForm(folderId,accId){
     else{const x={id:'c'+uid(),label:'',secret:type==='secret',kind};
       d.innerHTML=`<div class="frow" data-newfield="${x.id}" data-oid="${x.id}" data-scope="${scope}" data-secret="${x.secret?'1':''}" data-kind="${kind}"><div class="lab">${handle}<input data-label value="" placeholder="اسم الحقل"></div><small>لهذه البطاقة فقط</small><div class="row">${kindVal(x,'','data-nv')}${kind?'':genBtn}${eyeBtn(x.secret)}<button type="button" class="i d" data-m="delX" aria-label="حذف الحقل">${ic('trash')}</button></div><div class="grid"><button type="button" data-m="addAnother">${ic('plus')}إضافة حقل آخر</button></div></div>`;
       row=d.firstChild}
-    const fields=$('#fields');
-    const after=(afterRow&&afterRow.isConnected&&fields.contains(afterRow))?afterRow:(lastRow&&lastRow.isConnected&&fields.contains(lastRow)?lastRow:null);
-    if(after)after.after(row);
-    else{const uri=box.querySelector('[data-oid="__uri"]');if(uri)uri.after(row);else fields.appendChild(row)} /* الإضافة لا تتجاوز الرابط الرئيسي */
-    modal.dirty=true;lastRow=row;revealField(row)};
+    $('#fields').appendChild(row); /* آخر شيء دائماً */
+    modal.dirty=true;revealField(row)};
   const durNow=()=>{const m=$('#mode')?$('#mode').value:'';return m?{mode:m,days:parseInt($('#days').value)||30}:(tpl?tpl.dur:minimalTpl().dur)};
   const sync=()=>{$('#days').style.display=$('#mode').value==='custom'?'':'none';
     if(!manual&&$('#start').value)$('#end').value=calcEnd($('#start').value,durNow(),$('#count').value)};
@@ -2159,21 +2160,19 @@ function accForm(folderId,accId){
         ph.parentNode.insertBefore(sib,ph);ph.remove();modal.dirty=true}}
     if(m==='secT'){const r=b.closest('[data-brow]'),sec2=r.dataset.secret!=='1';r.dataset.secret=sec2?'1':'';
       const v=r.querySelector('[data-bv]');v.type=sec2?'password':'text';b.innerHTML=ic(sec2?'key':'edit');modal.dirty=true}
-    if(m==='addRow'||m==='addRowS'){insertField(m==='addRowS'?'secret':'text','x',b.closest('.frow'))}
-    if(m==='hideF'){if(!a.hiddenFields.includes(b.dataset.id))a.hiddenFields.push(b.dataset.id);
-      box.querySelector(`[data-trow="${b.dataset.id}"]`).style.display='none';
-      $('#hiddenList').innerHTML=hiddenList();modal.dirty=true}
-    if(m==='showF'){a.hiddenFields=a.hiddenFields.filter(x=>x!==b.dataset.id);
-      box.querySelector(`[data-trow="${b.dataset.id}"]`).style.display='';
-      $('#hiddenList').innerHTML=hiddenList();modal.dirty=true}
-    if(m==='addAnother'){const c=addChoice();insertField(c.type||'text','x',b.closest('.frow'))}
+    if(m==='addRow'||m==='addRowS'){insertField(m==='addRowS'?'secret':'text','x')}
+    if(m==='delTpl'){ /* حذف نهائي من هذه البطاقة وحدها: القالب وباقي البطاقات لا تُمس، ولا إظهار بعده */
+      const id=b.dataset.id;if(!a.deletedFields.includes(id))a.deletedFields.push(id);
+      delete a.values[id];if(a.fieldLabels)delete a.fieldLabels[id];
+      const r=b.closest('.frow');if(r)r.remove();modal.dirty=true}
+    if(m==='addAnother'){const c=addChoice();insertField(c.type||'text','x')}
     if(m==='addMenu'){
       const c=addChoice();
       const types=[['text','حقل نصي'],['secret','حقل سري'],['link','رابط'],['note','ملاحظة']];
       const opts=types.map(([t,n])=>[n+' — لهذه البطاقة فقط'+(c.type===t?' ✓':''),t+':x',c.type===t?'p':'']);
       const r=await ask('ما الذي تريد إضافته؟ إضافات البطاقة خاصة بها وحدها ولا تمس القالب؛ القالب يُعدَّل من إعدادات المجلد.',[...opts,['إلغاء',null]]);
       if(!r)return;
-      const [type,scope]=r.split(':');insertField(type,scope,null);
+      const [type,scope]=r.split(':');insertField(type,scope);
     }
     if(m==='save'){
       let newTpl=null;
@@ -2202,7 +2201,7 @@ function accForm(folderId,accId){
           label:d.querySelector('[data-label]').value.trim(),value:d.querySelector('[data-nv]').value.trim(),
           secret:d.dataset.secret==='1',kind:d.dataset.kind||''})).filter(x=>x.label);
         /* v1.9.1 إعادة تسمية تنتج تكراراً تاماً (اسم+قيمة) تُمنع بتنبيه؛ نفس الاسم بقيمة مختلفة مسموح */
-        const entries=[...tpl.fields.filter(x=>x.id!=='name').map(x=>{const li=box.querySelector(`[data-trow="${x.id}"] [data-tlabel]`);
+        const entries=[...tpl.fields.filter(x=>x.id!=='name'&&!a.deletedFields.includes(x.id)).map(x=>{const li=box.querySelector(`[data-trow="${x.id}"] [data-tlabel]`);
             return {id:x.id,label:li?li.value.trim():(a.fieldLabels[x.id]||x.label),oldLabel:(a.fieldLabels[x.id]||x.label),value:a.values[x.id]||''}}),
           ...extraDom.map(x=>({id:x.id,label:x.label,oldLabel:x.prevLabel,value:x.value}))];
         const renBad=entries.find((x,i)=>normVal(x.value)&&x.oldLabel&&normLabel(x.oldLabel)!==normLabel(x.label)&&
@@ -2215,7 +2214,7 @@ function accForm(folderId,accId){
           if(nv&&nv!==base.label)a.fieldLabels[id]=nv;else delete a.fieldLabels[id]});
         const newFields=newFieldsAll;
         a.extra=extraDom.map(({prevLabel,...x})=>x);
-        {const seen=new Set([...tpl.fields.map(x=>exactKey((a.fieldLabels[x.id]||x.label),a.values[x.id]||'')),...a.extra.map(x=>exactKey(x.label,x.value))]);
+        {const seen=new Set([...tpl.fields.filter(x=>!a.deletedFields.includes(x.id)).map(x=>exactKey((a.fieldLabels[x.id]||x.label),a.values[x.id]||'')),...a.extra.map(x=>exactKey(x.label,x.value))]);
          let dropped=0;
          newFields.filter(x=>x.scope!=='t').forEach(x=>{const k=exactKey(x.label,x.value);
            if(normVal(x.value)&&seen.has(k)){dropped++;return}
@@ -2250,10 +2249,11 @@ const parseRem=s=>{const r=[...new Set(String(s).split(/[,،\s]+/).filter(x=>x!=
 
 /* ---------- تعديل القالب (قالب لكل نوع) ---------- */
 function tplForm(f){
-  /* v1.9.8 القالب يُؤسس ويُعدل من إعدادات المجلد فقط: كل حقوله والرابط
-     الرئيسي (URI) وTOTP وقسم الانتهاء تُرتب بحرية بأزرار فوق/تحت،
-     ومكان الرابط الرئيسي يثبت فالإضافات الجديدة تنزل بعده ولا تتجاوزه.
-     البطاقة الجديدة تأخذ هذا الترتيب، وتعديلاتها بعدها خاصة بها وحدها */
+  /* v1.9.9 القالب يُؤسس ويُعدل من إعدادات المجلد فقط: كل حقوله والرابط
+     الرئيسي (URI) وTOTP وقسم الانتهاء تُرتب بحرية بأزرار فوق/تحت.
+     الإضافة الجديدة آخر شيء دائماً يرفعها بيده. حذف حقل من القالب أو
+     إضافته يسري على البطاقات الجديدة فقط: الموجودة تبقى بحقولها وبياناتها
+     وترتيبها (المحذوف من القالب يصير حقلاً خاصاً بها)، وكل بطاقة مستقلة */
   const cur=tplOf(f)||minimalTpl();
   const t=JSON.parse(JSON.stringify(cur));
   if(!t.dur)t.dur={mode:'d30',days:30};
@@ -2267,7 +2267,7 @@ function tplForm(f){
     const x=fld(id);if(!x)return'';
     return `<div class="card"><div class="row"><input data-l="${id}" value="${esc(x.label)}" placeholder="اسم الحقل">${btns}<button class="i d" data-t="del" data-id="${id}" aria-label="حذف من القالب">${ic('trash')}</button></div><label class="ck"><input type="checkbox" data-s="${id}" ${x.hidden?'':'checked'}>ظاهر</label><label class="ck"><input type="checkbox" data-sec="${id}" ${x.secret?'checked':''}>سري (مخفي)</label>${x.kind?`<small>${x.kind==='link'?'رابط':'ملاحظة'}</small>`:''}</div>`};
   const draw=()=>{
-    $('#box').innerHTML=`<h3>قالب البطاقات: ${esc(f.name)}</h3><small>القالب من هنا فقط، ويسري على البطاقات الجديدة. رتّب كل الحقول والرابط الرئيسي بأزرار فوق/تحت، ومكان الرابط الرئيسي يثبت فالإضافات تنزل بعده. إخفاء الحقل لا يمسح بياناته، وحذفه من القالب يخفيه عن العرض فقط، وتعديلات كل بطاقة خاصة بها وحدها.</small>
+    $('#box').innerHTML=`<h3>قالب البطاقات: ${esc(f.name)}</h3><small>القالب من هنا فقط، ويسري على البطاقات الجديدة. رتّب كل الحقول والرابط الرئيسي بأزرار فوق/تحت، والإضافة الجديدة تأتي آخر شيء دائماً. حذف حقل من القالب أو إضافته لا يمس البطاقات الموجودة: تبقى بحقولها وبياناتها، وتعديلات كل بطاقة خاصة بها وحدها.</small>
     <label>طريقة حساب المدة</label><div class="row"><select id="tmode"><option value="d30">الشهر 30 يوماً</option><option value="cal">حسب التقويم</option><option value="custom">أيام مخصصة</option></select><input id="tdays" type="number" min="1" value="${t.dur.days||30}"></div>
     <h2>الحقول</h2><div class="card"><div class="row"><span class="flab" style="flex:1">عنوان البطاقة (مطلوب، ثابت فوق)</span></div></div>${t.layout.map(row).join('')}
     <div class="grid"><button data-t="add">${ic('plus')}حقل نصي</button><button data-t="addS">${ic('plus')}حقل سري</button><button data-t="addL">${ic('plus')}رابط</button><button data-t="addN">${ic('plus')}ملاحظة</button><button class="p" data-t="save">حفظ القالب</button><button data-t="cancel">إلغاء</button></div>`;
@@ -2287,14 +2287,12 @@ function tplForm(f){
     if(k==='up'||k==='down'){const i=t.layout.indexOf(id),j=i+(k==='up'?-1:1);
       if(i<0||j<0||j>=t.layout.length)return;[t.layout[i],t.layout[j]]=[t.layout[j],t.layout[i]]}
     else if(k==='del'){const x=fld(id);if(!x)return;
-      if(!await yes(`حذف حقل «${x.label}» من القالب؟ بياناته تبقى محفوظة ولا تظهر.`,'حذف'))return;
+      if(!await yes(`حذف حقل «${x.label}» من القالب؟ البطاقات الموجودة تبقى بحقلها وبياناتها، ويسري الحذف على البطاقات الجديدة فقط.`,'حذف'))return;
       t.fields=t.fields.filter(y=>y.id!==id);t.layout=t.layout.filter(y=>y!==id)}
     else if(k==='add'||k==='addS'||k==='addL'||k==='addN'){
       const nf={id:'c'+uid(),label:'',hidden:false,secret:k==='addS',
         ...(k==='addL'?{kind:'link'}:k==='addN'?{kind:'note'}:{})};
-      t.fields.push(nf);
-      const ui=t.layout.indexOf('__uri'); /* بعد الرابط الرئيسي حتى لا تتجاوزه الإضافة */
-      if(ui>=0)t.layout.splice(ui+1,0,nf.id);else t.layout.push(nf.id);
+      t.fields.push(nf);t.layout.push(nf.id); /* v1.9.9 آخر شيء دائماً */
       modal.dirty=true;draw();
       const inp=box.querySelector(`[data-l="${nf.id}"]`);
       if(inp){inp.scrollIntoView({behavior:'smooth',block:'nearest'});setTimeout(()=>inp.focus({preventScroll:true}),320)}return}
@@ -2310,6 +2308,29 @@ function tplForm(f){
       const nameF=t.fields.find(x=>x.id==='name')||{id:'name',label:'عنوان البطاقة',hidden:false,secret:false};
       t.fields=[nameF,...t.layout.filter(x=>!TPL_PSEUDO.includes(x)).map(fld).filter(Boolean)];
       t.layout=tplLayout(t);
+      /* v1.9.9 استقلال الموجودة: حقل أُضيف للقالب لا يظهر بالموجودة (لجديدة فقط)،
+         وحقل حُذف من القالب يصير خاصاً بكل موجودة بقيمته وترتيبه فلا يضيع شيء */
+      {const curIds=new Set(cur.fields.map(x=>x.id)),newIds=new Set(t.fields.map(x=>x.id));
+       const added=t.fields.filter(x=>x.id!=='name'&&!curIds.has(x.id));
+       const removed=cur.fields.filter(x=>x.id!=='name'&&!newIds.has(x.id));
+       if(added.length||removed.length)DB.accounts.filter(a=>a.folder===f.id).forEach(a=>{
+         if(!Array.isArray(a.deletedFields))a.deletedFields=[];delete a.hiddenFields;
+         if(!Array.isArray(a.extra))a.extra=[];a.values=a.values||{};let touched=false;
+         added.forEach(x=>{if(!a.deletedFields.includes(x.id)){a.deletedFields.push(x.id);touched=true}});
+         removed.forEach(x=>{
+           if(x.hidden||a.deletedFields.includes(x.id)){a.deletedFields=a.deletedFields.filter(id=>id!==x.id);
+             delete a.values[x.id];if(a.fieldLabels)delete a.fieldLabels[x.id];touched=true;return}
+           if(!Array.isArray(a.fieldOrder)||!a.fieldOrder.length){
+             const ord=[];tplLayout(cur).forEach(id=>{if(id==='__uri')a.extra.forEach(e=>{if(!ord.includes(e.id))ord.push(e.id)});
+               if(!ord.includes(id))ord.push(id)});
+             a.extra.forEach(e=>{if(!ord.includes(e.id))ord.push(e.id)});
+             if(!ord.includes(x.id))ord.push(x.id);a.fieldOrder=ord}
+           const ex=a.extra.find(e=>e.id===x.id);
+           if(ex){if(!ex.value&&a.values[x.id])ex.value=a.values[x.id]}
+           else a.extra.push({id:x.id,label:(a.fieldLabels&&a.fieldLabels[x.id])||x.label,
+             secret:!!x.secret,...(x.kind?{kind:x.kind}:{}),value:a.values[x.id]||''});
+           delete a.values[x.id];if(a.fieldLabels)delete a.fieldLabels[x.id];touched=true});
+         if(touched)a.updated=Date.now()})}
       ensureTpls(f);f.tpls.item=t;syncTpl(f);f.updated=Date.now();
       if(all)DB.accounts.filter(a=>a.folder===f.id&&a.end&&!a.dur&&!a.endManual&&a.start).forEach(a=>{a.end=calcEnd(a.start,t.dur,a.count);a.updated=Date.now()});
       save();closeModal();render();return toast(dupLbl?'تم حفظ القالب — تنبيه: يوجد حقلان بالاسم نفسه':'تم حفظ القالب');
@@ -2562,14 +2583,14 @@ async function bwImportFile(file){
     if(a&&it.id&&seenBw.has(it.id))mergedList.push(`${String(it.name||'بدون اسم').trim()||'بدون اسم'} — معرف مكرر داخل ملف Bitwarden نفسه`);
     const isNew=!a;
     if(isNew){a={id:uid(),folder:f.id,type:'account',values:{},extra:[],history:[],stopped:false,
-      archived:false,hiddenFields:[],dur:null,count:1,start:'',end:'',price:'',remind:null,
+      archived:false,deletedFields:[],dur:null,count:1,start:'',end:'',price:'',remind:null,
       uri:'',details:'',totp:'',fav:false,attachments:[],created:now};DB.accounts.push(a);added++}
     else updated++;
     /* تحديث حقول Bitwarden فقط؛ مميزاتنا المحلية (انتهاء/تذكير/مرفقات/أرشيف) تبقى */
     a.folder=f.id;if(a.archived){a.archived=false;restoredList.push(accName(a))}if(it.id){a.bwId=it.id;seenBw.add(it.id)}
     a.values=a.values||{};a.values.name=String(it.name||'').trim()||'بدون اسم';
     Object.keys(a.values).forEach(k=>{if(k!=='name'&&k.startsWith('bw-'))delete a.values[k]});
-    a.hiddenFields=(a.hiddenFields||[]).filter(id=>!String(id).startsWith('bw-'));
+    a.deletedFields=(a.deletedFields||[]).filter(id=>!String(id).startsWith('bw-'));delete a.hiddenFields;
     const bwExtra=fields.map(x=>({id:x.id,label:x.label,value:x.value,secret:!!x.secret,bw:true}));
     const bwIds=new Set(bwExtra.map(x=>x.id));
     const ownExtra=(a.extra||[]).filter(x=>!x.bw&&!bwIds.has(x.id));
@@ -3275,7 +3296,7 @@ function moveAccountTo(a,dest,skipSave){
       a.extra.push({id:x.id,label:(a.fieldLabels&&a.fieldLabels[x.id])||x.label,secret:!!x.secret,...(x.kind?{kind:x.kind}:{}),value:v});
     delete a.values[x.id];if(a.fieldLabels)delete a.fieldLabels[x.id];
   });
-  a.hiddenFields=(a.hiddenFields||[]).filter(id=>newIds.has(id));
+  a.deletedFields=(a.deletedFields||[]).filter(id=>newIds.has(id));delete a.hiddenFields;
   if(a.fieldLabels)Object.keys(a.fieldLabels).forEach(id=>{if(!newIds.has(id))delete a.fieldLabels[id]});
   a.folder=dest.id;a.updated=Date.now();if(!skipSave)save();return true;
 }
