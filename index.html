@@ -294,7 +294,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.9.0', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.9.1', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -332,6 +332,39 @@ const durName=d=>d.mode==='cal'?'حسب التقويم':d.mode==='custom'?`${d.d
    الاستثناء الوحيد المبرمج: الانتهاء والتذكير للاشتراك. */
 const minimalTpl=()=>({type:'item',dur:{mode:'d30',days:30},fields:[{id:'name',label:'عنوان البطاقة',hidden:false,secret:false}]});
 const tplOf=f=>f&&f.tpls?f.tpls.item||null:null;
+/* v1.9.1 منع تكرار القالب: الاسم يُطبَّع (فراغات/حالة أحرف) والمقارنة بالاسم والقيمة معاً؛
+   نفس الاسم بقيمة مختلفة يبقى عمداً (مرونة)، والتكرار التام فقط يُدمج/يُخفى */
+const normLabel=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+const normVal=s=>String(s??'').trim();
+const exactKey=(label,value)=>normLabel(label)+'\u0001'+normVal(value);
+function dedupeExactFields(list){const seen=new Set();return list.filter(x=>{const v=normVal(x.value);
+  if(!v||x.id==='name')return true;const k=exactKey(x.label,x.value);
+  if(seen.has(k))return false;seen.add(k);return true})}
+/* دمج حقول قالب جديدة: موجود بالقالب بنفس الاسم (قيمته فارغة أو مطابقة) يُملأ/يبقى ولا يُضاف،
+   وموجود خاصاً بالبطاقة بنفس الاسم يُرقّى هو نفسه للقالب بقيمته ويُحذف من الخاصة؛
+   نفس الاسم بقيمة مختلفة غير فارغة يبقى حقلاً ثانياً عمداً */
+function mergeTplFields(tpl,a,newFields,extra){let merged=0;
+  const eff=y=>(a.fieldLabels&&a.fieldLabels[y.id])||y.label;
+  newFields.forEach(x=>{const nl=normLabel(x.label),nv=normVal(x.value);
+    const inTpl=tpl.fields.find(y=>y.id!=='name'&&normLabel(eff(y))===nl&&(!normVal(a.values[y.id])||normVal(a.values[y.id])===nv||!nv));
+    if(inTpl){if(nv&&!normVal(a.values[inTpl.id]))a.values[inTpl.id]=x.value;merged++;return}
+    const ei=extra.findIndex(y=>normLabel(y.label)===nl&&(!normVal(y.value)||normVal(y.value)===nv||!nv));
+    if(ei>=0){const e=extra.splice(ei,1)[0];
+      tpl.fields.push({id:e.id,label:e.label,hidden:false,secret:!!e.secret,...(e.kind?{kind:e.kind}:{})});
+      a.values[e.id]=nv?x.value:e.value;merged++;return}
+    tpl.fields.push({id:x.id,label:x.label,hidden:false,secret:x.secret,...(x.kind?{kind:x.kind}:{})});
+    a.values[x.id]=x.value});
+  return merged}
+/* تنظيف مرة واحدة: حذف خاص مكرر يطابق حقل قالب بالاسم والقيمة معاً؛ المختلف بالقيمة يبقى */
+function cleanupDupExtra(d){let n=0;const folMap=new Map(d.folders.map(f=>[f.id,f]));
+  d.accounts.forEach(a=>{const f=folMap.get(a.folder);
+    if(!f||!Array.isArray(a.extra)||!a.extra.length)return;
+    ensureTpls(f);const t=tplOf(f);if(!t)return;
+    const keys=new Set(t.fields.map(x=>exactKey((a.fieldLabels&&a.fieldLabels[x.id])||x.label,a.values?a.values[x.id]:'')));
+    const before=a.extra.length;
+    a.extra=a.extra.filter(e=>!normVal(e.value)||!keys.has(exactKey(e.label,e.value)));
+    n+=before-a.extra.length});
+  return n}
 function syncTpl(f){if(!f.tpls)return;f.tpl=f.tpls.item||null;
   if(f.tpls.item){f.tpls.sub=f.tpls.item;f.tpls.account=f.tpls.item}}
 function ensureTpls(f){
@@ -356,7 +389,7 @@ function fresh(){
              {id:'f-mysubs',sec:'s-mysubs',name:'الإشتراكات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-accounts',sec:'s-accounts',name:'الحسابات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-notes',sec:'s-notes',name:'الملاحظات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0}],
-    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',planTomorrow:true,planTime:'20:00'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'dark',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0,auto:true,failed:false,pending:false},renewMsg:RENEW_DEF,v12:true,v13:true,v14:true}};
+    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',planTomorrow:true,planTime:'20:00'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'dark',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0,auto:true,failed:false,pending:false},renewMsg:RENEW_DEF,v191:true,v12:true,v13:true,v14:true}};
 }
 /* ترحيل بيانات v1.1 دون كسرها: قالبان، قسم الحسابات، أرشفة، مظهر */
 const FIXED=[{id:'s-notes',name:'الملاحظات',kind:'notes'},{id:'s-reminders',name:'التذكيرات',kind:'reminders'},{id:'s-mysubs',name:'الإشتراكات',kind:'mysubs'},{id:'s-accounts',name:'الحسابات',kind:'accounts'}];
@@ -477,6 +510,7 @@ function migrate(d){
     (a.extra||[]).forEach(x=>{if(x.label==='اسم العنصر')x.label='عنوان البطاقة'})});
   d.folders.forEach((f,i)=>{if(f.order===undefined)f.order=i});
   if(!d.settings.noteSort)d.settings.noteSort='manual';
+  if(!d.settings.v191){cleanupDupExtra(d);d.settings.v191=true} /* v1.9.1 تنظيف التكرار التام مرة واحدة */
   /* v1.6.1: داخل MD Bitwarden إلغاء نظام القوالب مثل الأصلي؛ حقول قالب كل مجلد
      تصير حقولاً حرة بكل بطاقة بقيمها، وحقولنا ومميزاتنا تبقى، والقوالب بباقي الأقسام */
   d.folders.filter(f=>f.sec===bw.id&&!f.system).forEach(f=>{
@@ -581,7 +615,7 @@ function fieldsOf(a){
 function fieldsCalc(a){
   const t=tplOf(folOf(a.folder))||minimalTpl();
   const hid=new Set(a.hiddenFields||[]);
-  const all=[...t.fields.filter(f=>!f.hidden&&!hid.has(f.id)).map(f=>({...f,label:(a.fieldLabels&&a.fieldLabels[f.id])||f.label,value:a.values[f.id]||''})),...a.extra.map(f=>({...f,own:true}))];
+  const all=dedupeExactFields([...t.fields.filter(f=>!f.hidden&&!hid.has(f.id)).map(f=>({...f,label:(a.fieldLabels&&a.fieldLabels[f.id])||f.label,value:a.values[f.id]||''})),...a.extra.map(f=>({...f,own:true}))]); /* v1.9.1 شبكة أمان: إخفاء التكرار التام بالعرض */
   if(Array.isArray(a.fieldOrder)&&a.fieldOrder.length){const ix=new Map(a.fieldOrder.map((id,i)=>[id,i]));all.sort((x,y)=>(ix.has(x.id)?ix.get(x.id):999)-(ix.has(y.id)?ix.get(y.id):999))}
   return all;
 }
@@ -2080,6 +2114,9 @@ function accForm(folderId,accId){
         const rows=[...box.querySelectorAll('[data-brow]')].map(r=>({id:r.dataset.id,
           label:r.querySelector('[data-blabel]').value.trim(),secret:r.dataset.secret==='1',kind:r.dataset.kind||'',
           value:r.querySelector('[data-bv]').value.trim()})).filter(x=>x.label||x.id==='name');
+        {const seen=new Set();for(let i=0;i<rows.length;i++){const x=rows[i];
+          if(x.id==='name'||!normVal(x.value))continue;const k=exactKey(x.label,x.value);
+          if(seen.has(k)){rows.splice(i,1);i--}else seen.add(k)}} /* v1.9.1 أول قالب: التكرار التام يندمج، المختلف بالقيمة يبقى */
         const nameRow=rows.find(x=>x.id==='name');
         if(!nameRow||!nameRow.value)return toast('اكتب عنوان البطاقة');
         newTpl={type:'item',dur:durNow(),fields:rows.map(x=>({id:x.id,label:x.label||'عنوان البطاقة',hidden:false,secret:x.secret,...(x.kind?{kind:x.kind}:{})}))};
@@ -2090,6 +2127,18 @@ function accForm(folderId,accId){
         box.querySelectorAll('[data-v]').forEach(i=>a.values[i.dataset.v]=i.value.trim());
         if(!a.values.name)return toast('اكتب عنوان البطاقة');
         a.fieldLabels=a.fieldLabels||{};
+        const extraDom=[...box.querySelectorAll('[data-x]')].map(d=>{const prev=a.extra.find(x=>x.id===d.dataset.x)||{};
+          return {id:d.dataset.x,label:(d.querySelector('[data-xlabel]')?.value||'').trim()||prev.label||'حقل',secret:!!d.dataset.secret,...(d.dataset.kind?{kind:d.dataset.kind}:{}),...(prev.bw?{bw:true}:{}),value:d.querySelector('[data-xv]').value.trim(),prevLabel:prev.label||''}});
+        const newFieldsAll=[...box.querySelectorAll('[data-newfield]')].map(d=>({id:d.dataset.newfield,scope:d.dataset.scope,
+          label:d.querySelector('[data-label]').value.trim(),value:d.querySelector('[data-nv]').value.trim(),
+          secret:d.dataset.secret==='1',kind:d.dataset.kind||''})).filter(x=>x.label);
+        /* v1.9.1 إعادة تسمية تنتج تكراراً تاماً (اسم+قيمة) تُمنع بتنبيه؛ نفس الاسم بقيمة مختلفة مسموح */
+        const entries=[...tpl.fields.filter(x=>x.id!=='name').map(x=>{const li=box.querySelector(`[data-trow="${x.id}"] [data-tlabel]`);
+            return {id:x.id,label:li?li.value.trim():(a.fieldLabels[x.id]||x.label),oldLabel:(a.fieldLabels[x.id]||x.label),value:a.values[x.id]||''}}),
+          ...extraDom.map(x=>({id:x.id,label:x.label,oldLabel:x.prevLabel,value:x.value}))];
+        const renBad=entries.find((x,i)=>normVal(x.value)&&x.oldLabel&&normLabel(x.oldLabel)!==normLabel(x.label)&&
+          entries.some((y,j)=>j!==i&&exactKey(y.label,y.value)===exactKey(x.label,x.value)));
+        if(renBad)return toast('أكو حقل بنفس الاسم والقيمة، غيّر الاسم أو القيمة');
         const changed=[];
         box.querySelectorAll('[data-trow]').forEach(r=>{const li=r.querySelector('[data-tlabel]');
           if(!li)return;const id=r.dataset.trow,base=tpl.fields.find(x=>x.id===id);
@@ -2101,14 +2150,18 @@ function accForm(folderId,accId){
           changed.forEach(([id,nv,base])=>{if(scope==='all'){base.label=nv;delete a.fieldLabels[id]}else a.fieldLabels[id]=nv});
           if(scope==='all'){ensureTpls(f);syncTpl(f);f.updated=Date.now()}
         }
-        const newFields=[...box.querySelectorAll('[data-newfield]')].map(d=>({id:d.dataset.newfield,scope:d.dataset.scope,
-          label:d.querySelector('[data-label]').value.trim(),value:d.querySelector('[data-nv]').value.trim(),
-          secret:d.dataset.secret==='1',kind:d.dataset.kind||''})).filter(x=>x.label);
+        const newFields=newFieldsAll;
         const newTplFields=newFields.filter(x=>x.scope==='t');
-        if(newTplFields.length){ensureTpls(f);newTplFields.forEach(x=>{tpl.fields.push({id:x.id,label:x.label,hidden:false,secret:x.secret,...(x.kind?{kind:x.kind}:{})});a.values[x.id]=x.value});syncTpl(f);f.updated=Date.now()}
-        a.extra=[...box.querySelectorAll('[data-x]')].map(d=>{const prev=a.extra.find(x=>x.id===d.dataset.x)||{};
-          return {id:d.dataset.x,label:(d.querySelector('[data-xlabel]')?.value||'').trim()||prev.label||'حقل',secret:!!d.dataset.secret,...(d.dataset.kind?{kind:d.dataset.kind}:{}),...(prev.bw?{bw:true}:{}),value:d.querySelector('[data-xv]').value.trim()}});
-        a.extra.push(...newFields.filter(x=>x.scope!=='t').map(x=>({id:x.id,label:x.label,secret:x.secret,...(x.kind?{kind:x.kind}:{}),value:x.value})));
+        a.extra=extraDom.map(({prevLabel,...x})=>x);
+        if(newTplFields.length){ensureTpls(f);
+          if(mergeTplFields(tpl,a,newTplFields,a.extra))toast('الحقل موجود أصلاً، دُمج بلا تكرار');
+          syncTpl(f);f.updated=Date.now()}
+        {const seen=new Set([...tpl.fields.map(x=>exactKey((a.fieldLabels[x.id]||x.label),a.values[x.id]||'')),...a.extra.map(x=>exactKey(x.label,x.value))]);
+         let dropped=0;
+         newFields.filter(x=>x.scope!=='t').forEach(x=>{const k=exactKey(x.label,x.value);
+           if(normVal(x.value)&&seen.has(k)){dropped++;return}
+           seen.add(k);a.extra.push({id:x.id,label:x.label,secret:x.secret,...(x.kind?{kind:x.kind}:{}),value:x.value})});
+         if(dropped)toast('أكو حقل بنفس الاسم والقيمة، ما انضاف مكرر')}
       }
       {const domOrder=[...box.querySelectorAll('#fields .frow')].map(r=>r.dataset.oid).filter(Boolean);
         const defOrder=building
@@ -2170,9 +2223,10 @@ function tplForm(f){
       const badI=t.fields.findIndex(x=>!x.label.trim());
       if(badI>=0){const inp=box.querySelector(`[data-l="${badI}"]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}return toast('اكتب اسم الحقل، أو احذف الحقل')}
       t.fields.forEach(x=>x.label=x.label.trim());
+      const dupLbl=t.fields.some((x,i)=>x.id!=='name'&&t.fields.some((y,j)=>j!==i&&y.id!=='name'&&normLabel(y.label)===normLabel(x.label)));
       ensureTpls(f);f.tpls.item=t;syncTpl(f);f.updated=Date.now();
       if(all)DB.accounts.filter(a=>a.folder===f.id&&a.end&&!a.dur&&!a.endManual&&a.start).forEach(a=>{a.end=calcEnd(a.start,t.dur,a.count);a.updated=Date.now()});
-      save();closeModal();render();return toast('تم حفظ القالب');
+      save();closeModal();render();return toast(dupLbl?'تم حفظ القالب — تنبيه: أكو حقلين بنفس الاسم':'تم حفظ القالب');
     }
     modal.dirty=true;draw();
   };
