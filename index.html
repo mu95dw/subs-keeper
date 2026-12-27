@@ -294,7 +294,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.9.5', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.9.6', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -780,7 +780,7 @@ const cur=()=>stack[stack.length-1];
 addEventListener('scroll',()=>{if(!modal){const c=cur();if(c)c.y=scrollY}},{passive:true});
 async function go(s,id){if(s!=='settings'&&!await leaveSettingsGuard())return;
   if(s==='settings'){setDraft=null;setDirty=false;syncEdit=false}
-  if(!(s==='note'&&cur().s==='note'&&cur().id===id)&&!await leaveNoteGuard())return;cur().y=scrollY;stack.push({s,id,y:0});shown.clear();searchOpen=false;selMode=false;selIds.clear();if(s==='fol'){folQ='';folType='all'}render();scrollTo(0,0)}
+  if(!(s==='note'&&cur().s==='note'&&cur().id===id)&&!await leaveNoteGuard())return;cur().y=scrollY;if(!(cur().s===s&&cur().id===id))stack.push({s,id,y:0});shown.clear();searchOpen=false;selMode=false;selIds.clear();if(s==='fol'){folQ='';folType='all'}render();scrollTo(0,0)}
 async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(cur().s==='remNoteEdit')return remNoteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard(true))return;stack.pop();shown.clear();searchOpen=false;selMode=false;selIds.clear();render()}
 const shown=new Set();
 let exiting=false;
@@ -1432,7 +1432,7 @@ function remDueText(r){if(!r.at)return'بدون موعد';
   if(remDueCache.has(ck))return remDueCache.get(ck);
   const day=dayDiff(r.at);
   const when=day===0?'اليوم':day===1?'غداً':day===-1?'أمس':day>1?`بعد ${day} يوم`:`منذ ${-day} يوم`;
-  const out=`${when} • ${fmtTime.format(d)} • ${fmtDate.format(d)}`;
+  const d=new Date(r.at);const out=`${when} • ${fmtTime.format(d)} • ${fmtDate.format(d)}`;
   if(remDueCache.size>2000)remDueCache.clear();
   remDueCache.set(ck,out);return out}
 const remNotesOf=r=>Array.isArray(r.notes)&&r.notes.length?r.notes:(r.note?[{id:'rn-'+r.id,title:'',body:r.note}]:[]);
@@ -1947,7 +1947,7 @@ function render(){
   const c=cur(),key=c.s+':'+(c.id||'');
   if(key===render._k)c.y=scrollY; /* إعادة رسم نفس الشاشة تبقي موضعها */
   if((c.s==='acc'&&!accOf(c.id))||(c.s==='fol'&&!folOf(c.id))||(c.s==='sec'&&!secOf(c.id))||(c.s==='note'&&!noteOf(c.id))||(c.s==='nfol'&&!nfolOf(c.id))){stack.pop();return render()}
-  $('#app').innerHTML=V[c.s](c);{const h=document.querySelector('#app header h1');if(h&&h.textContent.length>16)fitHeadTitle()}document.body.classList.toggle('selmode',selMode);
+  let _html;try{_html=V[c.s](c)}catch(e){console.error(e);if(stack.length>1){stack.pop();render._k='';toast('تعذر فتح هذه الشاشة، عدنا للسابقة');return render()}_html='<main><p style="padding:20px">تعذر فتح البرنامج، أعد المحاولة</p></main>'}$('#app').innerHTML=_html;{const h=document.querySelector('#app header h1');if(h&&h.textContent.length>16)fitHeadTitle()}document.body.classList.toggle('selmode',selMode);
   document.body.dataset.kind=c.s==='notes'||c.s==='nfol'||c.s==='note'||c.s==='noteEdit'?'notes':c.s==='reminders'||c.s==='remNoteEdit'?'reminders':c.s==='planner'?'planner':c.s==='fol'?(secOf(folOf(c.id).sec)||{}).kind||'':c.s==='sec'?(secOf(c.id)||{}).kind||'':'';
   if(searchOpen){const inp=$('#app .searchrow input');if(inp&&document.activeElement!==inp){inp.focus();const v=inp.value;inp.setSelectionRange(v.length,v.length)}}
   if(c.s==='acc'&&accOf(c.id)&&accOf(c.id).totp){const el=$('#totpVal');totpCode(accOf(c.id).totp).then(v=>{if(el&&document.body.contains(el))el.textContent=v}).catch(()=>{if(el)el.textContent='غير صالح'})}
