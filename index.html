@@ -106,6 +106,11 @@ button.i.c-search{background:#dbeafe;border-color:#93c5fd;color:#1d4ed8}
 button.i.c-sort{background:#ede9fe;border-color:#c4b5fd;color:#6d28d9}
 button.i.c-filter{background:#cffafe;border-color:#67e8f9;color:#0e7490}
 button.i.c-gear{background:#e2e8f0;border-color:#94a3b8;color:#334155}
+button.i.c-sync{position:relative;background:#d1fae5;border-color:#6ee7b7;color:#047857}
+.syncdot{position:absolute;top:5px;inset-inline-end:5px;width:10px;height:10px;border-radius:50%;background:#94a3b8;border:2px solid var(--bg);box-sizing:border-box}
+.syncdot.ok{background:#16a34a}.syncdot.err{background:#dc2626}.syncdot.busy{background:#f59e0b}
+button.i.c-sync.busy svg{animation:syncspin 1s linear infinite}
+@keyframes syncspin{to{transform:rotate(-360deg)}}
 button.i.c-clip{background:#fef3c7;border-color:#fcd34d;color:#b45309}
 button.i.c-edit{background:#ccfbf1;border-color:#5eead4;color:#0f766e}
 button.i.c-dots,button.i.c-back{background:var(--card2);border-color:var(--line);color:var(--mu)}
@@ -113,6 +118,7 @@ html:not([data-theme=light]) button.i.c-search{background:#172554;border-color:#
 html:not([data-theme=light]) button.i.c-sort{background:#2e1065;border-color:#6d28d9;color:#c4b5fd}
 html:not([data-theme=light]) button.i.c-filter{background:#083344;border-color:#0e7490;color:#67e8f9}
 html:not([data-theme=light]) button.i.c-gear{background:#1e293b;border-color:#475569;color:#cbd5e1}
+html:not([data-theme=light]) button.i.c-sync{background:#052e22;border-color:#047857;color:#6ee7b7}
 html:not([data-theme=light]) button.i.c-clip{background:#451a03;border-color:#b45309;color:#fcd34d}
 html:not([data-theme=light]) button.i.c-edit{background:#042f2e;border-color:#0f766e;color:#5eead4}
 .attbtn{position:relative}
@@ -283,7 +289,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.8.3', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.8.5', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -339,7 +345,7 @@ function fresh(){
              {id:'f-mysubs',sec:'s-mysubs',name:'الإشتراكات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-accounts',sec:'s-accounts',name:'الحسابات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0},
              {id:'f-notes',sec:'s-notes',name:'الملاحظات',system:true,tpls:{sub:null,account:null,item:null},tpl:null,updated:0}],
-    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',planTomorrow:true,planTime:'20:00'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'dark',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0,auto:true},v12:true,v13:true,v14:true}};
+    accounts:[],notes:[],noteFolders:[],reminders:[],remLists:[],deleted:[],settings:{remind:[1],notif:{expiryTime:'09:00',repeat:true,repeatMins:60,snoozeMins:60,reminderSound:'special',expirySound:'special',planTomorrow:true,planTime:'20:00'},noteFont:'m',bioLock:false,bioLockMins:1,first:today(),lastBackup:'',theme:'dark',autoArchive:7,noteSort:'manual',remSort:'due',sync:{url:'',pass:'',last:'',rev:0,auto:true,failed:false,pending:false},v12:true,v13:true,v14:true}};
 }
 /* ترحيل بيانات v1.1 دون كسرها: قالبان، قسم الحسابات، أرشفة، مظهر */
 const FIXED=[{id:'s-notes',name:'الملاحظات',kind:'notes'},{id:'s-reminders',name:'التذكيرات',kind:'reminders'},{id:'s-mysubs',name:'الإشتراكات',kind:'mysubs'},{id:'s-accounts',name:'الحسابات',kind:'accounts'}];
@@ -372,7 +378,9 @@ function migrate(d){
     if(!Array.isArray(r.notes))r.notes=r.note?[{id:'rn-'+r.id,title:'',body:r.note}]:[];
     r.notes=r.notes.filter(n=>n&&(n.title||n.body)).map(n=>({id:n.id||uid(),title:n.title||'',body:n.body||''}));
     if(!Array.isArray(r.attachments))r.attachments=[]});
-  if(!d.settings.sync)d.settings.sync={url:'',pass:'',last:'',rev:0,auto:true};
+  if(!d.settings.sync)d.settings.sync={url:'',pass:'',last:'',rev:0,auto:true,failed:false,pending:false};
+  if(d.settings.sync.failed===undefined)d.settings.sync.failed=false; /* v1.8.5 علامة زر المزامنة بالرئيسية */
+  if(d.settings.sync.pending===undefined)d.settings.sync.pending=false;
   if(d.settings.sync.auto===undefined)d.settings.sync.auto=true; /* v1.7.5 مزامنة تلقائية عند الفتح وبعد التعديل، قابلة للإيقاف */
   if(!d.settings.remSort)d.settings.remSort='due';
   /* v1.6.9: إعدادات الإشعارات والمخطط والتأجيل */
@@ -517,9 +525,11 @@ function scheduleFlush(){clearTimeout(saveT);
   const run=()=>{saveT=null;flushSave()};
   if(window.requestIdleCallback)saveT=setTimeout(()=>requestIdleCallback(run,{timeout:2500}),900);
   else saveT=setTimeout(run,1600)}
+let syncBusy=false; /* v1.8.5 يُعلن قبل save حتى تعلّم التعديلات غير المزامنة */
 function save(){
   if(loadFailed){toast('بياناتك الأصلية محفوظة ولا تُمس: تعذر قراءتها، أغلق التطبيق وافتحه من جديد أو استرجع نسختك الاحتياطية');return false}
   saveDirty=true; /* v1.7.1: كاش الحقول/الحالة/الأيقونات يبقى؛ مفاتيحه تحمل updated فلا يقدُم */
+  if(!syncBusy&&DB.settings.sync&&DB.settings.sync.url&&DB.settings.sync.pass)DB.settings.sync.pending=true; /* تعديل لم يُزامن بعد: علامة حمراء حتى تنجح */
   scheduleFlush();scheduleAutoSync();return true}
 function flushSave(){clearTimeout(saveT);saveT=null;
   if(loadFailed||!saveDirty)return !loadFailed;
@@ -1679,7 +1689,7 @@ function previewSound(kind,choice){
       g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
       o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.24)})}catch(e){}}
 const V={
-  home(){return `<header><span class="brand"><span class="chip">${ic('nest')}</span><h1>MD SubNest</h1></span>${searchBtn()}${(q||filt.sec||filt.fol||filt.st||filt.days||filt.owner)?selBtn():''}<button class="i c-filter" data-a="filters" aria-label="فلاتر">${ic('filter')}</button><button class="i c-gear" data-a="settings" aria-label="الإعدادات">${ic('gear')}</button></header>`+
+  home(){return `<header><span class="brand"><span class="chip">${ic('nest')}</span><h1>MD SubNest</h1></span>${searchBtn()}${(q||filt.sec||filt.fol||filt.st||filt.days||filt.owner)?selBtn():''}<button class="i c-filter" data-a="filters" aria-label="فلاتر">${ic('filter')}</button>${homeSyncBtn()}<button class="i c-gear" data-a="settings" aria-label="الإعدادات">${ic('gear')}</button></header>`+
     searchRow('q','ابحث عن أي شيء',q)+(showF?filtersHTML():'')+selBar()+`<div id="res">${homeBody()}</div>`},
   sec({id}){const s=secOf(id);const fixed=isFixedSec(s);
     if(s.kind==='mysubs'||s.kind==='accounts'){const f=sysFolOf(id);return V.fol({id:f.id})}
@@ -2546,6 +2556,17 @@ async function syncDecrypt(pass,text){
   const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.data));
   return JSON.parse(new TextDecoder().decode(plain));
 }
+function syncErrText(e){
+  const m=String((e&&e.message)||e||'');
+  if(/secret/.test(m))return 'كلمة مرور المزامنة ما تطابق المرتبطة بالسكربت';
+  if(/conflict/.test(m))return 'تعارض نسختين، جرّب المزامنة مرة ثانية';
+  if(/storage limit|Argument too large|9 ?KB/i.test(m))return 'السكربت القديم وصل حدّ تخزينه، حدّث كود السكربت من تعليمات المزامنة وانشر إصداراً جديداً من نفس النشر';
+  if(/http 401|http 403/.test(m))return 'السكربت رفض الوصول، تأكد من نشر تطبيق الويب وصلاحياته';
+  if(/http /.test(m))return 'ردّ السكربت بخطأ '+m.replace(/[^0-9 ]/g,'').trim();
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'ما وصل للسكربت، تأكد من الإنترنت والرابط';
+  const clean=m.replace(/[^\w \u0600-\u06FF.:-]/g,'').slice(0,90).trim();
+  return clean?('السبب: '+clean):'تأكد من الرابط وكلمة المرور والإنترنت';
+}
 async function syncCall(url,body){
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
   if(!r.ok)throw new Error('http '+r.status);
@@ -2553,7 +2574,22 @@ async function syncCall(url,body){
   if(!j||j.ok!==true)throw new Error((j&&j.error)||'sync');
   return j;
 }
-let syncBusy=false,autoSyncT=null;
+let autoSyncT=null;
+function syncDotCls(){const sy=DB.settings.sync||{};
+  if(!sy.url||!sy.pass)return'';
+  if(syncBusy)return'busy';
+  return(sy.failed||sy.pending||!sy.last)?'err':'ok'}
+function syncBtnLabel(){const sy=DB.settings.sync||{};
+  if(!sy.url||!sy.pass)return'المزامنة غير مهيأة، اضغط للتجربة أو هيئها من الإعدادات';
+  if(syncBusy)return'جارٍ المزامنة';
+  if(sy.failed)return'فشلت المزامنة، اضغط للمحاولة من جديد';
+  if(sy.pending||!sy.last)return'عندك تعديلات لم تُزامن، اضغط للمزامنة الآن';
+  return'المزامنة كاملة، اضغط للمزامنة الآن'}
+function homeSyncBtn(){return `<button class="i c-sync${syncBusy?' busy':''}" id="homeSyncBtn" data-a="syncNow" aria-label="${syncBtnLabel()}" title="${syncBtnLabel()}">${ic('renew')}<span class="syncdot ${syncDotCls()}"></span></button>`}
+function paintSyncDot(){const b=$('#homeSyncBtn');if(!b)return;
+  b.classList.toggle('busy',syncBusy);
+  const d=b.querySelector('.syncdot');if(d)d.className='syncdot '+syncDotCls();
+  b.setAttribute('aria-label',syncBtnLabel());b.title=syncBtnLabel()}
 function syncCfg(){const sy=DB.settings.sync||{};
   const url=(($('#syncUrl')&&$('#syncUrl').value.trim())||(setDraft&&setDraft.syncUrl)||sy.url||'').trim();
   const pass=(($('#syncPass')&&$('#syncPass').value)||(setDraft&&setDraft.syncPass)||sy.pass||'');
@@ -2571,7 +2607,7 @@ async function syncNow(opts={}){
   if(syncBusy)return false;
   const c=syncCfg(),url=c.url,pass=c.pass;
   if(!url||!pass){if(!auto)toast('رتّب رابط المزامنة وكلمة المرور أولاً، ثم زامن');return false}
-  syncBusy=true;
+  syncBusy=true;paintSyncDot();
   DB.settings.sync={...(DB.settings.sync||{}),url,pass,auto:c.auto};save();
   const btn=$('#syncBtn');if(btn){btn.disabled=true;btn.textContent='جارٍ المزامنة…'}
   try{
@@ -2591,17 +2627,18 @@ async function syncNow(opts={}){
       try{await syncCall(url,{action:'push',secret,rev:rev+1,baseRev:rev,payload});pushed=true;rev+=1}
       catch(e){if(!/conflict/.test(e.message)||attempt===1)throw e}
     }
-    DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev};
+    DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev,failed:false,pending:false};
     save();
     /* التلقائية لا تقاطع الكتابة ولا الإعدادات ولا النوافذ؛ اليدوية ترسم كالمعتاد */
     if(!auto||(!modal&&cur().s!=='settings'&&cur().s!=='noteEdit'&&cur().s!=='remNoteEdit'))render();
     if(!auto)toast('تمت المزامنة');
     return true;
   }catch(e){
-    if(!auto)toast('تعذرت المزامنة: تأكد من الرابط وكلمة المرور والإنترنت');
+    DB.settings.sync={...(DB.settings.sync||{}),url,pass,auto:c.auto,failed:true,pending:true};save();
+    if(!auto)toast('تعذرت المزامنة: '+syncErrText(e));
     if(btn){btn.disabled=false;btn.textContent='مزامنة الآن'}
     return false;
-  }finally{syncBusy=false}
+  }finally{syncBusy=false;paintSyncDot()}
 }
 /* v1.7.5 تلقائية: عند الفتح وبعد التعديل بمهلة قصيرة تجمع التعديلات
    المتتالية بمزامنة واحدة، بلا ثقل ولا مقاطعة، وتتوقف إن عطّلها */
@@ -2633,9 +2670,9 @@ async function syncClear(){
     const pulled=await syncCall(c.url,{action:'pull',secret});
     const rev=+pulled.rev||0;
     await syncCall(c.url,{action:'push',secret,rev:rev+1,baseRev:rev,payload:''});
-    DB.settings.sync={url:c.url,pass:c.pass,auto:c.auto,last:'',rev:rev+1};
+    DB.settings.sync={url:c.url,pass:c.pass,auto:c.auto,last:'',rev:rev+1,failed:false,pending:true};
     save();render();toast('مُسحت بيانات السحابة');
-  }catch(e){toast('تعذر مسح بيانات السحابة: تأكد من الرابط وكلمة المرور والإنترنت');
+  }catch(e){toast('تعذر مسح بيانات السحابة: '+syncErrText(e));
     if(btn)btn.disabled=false}
   finally{syncBusy=false}
 }
@@ -2646,6 +2683,10 @@ async function syncClear(){
    السكربت ثم زامن من جديد بالكلمة الجديدة. */
 const SYNC_SCRIPT=[
 "// MD SubNest Sync — الصق هذا الكود في مشروع Apps Script على حسابك",
+"// البيانات المشفرة تُخزن بملف على Drive حسابك، لا بخصائص السكربت",
+"// (حدّها 9KB للقيمة الوحدة). نفس الرابط وكلمة المرور يبقيان كما هما:",
+"// حدّث الكود ثم انشر إصداراً جديداً من نفس النشر حتى لا يتغير الرابط.",
+"var FILE_NAME = 'MD-SubNest-sync-data.txt';",
 "function doPost(e) {",
 "  var lock = LockService.getScriptLock();",
 "  lock.waitLock(20000);",
@@ -2662,10 +2703,10 @@ const SYNC_SCRIPT=[
 "    if (body.action === 'pull') {",
 "      return out_({ok: true,",
 "        rev: Number(props.getProperty('rev') || 0),",
-"        payload: props.getProperty('payload') || ''});",
+"        payload: readPayload_(props)});",
 "    }",
 "    if (body.action === 'clear') {",
-"      props.deleteProperty('payload');",
+"      writePayload_(props, '');",
 "      props.setProperty('rev', String(Number(props.getProperty('rev') || 0) + 1));",
 "      return out_({ok: true, rev: Number(props.getProperty('rev'))});",
 "    }",
@@ -2674,16 +2715,52 @@ const SYNC_SCRIPT=[
 "      if (body.baseRev !== undefined && Number(body.baseRev) !== curRev) {",
 "        return out_({ok: false, error: 'conflict', rev: curRev});",
 "      }",
-"      props.setProperty('payload', body.payload || '');",
+"      writePayload_(props, body.payload || '');",
 "      props.setProperty('rev', String(body.rev || 0));",
 "      return out_({ok: true, rev: Number(body.rev || 0)});",
 "    }",
 "    return out_({ok: false, error: 'action'});",
 "  } catch (err) {",
-"    return out_({ok: false, error: String(err)});",
+"    return out_({ok: false, error: String(err && err.message || err)});",
 "  } finally {",
 "    lock.releaseLock();",
 "  }",
+"}",
+"function file_(props, create) {",
+"  var id = props.getProperty('fileId');",
+"  if (id) {",
+"    try {",
+"      var byId = DriveApp.getFileById(id);",
+"      if (!byId.isTrashed()) return byId;",
+"    } catch (e) { /* أُحذف الملف، نبحث بالاسم أو ننشئه */ }",
+"  }",
+"  var it = DriveApp.getFilesByName(FILE_NAME);",
+"  while (it.hasNext()) {",
+"    var f = it.next();",
+"    if (!f.isTrashed()) {",
+"      props.setProperty('fileId', f.getId());",
+"      return f;",
+"    }",
+"  }",
+"  if (!create) return null;",
+"  var created = DriveApp.createFile(FILE_NAME, '', MimeType.PLAIN_TEXT);",
+"  props.setProperty('fileId', created.getId());",
+"  return created;",
+"}",
+"function readPayload_(props) {",
+"  var f = file_(props, false);",
+"  if (f) return f.getBlob().getDataAsString();",
+"  // توافق رجعي: نسخة قديمة مخزنة بخصائص السكربت تُهاجر لملف Drive",
+"  var legacy = props.getProperty('payload') || '';",
+"  if (legacy) {",
+"    file_(props, true).setContent(legacy);",
+"    props.deleteProperty('payload');",
+"  }",
+"  return legacy;",
+"}",
+"function writePayload_(props, payload) {",
+"  file_(props, true).setContent(String(payload || ''));",
+"  props.deleteProperty('payload');",
 "}",
 "function doGet() {",
 "  return ContentService.createTextOutput('MD SubNest Sync');",
@@ -2695,12 +2772,15 @@ const SYNC_SCRIPT=[
 "// لتغيير كلمة مرور المزامنة: شغّل هذه الدالة مرة من المحرر،",
 "// ثم زامن من التطبيق بالكلمة الجديدة (ستُحذف النسخة السحابية القديمة).",
 "function resetSync() {",
-"  PropertiesService.getScriptProperties().deleteAllProperties();",
+"  var props = PropertiesService.getScriptProperties();",
+"  var f = file_(props, false);",
+"  if (f) f.setTrashed(true);",
+"  props.deleteAllProperties();",
 "}"
 ].join('\n');
 function syncHelp(){
   openModal(`<h3>تعليمات المزامنة</h3>
-  <small>المزامنة على حساب Google مالتك أنت، وبياناتك تنرفع مشفرة بكلمة مرورك قبل الرفع، فلا يقرأها أحد غيرك. سوِّ هاي الخطوات مرة وحدة:</small>
+  <small>المزامنة على حساب Google مالتك أنت، وبياناتك تنرفع مشفرة بكلمة مرورك قبل الرفع وتُخزن بملف على Drive حسابك، فلا يقرأها أحد غيرك. سوِّ هاي الخطوات مرة وحدة:</small>
   <ol class="syncsteps">
   <li>افتح موقع <b dir="ltr">script.google.com</b> وسجّل دخولك بحساب Google مالتك، واضغط «مشروع جديد».</li>
   <li>امسح الكود الموجود بالمشروع، والصق كود المزامنة الجاهز جوة (زر النسخ)، واحفظ المشروع وسمِّه «MD SubNest Sync».</li>
@@ -2711,7 +2791,7 @@ function syncHelp(){
   <li>اضغط «حفظ المزامنة» ثم «مزامنة الآن» مباشرة، حتى ترتبط المزامنة بكلمة مرورك من أول مرة. بعدها المزامنة التلقائية عند الفتح وبعد التعديل إن بقيت مفعّلة.</li>
   <li>على أي جهاز ثانٍ: حط نفس الرابط ونفس كلمة المرور، واضغط «مزامنة الآن»، فتنزل بياناتك.</li>
   </ol>
-  <small>كل مستخدم يربط حسابه هو بنفس الخطوات. لتغيير كلمة المرور لاحقاً: شغّل دالة resetSync من محرر السكربت، ثم زامن بالكلمة الجديدة.</small>
+  <small>إن عندك سكربت قديم أصلاً: الصق الكود الجديد فوق القديم بمشروعه، ثم «نشر» ← «إدارة عمليات النشر» ← تعديل ← إصدار جديد ← نشر، فيبقى نفس الرابط ونفس كلمة المرور وتُهاجر النسخة القديمة لملف Drive. كل مستخدم يربط حسابه هو بنفس الخطوات. لتغيير كلمة المرور لاحقاً: شغّل دالة resetSync من محرر السكربت، ثم زامن بالكلمة الجديدة.</small>
   <label>كود المزامنة (Apps Script)</label>
   <div class="synccode">${esc(SYNC_SCRIPT)}</div>
   <div class="grid"><button class="p" id="syncCopy">نسخ الكود</button><button id="syncX">إغلاق</button></div>`);
