@@ -286,6 +286,12 @@ header h1.wrapped{text-align:center}
 .planrow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:7px 0;text-align:start;box-shadow:var(--shadow)}
 .planrow .grow{flex:1;min-width:0}.planrow b{display:block;overflow-wrap:anywhere}
 .planrow.over{border-color:var(--no)}.planrow.snoozed{opacity:.75}
+.remrow.remhl,.planrow.remhl{outline:3px solid #f59e0b;outline-offset:1px;animation:remhl 1.2s ease-in-out 2}
+@keyframes remhl{50%{background:rgba(245,158,11,.22)}}
+.donelog{display:flex;align-items:center;gap:8px;width:100%;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:10px 14px;margin:7px 0;text-align:start;opacity:.85}
+.donelog .grow{flex:1;min-width:0}.donelog b{display:block;overflow-wrap:anywhere;text-decoration:line-through}
+.donelog button{flex:none;min-height:38px;padding:6px 12px}
+#toast button{margin-inline-start:10px;min-height:34px;padding:4px 14px;border-radius:9px;background:#f59e0b;color:#fff;border:0;font-weight:800}
 .snoozebtn{width:40px;height:40px;min-height:40px;border-radius:12px;flex:none;padding:0}
 .sendbtn{background:#059669;color:#fff;border-color:#059669}
 .plangroup{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -304,7 +310,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.1', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.2', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -495,7 +501,7 @@ function migrate(d){
     /* v1.8.1 ملاحظات التذكير متعددة بعناوينها ومرفقاته؛ الملاحظة القديمة تصير الأولى حتى لا تضيع */
     if(!Array.isArray(r.notes))r.notes=r.note?[{id:'rn-'+r.id,title:'',body:r.note}]:[];
     r.notes=r.notes.filter(n=>n&&(n.title||n.body)).map(n=>({id:n.id||uid(),title:n.title||'',body:n.body||''}));
-    if(!Array.isArray(r.attachments))r.attachments=[]});
+    if(!Array.isArray(r.attachments))r.attachments=[];if(!Array.isArray(r.doneLog))r.doneLog=[];r.doneLog=r.doneLog.filter(x=>x&&x.id&&x.at)});
   if(!d.settings.sync)d.settings.sync={url:'',pass:'',last:'',rev:0,auto:true,failed:false,pending:false};
   if(d.settings.sync.failed===undefined)d.settings.sync.failed=false; /* v1.8.5 علامة زر المزامنة بالرئيسية */
   if(d.settings.sync.pending===undefined)d.settings.sync.pending=false;
@@ -774,6 +780,11 @@ const onlyTypeOf=sec=>sec&&sec.kind==='mysubs'?'sub':sec&&sec.kind==='accounts'?
 /* ---------- أدوات الواجهة ---------- */
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2600)}
+/* v2.0.2 تراجع فوري من رسالة الإكمال نفسها إن ضغط الدائرة بالخطأ */
+function toastUndo(m,fn){const t=$('#toast');t.innerHTML='';t.append(document.createTextNode(m));
+  const b=document.createElement('button');b.textContent='تراجع';
+  b.onclick=()=>{t.style.display='none';clearTimeout(toastT);fn()};t.append(b);
+  t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',6000)}
 async function copy(v){
   try{await navigator.clipboard.writeText(v)}
   catch(e){const t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}
@@ -1456,6 +1467,27 @@ function advanceReminders(){let changed=false;const now=Date.now();
       r.at=nx;
     }});
   if(changed)save()}
+/* v2.0.2 إكمال بأسلوب To Do: الموعد المكتمل ينحفظ بسجل «المكتملة»،
+   والموعد التالي يظهر مميزاً وينتقل النظر إليه، والتراجع يرجع كل شيء
+   كما كان (الموعد وعدد التكرار المتبقي والتأجيل)، وحذف أي سجل وحده */
+let remHlId='',remHlT=null;
+function remSnap(r){return{at:r.at||0,done:!!r.done,doneAt:r.doneAt||0,
+  left:r.repeatCfg?r.repeatCfg.left:undefined,snoozeUntil:r.snoozeUntil||0}}
+function remLogDone(r,snap,nextAt){if(!Array.isArray(r.doneLog))r.doneLog=[];
+  const e={id:uid(),at:snap.at,doneAt:Date.now(),nextAt:nextAt||0,...snap};
+  r.doneLog.push(e);if(r.doneLog.length>300)r.doneLog.splice(0,r.doneLog.length-300);return e}
+function remUndoEntry(r,e){if(!r||!e)return false;
+  /* لا تراجع إن تغير الموعد بعده يدوياً حتى لا يضيع تعديل أحدث */
+  if(e.nextAt?(r.done||r.at!==e.nextAt):!r.done)return false;
+  r.at=e.at;r.done=!!e.done;r.doneAt=e.doneAt||0;r.snoozeUntil=e.snoozeUntil||0;
+  if(r.repeatCfg&&e.left!==undefined)r.repeatCfg.left=e.left;
+  r.doneLog=(r.doneLog||[]).filter(x=>x.id!==e.id);r.updated=Date.now();
+  remHlId=r.id;save();refreshRemList();remScrollHl();return true}
+function remScrollHl(){if(!remHlId)return;requestAnimationFrame(()=>{
+  const el=document.querySelector(`[data-remhl="${remHlId}"]`);
+  if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
+  clearTimeout(remHlT);remHlT=setTimeout(()=>{remHlId='';
+    document.querySelectorAll('.remhl').forEach(x=>x.classList.remove('remhl'))},3500)})}
 const AR_COLL=new Intl.Collator('ar');
 const fmtTime=new Intl.DateTimeFormat('ar',{hour:'numeric',minute:'2-digit'});
 const fmtDate=new Intl.DateTimeFormat('ar');
@@ -1489,7 +1521,7 @@ function remCard(r,inSec){
   const rep=repeatLabel(r);
   /* v1.8.3 واجهة نظيفة: العنوان والموعد فقط، والتكرار جوة إذا موجود
      وإذا ما موجود خلاص، بلا سطر ملاحظات/مرفقات (تنشاف داخل التذكير) */
-  return `<div class="remrow${r.done?' done':''}${col?' c-'+col.k:''}${selCls('rem',r.id)}" data-dragitem="rem" data-id="${r.id}" data-group="${grp}"${selAttr('rem',r.id)}>${selBox()}<button class="remcheck${col?' c-'+col.k:''}" data-a="remDone" data-id="${r.id}" aria-label="إكمال">${r.done?'✓':''}</button><button data-a="remEdit" data-id="${r.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${r.pinned?markPin():''}${esc(r.title)}</b><small class="${col?'remdue c-'+col.k:(over?'remover':'remdue')}">${col?`<span class="tag remtag ${col.k}">${col.t}</span>`:''}${esc(remDueText(r))}${lst?' • <span class="listtag">'+esc(lst.name)+'</span>':''}</small>${rep?`<small class="remrep ${col?'remdue c-'+col.k:(over?'remover':'remdue')}">${esc(rep)}</small>`:''}</span></button></div>`}
+  return `<div class="remrow${r.done?' done':''}${col?' c-'+col.k:''}${r.id===remHlId?' remhl':''}${selCls('rem',r.id)}" data-remhl="${r.id}" data-dragitem="rem" data-id="${r.id}" data-group="${grp}"${selAttr('rem',r.id)}>${selBox()}<button class="remcheck${col?' c-'+col.k:''}" data-a="remDone" data-id="${r.id}" aria-label="إكمال">${r.done?'✓':''}</button><button data-a="remEdit" data-id="${r.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${r.pinned?markPin():''}${esc(r.title)}</b><small class="${col?'remdue c-'+col.k:(over?'remover':'remdue')}">${col?`<span class="tag remtag ${col.k}">${col.t}</span>`:''}${esc(remDueText(r))}${lst?' • <span class="listtag">'+esc(lst.name)+'</span>':''}</small>${rep?`<small class="remrep ${col?'remdue c-'+col.k:(over?'remover':'remdue')}">${esc(rep)}</small>`:''}</span></button>${r.done?`<button class="d" data-a="remDelDone" data-id="${r.id}" style="flex:none">حذف</button>`:''}</div>`}
 function remindersBody(){
   const nq=norm(remQ);
   let list=DB.reminders.filter(r=>(showDoneRem||!r.done)&&(remListFilter==='all'||(r.list||'')===remListFilter));
@@ -1505,11 +1537,23 @@ function remindersBody(){
     ((a.pinned&&b.pinned)?((a.order||0)-(b.order||0))||cmp(a,b):cmp(a,b)));
   let doneN=0;for(const r of DB.reminders)
     if(r.done&&(remListFilter==='all'||(r.list||'')===remListFilter))doneN++;
+  /* v2.0.2 سجل المواعيد المكتملة من المتكررة: أحدث أولاً، والتراجع
+     لآخر سجل بكل مهمة فقط حتى لا تختل سلسلة مواعيدها، وحذف أي سجل وحده */
+  const logRows=[];
+  for(const r of DB.reminders){if(remListFilter!=='all'&&(r.list||'')!==remListFilter)continue;
+    if(nq&&!remSearchText(r).includes(nq))continue;
+    (r.doneLog||[]).forEach((e,i)=>logRows.push({r,e,last:i===r.doneLog.length-1}))}
+  logRows.sort((a,b)=>(b.e.doneAt||0)-(a.e.doneAt||0));
+  const doneTotal=doneN+logRows.length;
+  const logHtml=showDoneRem&&logRows.length?logRows.slice(0,100).map(({r,e,last})=>
+    `<div class="donelog"><span class="grow"><b>${esc(r.title)}</b><small>موعد ${fmtDate.format(new Date(e.at))} ${fmtTime.format(new Date(e.at))} • أُكمل ${fmtDate.format(new Date(e.doneAt))}</small></span>${last?`<button data-a="remUndoLog" data-id="${r.id}:${e.id}">تراجع</button>`:''}<button class="d" data-a="remDelLog" data-id="${r.id}:${e.id}">حذف</button></div>`).join('')+
+    (logRows.length>100?`<small>ويظهر أحدث 100 سجل من ${logRows.length}</small>`:'')+
+    `<div class="grid"><button class="d" data-a="remClearLog">مسح سجل المكتملة (${logRows.length})</button></div>`:'';
   const lst=remListFilter!=='all'?remListOf(remListFilter):null;
   return `<div class="grid"><button class="p" data-a="planner">${ic('cal')}المخطط — كل التذكيرات والانتهاء بمكان واحد</button></div>`+
     (lst?`<small>قائمة: ${esc(lst.name)} — من زر القوائم فوق تبدل أو ترجع للكل</small>`:'')+
     (list.map(r=>remCard(r,true)).join('')||'<small>لا توجد تذكيرات</small>')+
-    (doneN?`<div class="grid"><button data-a="togDoneRem">${showDoneRem?'إخفاء المكتملة':'المكتملة ('+doneN+')'}</button></div>`:'');
+    (doneTotal?`<div class="grid"><button data-a="togDoneRem">${showDoneRem?'إخفاء المكتملة':'المكتملة ('+doneTotal+')'}</button></div>`:'')+logHtml;
 }
 /* قوائم التذكيرات اختيارية ومخفية خلف زر فوق؛ لا تظهر إن لم توجد */
 function remListsModal(){
@@ -1583,7 +1627,7 @@ function planRow(x,bucket){
   const snoozeTxt=x.snoozed?` • مؤجل حتى ${fmtDate.format(new Date(x.eff))} ${fmtTime.format(new Date(x.eff))}`:'';
   if(x.kind==='rem'){const r=x.r;
     const rep=repeatLabel(r);
-    return `<div class="planrow${over?' over':''}${x.snoozed?' snoozed':''}"><button class="remcheck" data-a="remDone" data-id="${r.id}" aria-label="إكمال"></button><button data-a="remEdit" data-id="${r.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${r.pinned?markPin():''}${esc(r.title)}</b><small class="${over?'remover':'remdue'}">${esc(remDueText(r))} • ${esc(x.place)}${esc(snoozeTxt)}</small>${rep?`<small class="remrep ${over?'remover':'remdue'}">${esc(rep)}</small>`:''}</span></button><button class="snoozebtn" data-a="planSnooze" data-id="rem:${r.id}" aria-label="تأجيل" title="تأجيل">${ic('bell')}</button></div>`}
+    return `<div class="planrow${over?' over':''}${x.snoozed?' snoozed':''}${r.id===remHlId?' remhl':''}" data-remhl="${r.id}"><button class="remcheck" data-a="remDone" data-id="${r.id}" aria-label="إكمال"></button><button data-a="remEdit" data-id="${r.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${r.pinned?markPin():''}${esc(r.title)}</b><small class="${over?'remover':'remdue'}">${esc(remDueText(r))} • ${esc(x.place)}${esc(snoozeTxt)}</small>${rep?`<small class="remrep ${over?'remover':'remdue'}">${esc(rep)}</small>`:''}</span></button><button class="snoozebtn" data-a="planSnooze" data-id="rem:${r.id}" aria-label="تأجيل" title="تأجيل">${ic('bell')}</button></div>`}
   const a=x.a,st=status(a),secA=secOf((folOf(a.folder)||{}).sec),canSend=secA&&!isFixedSec(secA)&&!isBwSec(secA); /* v1.8.6 إرسال التجديد لأقسام مصطفى فقط */
   return `<div class="planrow${over?' over':''}${x.snoozed?' snoozed':''}">${accChip(a)}<button data-a="acc" data-id="${a.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${a.pinned?markPin():''}${a.fav?markFav():''}${esc(x.title)}</b><small>ينتهي ${a.end} • ${esc(x.place)}${esc(snoozeTxt)}</small>${st.t?`<div class="cardtag"><span class="tag ${st.k}">${st.t}</span></div>`:''}</span></button>${canSend?`<button class="snoozebtn sendbtn" data-a="planSend" data-id="${a.id}" aria-label="إرسال تذكير التجديد" title="إرسال تذكير التجديد">${ic('send')}</button>`:''}<button class="snoozebtn" data-a="planSnooze" data-id="acc:${a.id}" aria-label="تأجيل" title="تأجيل">${ic('bell')}</button></div>`;
 }
@@ -1727,7 +1771,7 @@ function remForm(id,draftIn){
   };
   $('#rx').onclick=async()=>{await tryClose();if(!modal)remDraft=null};
   if(old)$('#rdel').onclick=async()=>{if(!await yes('حذف هذا التذكير؟','حذف'))return;tomb(old.id,'rem');DB.reminders=DB.reminders.filter(x=>x.id!==old.id);remDraft=null;save();closeModal();render()};
-  if(old)$('#rclone').onclick=()=>{const c=cloneObj(old);c.id=uid();c.title=copyName(c.title);c.done=false;c.doneAt=0;c.order=DB.reminders.length;c.created=Date.now();c.updated=Date.now();DB.reminders.push(c);remDraft=null;save();closeModal();render();toast('استُنسخ التذكير')};
+  if(old)$('#rclone').onclick=()=>{const c=cloneObj(old);c.id=uid();c.title=copyName(c.title);c.done=false;c.doneAt=0;c.doneLog=[];c.order=DB.reminders.length;c.created=Date.now();c.updated=Date.now();DB.reminders.push(c);remDraft=null;save();closeModal();render();toast('استُنسخ التذكير')};
   $('#rok').onclick=()=>{
     const{at,kind,endType,endCount}=capture();
     const title=remDraft.title.trim();if(!title)return toast('اكتب العنوان');
@@ -2921,8 +2965,10 @@ function applyPendingNotif(){
   let changed=false;
   for(const x of list){
     if(x.kind==='remComplete'){const r=remOf(x.id);if(!r)continue;
+      const snap=remSnap(r); /* v2.0.2 إكمال الإشعار ينحفظ بالسجل أيضاً */
       if(x.nextAt){r.at=x.nextAt;r.done=false;
-        if(r.repeatCfg&&r.repeatCfg.endType==='count'&&r.repeatCfg.left>0)r.repeatCfg.left-=1}
+        if(r.repeatCfg&&r.repeatCfg.endType==='count'&&r.repeatCfg.left>0)r.repeatCfg.left-=1;
+        remLogDone(r,snap,x.nextAt)}
       else{r.done=true;r.doneAt=x.ts||Date.now()}
       r.snoozeUntil=0;r.updated=Date.now();changed=true}
     else if(x.kind==='remSnooze'){const r=remOf(x.id);if(r){r.snoozeUntil=x.snoozeUntil||0;r.updated=Date.now();changed=true}}
@@ -3427,7 +3473,7 @@ function selClone(){const g=selGroups();let n=0;
     c.tasks=(c.tasks||[]).map(t=>({...t,id:uid()}));c.order=(x.order??0)+0.5;
     c.created=Date.now();c.updated=Date.now();DB.notes.push(c);n++});
   g.rem.forEach(id=>{const x=remOf(id);if(!x)return;const c=cloneObj(x);
-    c.id=uid();c.title=copyName(c.title);c.done=false;c.doneAt=0;
+    c.id=uid();c.title=copyName(c.title);c.done=false;c.doneAt=0;c.doneLog=[];
     c.order=DB.reminders.length;c.created=Date.now();c.updated=Date.now();
     DB.reminders.push(c);n++});
   g.fol.forEach(id=>{const f=folOf(id);if(!f||f.system)return;cloneFolderStruct(f);n++});
@@ -3792,12 +3838,38 @@ const A={
   remEdit:id=>remForm(id),
   togDoneRem:()=>{showDoneRem=!showDoneRem;refreshRemList()},
   remDone:id=>{const r=remOf(id);if(!r)return;
+    const snap=remSnap(r);
     if(!r.done&&r.repeatCfg&&r.repeatCfg.kind&&r.at){
       let nx=advanceOne(r),guard=0;
       while(nx&&nx<=Date.now()&&guard++<800){r.at=nx;nx=advanceOne(r)}
-      if(nx){r.at=nx;r.done=false;r.updated=Date.now();save();refreshRemList();toast('أُكمل، والموعد التالي '+remDueText(r));return}
-      r.done=true;r.doneAt=Date.now();r.updated=Date.now();save();refreshRemList();toast('أُكمل وانتهى التكرار');return}
-    r.done=!r.done;r.doneAt=r.done?Date.now():0;r.updated=Date.now();save();refreshRemList()},
+      if(nx){r.at=nx;r.done=false;r.snoozeUntil=0;r.updated=Date.now();
+        const e=remLogDone(r,snap,nx);remHlId=r.id;
+        /* بالمخطط: وسّع الدفعات حتى يشمل الموعد التالي فيظهر وينتقل النظر إليه */
+        if($('#planres')){const idx=planItems().findIndex(x=>x.kind==='rem'&&x.id===r.id);
+          if(idx>=planShown)planShown=idx+1}
+        save();refreshRemList();remScrollHl();
+        toastUndo('أُكمل، والموعد التالي '+remDueText(r),
+          ()=>{if(!remUndoEntry(r,e))toast('تغيّر الموعد بعد الإكمال، فلا تراجع')});return}
+      r.done=true;r.doneAt=Date.now();r.updated=Date.now();save();refreshRemList();
+      toastUndo('أُكمل وانتهى التكرار',()=>{r.done=false;r.doneAt=0;
+        if(r.repeatCfg&&snap.left!==undefined)r.repeatCfg.left=snap.left;
+        r.updated=Date.now();save();refreshRemList()});return}
+    r.done=!r.done;r.doneAt=r.done?Date.now():0;r.updated=Date.now();save();refreshRemList();
+    if(r.done)toastUndo('أُكمل',()=>{r.done=false;r.doneAt=0;r.updated=Date.now();save();refreshRemList()})},
+  remUndoLog:id=>{const [rid,eid]=String(id).split(':');const r=remOf(rid);
+    const e=r&&(r.doneLog||[]).find(x=>x.id===eid);
+    if(remUndoEntry(r,e))toast('رجع الموعد كما كان');
+    else toast('تغيّر الموعد بعد الإكمال، فلا تراجع')},
+  remDelLog:async id=>{const [rid,eid]=String(id).split(':');const r=remOf(rid);if(!r)return;
+    if(!await yes('حذف هذا السجل من المكتملة؟ الموعد الحالي لا يتغير.','حذف'))return;
+    r.doneLog=(r.doneLog||[]).filter(x=>x.id!==eid);r.updated=Date.now();save();refreshRemList()},
+  remClearLog:async()=>{if(!await yes('مسح سجل المكتملة كله؟ المواعيد الحالية لا تتغير.','مسح'))return;
+    DB.reminders.forEach(r=>{if(remListFilter==='all'||(r.list||'')===remListFilter){
+      if((r.doneLog||[]).length){r.doneLog=[];r.updated=Date.now()}}});
+    save();refreshRemList();toast('مُسح سجل المكتملة')},
+  remDelDone:async id=>{const r=remOf(id);if(!r||!r.done)return;
+    if(!await yes(`حذف «${r.title}» المكتملة نهائياً؟`,'حذف'))return;
+    tomb(r.id,'rem');DB.reminders=DB.reminders.filter(x=>x.id!==r.id);save();refreshRemList()},
   attWin:kind=>attWindow(kind),
   attAdd:kind=>{window.__attKind=kind;window.__attId=cur().id;window.__picking=true;const i=$('#attFile');i.value='';i.click()},
   attDel:async id=>{const [kind,i]=id.split(':');const owner=kind==='note'?noteOf(cur().id):accOf(cur().id);if(!await yes('حذف المرفق؟','حذف'))return;owner.attachments.splice(+i,1);owner.updated=Date.now();save();render()},
