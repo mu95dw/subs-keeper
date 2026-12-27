@@ -294,7 +294,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.9.1', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.9.2', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -334,8 +334,12 @@ const minimalTpl=()=>({type:'item',dur:{mode:'d30',days:30},fields:[{id:'name',l
 const tplOf=f=>f&&f.tpls?f.tpls.item||null:null;
 /* v1.9.1 منع تكرار القالب: الاسم يُطبَّع (فراغات/حالة أحرف) والمقارنة بالاسم والقيمة معاً؛
    نفس الاسم بقيمة مختلفة يبقى عمداً (مرونة)، والتكرار التام فقط يُدمج/يُخفى */
-const normLabel=s=>String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
-const normVal=s=>String(s??'').trim();
+/* v1.9.2 تطبيع عربي شامل: همزات/تشكيل/تطويل/فراغات حتى «الإشتراك» و«الاشتراك» و«إسم» و«اسم» واحد */
+const normAr=s=>String(s??'').normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+  .replace(/[إأآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئى]/g,'ي').replace(/ة/g,'ه')
+  .replace(/\s+/g,' ').trim();
+const normLabel=s=>normAr(s).toLowerCase();
+const normVal=s=>normAr(s);
 const exactKey=(label,value)=>normLabel(label)+'\u0001'+normVal(value);
 function dedupeExactFields(list){const seen=new Set();return list.filter(x=>{const v=normVal(x.value);
   if(!v||x.id==='name')return true;const k=exactKey(x.label,x.value);
@@ -355,16 +359,60 @@ function mergeTplFields(tpl,a,newFields,extra){let merged=0;
     tpl.fields.push({id:x.id,label:x.label,hidden:false,secret:x.secret,...(x.kind?{kind:x.kind}:{})});
     a.values[x.id]=x.value});
   return merged}
-/* تنظيف مرة واحدة: حذف خاص مكرر يطابق حقل قالب بالاسم والقيمة معاً؛ المختلف بالقيمة يبقى */
-function cleanupDupExtra(d){let n=0;const folMap=new Map(d.folders.map(f=>[f.id,f]));
-  d.accounts.forEach(a=>{const f=folMap.get(a.folder);
-    if(!f||!Array.isArray(a.extra)||!a.extra.length)return;
-    ensureTpls(f);const t=tplOf(f);if(!t)return;
-    const keys=new Set(t.fields.map(x=>exactKey((a.fieldLabels&&a.fieldLabels[x.id])||x.label,a.values?a.values[x.id]:'')));
-    const before=a.extra.length;
-    a.extra=a.extra.filter(e=>!normVal(e.value)||!keys.has(exactKey(e.label,e.value)));
-    n+=before-a.extra.length});
-  return n}
+/* v1.9.2 تنظيف شامل بلا بوابة مرة واحدة: تكرار تام (اسم مطبّع+قيمة) داخل القالب،
+   وبين الخاصات، وبين القالب والخاص؛ نفس الاسم بقيمة مختلفة يبقى، ولا تضيع قيمة:
+   قيمة مكرر قالب مختلفة تتحول لحقل خاص بالبطاقة، وفارغ يندمج بالممتلئ.
+   يشتغل بكل ترحيل (فتح/استيراد/بعد دمج مزامنة) وبلا تغيير لا يمس updated */
+function cleanupDupAll(d){let changed=0;const now=Date.now();
+  const folMap=new Map((d.folders||[]).map(f=>[f.id,f]));
+  const accs=d.accounts||[];
+  /* 1) داخل قالب كل مجلد: اسم مطبّع واحد يبقى مرة، وقيم البطاقات تندمج بأمان */
+  (d.folders||[]).forEach(f=>{ensureTpls(f);const t=tplOf(f);if(!t||!Array.isArray(t.fields))return;
+    const keep=new Map(),drop=[];
+    t.fields.forEach(x=>{if(x.id==='name')return;const nl=normLabel(x.label);
+      if(keep.has(nl))drop.push(x);else keep.set(nl,x)});
+    if(!drop.length)return;
+    const dropIds=new Set(drop.map(x=>x.id));
+    accs.filter(a=>a.folder===f.id).forEach(a=>{let touched=false;
+      a.values=a.values||{};if(!Array.isArray(a.extra))a.extra=[];
+      drop.forEach(x=>{const keeper=keep.get(normLabel(x.label));
+        const dv=normVal(a.values[x.id]),kv=normVal(a.values[keeper.id]);
+        if(dv&&!kv){a.values[keeper.id]=a.values[x.id];touched=true}
+        else if(dv&&dv!==kv){ /* قيمة مختلفة: تبقى حقلاً خاصاً حتى لا تضيع */
+          if(!a.extra.some(e=>e.id===x.id))a.extra.push({id:x.id,
+            label:(a.fieldLabels&&a.fieldLabels[x.id])||x.label,secret:!!x.secret,
+            ...(x.kind?{kind:x.kind}:{}),value:a.values[x.id]});
+          touched=true}
+        else if(dv)touched=true;
+        if(x.id in a.values){delete a.values[x.id];touched=true}
+        if(a.fieldLabels&&x.id in a.fieldLabels){delete a.fieldLabels[x.id];touched=true}});
+      if(Array.isArray(a.hiddenFields)){const h=a.hiddenFields.filter(id=>!dropIds.has(id));
+        if(h.length!==a.hiddenFields.length){a.hiddenFields=h;touched=true}}
+      if(Array.isArray(a.fieldOrder)){const o=a.fieldOrder.filter(id=>!dropIds.has(id));
+        if(o.length!==a.fieldOrder.length){a.fieldOrder=o;touched=true}}
+      if(touched){a.updated=now;changed++}});
+    t.fields=t.fields.filter(x=>!dropIds.has(x.id));f.updated=now;syncTpl(f);changed++});
+  /* 2) بكل بطاقة: قالب+خاص وخاص+خاص، التام يروح والفارغ يندمج بالممتلئ */
+  accs.forEach(a=>{const f=folMap.get(a.folder);if(!f)return;
+    ensureTpls(f);const t=tplOf(f);a.values=a.values||{};
+    if(!Array.isArray(a.extra))a.extra=[];
+    const seen=new Map();let touched=false;
+    const tplEntries=t?t.fields.filter(x=>x.id!=='name').map(x=>({id:x.id,tpl:true,
+      label:(a.fieldLabels&&a.fieldLabels[x.id])||x.label,value:a.values[x.id]||''})):[];
+    tplEntries.forEach(e=>{const v=normVal(e.value);if(v)seen.set(exactKey(e.label,e.value),e)});
+    const keptExtra=[];
+    a.extra.forEach(e=>{const v=normVal(e.value),k=exactKey(e.label,e.value);
+      if(v&&seen.has(k)){touched=true;return} /* تام مع قالب/خاص قبله */
+      if(!v){const sameTpl=tplEntries.find(x=>normLabel(x.label)===normLabel(e.label));
+        if(sameTpl){touched=true;return} /* خاص فارغ وقالب بنفس الاسم موجود */
+        if(keptExtra.some(x=>normLabel(x.label)===normLabel(e.label))){touched=true;return}}
+      else{const emptyTpl=tplEntries.find(x=>normLabel(x.label)===normLabel(e.label)&&!normVal(x.value));
+        if(emptyTpl){a.values[emptyTpl.id]=e.value;emptyTpl.value=e.value;
+          seen.set(k,emptyTpl);touched=true;return}} /* يندمج بالقالب الفارغ */
+      keptExtra.push(e);if(v)seen.set(k,e)});
+    if(keptExtra.length!==a.extra.length)a.extra=keptExtra;
+    if(touched){a.updated=now;changed++}});
+  return changed}
 function syncTpl(f){if(!f.tpls)return;f.tpl=f.tpls.item||null;
   if(f.tpls.item){f.tpls.sub=f.tpls.item;f.tpls.account=f.tpls.item}}
 function ensureTpls(f){
@@ -510,7 +558,6 @@ function migrate(d){
     (a.extra||[]).forEach(x=>{if(x.label==='اسم العنصر')x.label='عنوان البطاقة'})});
   d.folders.forEach((f,i)=>{if(f.order===undefined)f.order=i});
   if(!d.settings.noteSort)d.settings.noteSort='manual';
-  if(!d.settings.v191){cleanupDupExtra(d);d.settings.v191=true} /* v1.9.1 تنظيف التكرار التام مرة واحدة */
   /* v1.6.1: داخل MD Bitwarden إلغاء نظام القوالب مثل الأصلي؛ حقول قالب كل مجلد
      تصير حقولاً حرة بكل بطاقة بقيمها، وحقولنا ومميزاتنا تبقى، والقوالب بباقي الأقسام */
   d.folders.filter(f=>f.sec===bw.id&&!f.system).forEach(f=>{
@@ -528,6 +575,7 @@ function migrate(d){
     });
     f.tpls.item=minimalTpl();syncTpl(f);
   });
+  cleanupDupAll(d); /* v1.9.2 تنظيف شامل بكل ترحيل، بلا بوابة، وبعد تحويل Bitwarden */
   return d;
 }
 let DB, storageOK=true, loadFailed=false;
@@ -2555,7 +2603,8 @@ function merge(d,applySettings){
   (d.remLists||[]).forEach(l=>{const m=remListOf(l.id);if(!m)DB.remLists.push(l);else if((l.updated||0)>(m.updated||0))Object.assign(m,l)});
   (d.reminders||[]).forEach(r=>{const m=remOf(r.id);if(!m)DB.reminders.push(r);else if((r.updated||0)>(m.updated||0))Object.assign(m,r)});
   if(applySettings&&d.settings){const bio=DB.settings.bioLock,syncCfg=DB.settings.sync;
-    DB.settings={...DB.settings,...d.settings,bioLock:bio,sync:syncCfg};migrate(DB)}
+    DB.settings={...DB.settings,...d.settings,bioLock:bio,sync:syncCfg}}
+  cleanupDupAll(DB); /* v1.9.2 بعد دمج المزامنة/الاستيراد يرجع التنظيف */
 }
 async function importFile(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){}
