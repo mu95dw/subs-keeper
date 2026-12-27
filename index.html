@@ -290,7 +290,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.8.7', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.8.8', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -305,7 +305,10 @@ const today=()=>{const now=Date.now();
   if(_todayCache&&now-_todayAt<30000)return _todayCache;
   const d=new Date(now);_todayAt=now;
   return _todayCache=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
-const toN=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const _toNCache=new Map();
+const toN=s=>{let v=_toNCache.get(s);if(v===undefined){const [y,m,d]=s.split('-').map(Number);v=Date.UTC(y,m-1,d)/864e5;if(_toNCache.size>2000)_toNCache.clear();_toNCache.set(s,v)}return v};
+/* v1.8.8 سرعة: فرق الأيام بحساب مباشر بلا بناء نص تاريخ وتفكيكه كل مرة */
+const dayDiff=ts=>{const d=new Date(ts),n=new Date();return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5};
 const fromN=n=>new Date(n*864e5).toISOString().slice(0,10);
 const addDays=(s,n)=>fromN(toN(s)+n);
 function addMonths(s,n){const [y,m,d]=s.split('-').map(Number);const last=new Date(Date.UTC(y,m-1+n+1,0)).getUTCDate();return new Date(Date.UTC(y,m-1+n,Math.min(d,last))).toISOString().slice(0,10)}
@@ -920,8 +923,9 @@ function brandChip(b){
   return `<span class="brandchip">${svg}</span>`}
 /* الأولوية: اختيار يدوي، ثم علامة بطاقة الدفع، ثم أيقونة رسمية/من نطاق
    الموقع كاملة مرتبة، ثم حرف أول جميل — لا أيقونة غلط */
-const markPin=()=>`<span class="mark pin" title="مثبتة">${ic('pin')}</span>`;
-const markFav=()=>`<span class="mark" title="مفضلة">${ic('star')}</span>`;
+const _markPin=`<span class="mark pin" title="مثبتة">${ic('pin')}</span>`;
+const _markFav=`<span class="mark" title="مفضلة">${ic('star')}</span>`;
+const markPin=()=>_markPin,markFav=()=>_markFav;
 const chipCache=new Map();
 const accChip=a=>{
   const ck=a.id+'|'+(a.updated||0)+'|'+(a.icon||'')+'|'+(a.iconUrl||'')+'|'+a.folder+'|'+((folOf(a.folder)||{}).updated||0)+'|'+accName(a);
@@ -951,6 +955,18 @@ function accSearchText(a){
     ...fieldsOf(a).filter(y=>!y.secret).flatMap(y=>[y.label,y.value])].join(' '));
   if(accSearchCache.size>4000)accSearchCache.clear();
   accSearchCache.set(ck,out);return out}
+/* v1.8.8 سرعة: نص بحث الملاحظة/التذكير المنظّف ينحفظ بمفتاح updated،
+   فلا يعاد تنظيف النص الطويل مع كل حرف بحث */
+const noteSearchCache=new Map(),remSearchCache=new Map();
+function noteSearchText(n){const ck=n.id+'|'+(n.updated||0);
+  if(noteSearchCache.has(ck))return noteSearchCache.get(ck);
+  const out=norm(n.title+' '+n.body);
+  if(noteSearchCache.size>2000)noteSearchCache.clear();noteSearchCache.set(ck,out);return out}
+function remSearchText(r){const ln=r.list?(remListOf(r.list)||{}).name||'':'';
+  const ck=r.id+'|'+(r.updated||0)+'|'+ln;
+  if(remSearchCache.has(ck))return remSearchCache.get(ck);
+  const out=norm(r.title+' '+remNotesText(r)+' '+ln);
+  if(remSearchCache.size>2000)remSearchCache.clear();remSearchCache.set(ck,out);return out}
 const _normCache=new Map();
 const norm=s=>{s=String(s);const hit=_normCache.get(s);if(hit!==undefined)return hit;
   const out=s.toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\s\-_:.\/\\|()+]/g,'');
@@ -973,9 +989,8 @@ function results(){
    كله وفرزه مع كل رسم للرئيسية */
 function planTodayCount(){
   /* v1.8.1: المخطط بالرئيسية ينبه لليوم والمتأخر وباكر */
-  const now=Date.now(),t0=toN(today());let n=0,tom=0;
-  const dayOf=eff=>{const d=new Date(eff);
-    return toN(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)-t0};
+  const now=Date.now();let n=0,tom=0;
+  const dayOf=dayDiff;
   for(const r of DB.reminders){if(r.done)continue;
     const eff=(r.snoozeUntil&&r.snoozeUntil>now)?r.snoozeUntil:(r.at||0);
     if(!eff)continue;const day=dayOf(eff);
@@ -990,10 +1005,11 @@ function homeBody(){
   if(r){
     const nq=norm(q);
     const fols=nq?DB.folders.filter(f=>!f.system&&(!filt.sec||f.sec===filt.sec)&&norm(f.name+' '+secOf(f.sec).name).includes(nq)):[];
-    const folCards=fols.map(f=>{const n=DB.accounts.filter(a=>a.folder===f.id&&!a.archived).length;
+    const folCounts={};for(const a of DB.accounts)if(!a.archived)folCounts[a.folder]=(folCounts[a.folder]||0)+1;
+    const folCards=fols.map(f=>{const n=folCounts[f.id]||0;
       return `<button class="card${selCls('fol',f.id)}" data-a="fol" data-id="${f.id}"${selAttr('fol',f.id)}>${selBox()}<span><b class="val">${esc(f.name)}</b><small>${esc(secOf(f.sec).name)}</small></span><span class="tag account">${n}</span></button>`}).join('');
-    const noteRes=nq?DB.notes.filter(n=>!n.archived&&norm(n.title+' '+n.body).includes(nq)):[];
-    const remRes=nq?DB.reminders.filter(r=>norm(r.title+' '+remNotesText(r)+' '+((remListOf(r.list)||{}).name||'')).includes(nq)):[];
+    const noteRes=nq?DB.notes.filter(n=>!n.archived&&noteSearchText(n).includes(nq)):[];
+    const remRes=nq?DB.reminders.filter(r=>remSearchText(r).includes(nq)):[];
     return (folCards?`<h2>المجلدات (${fols.length})</h2>${folCards}`:'')+(noteRes.length?`<h2>الملاحظات (${noteRes.length})</h2>${noteRes.map(noteCard).join('')}`:'')+(remRes.length?`<h2>التذكيرات (${remRes.length})</h2>${remRes.map(remCard).join('')}`:'')+
       `<h2>النتائج (${r.length})</h2>${r.map(a=>accCard(a,true)).join('')||'<small>لا توجد نتائج</small>'}`;
   }
@@ -1001,7 +1017,7 @@ function homeBody(){
   for(const a of DB.accounts){if(a.archived){archAcc++;continue}
     const f=folOf(a.folder);if(f)secCounts[f.sec]=(secCounts[f.sec]||0)+1;
     const k=status(a).k;if(k==='soon')soon.push(a);else if(k==='expired')exp++}
-  soon.sort((a,b)=>a.end.localeCompare(b.end));
+  soon.sort((a,b)=>a.end<b.end?-1:a.end>b.end?1:0);
   let h='';
   const last=DB.settings.lastBackup||DB.settings.first;
   if(toN(today())-toN(last)>=30)h+=`<div class="card banner">مر 30 يوماً على النسخ الاحتياطي<div class="grid"><button class="p" data-a="export">تصدير الآن</button></div></div>`;
@@ -1049,8 +1065,8 @@ const folSortOf=f=>(f.sort&&f.sort!=='fav')?f.sort:((secOf(f.sec)||{}).kind==='b
 function folBody(f){
   let list=folList(f).slice();
   const names=new Map(list.map(a=>[a.id,accName(a)]));
-  const byName=(a,b)=>names.get(a.id).localeCompare(names.get(b.id),'ar');
-  const byEnd=(a,b)=>((a.end||'9999').localeCompare(b.end||'9999'))||byName(a,b);
+  const byName=(a,b)=>AR_COLL.compare(names.get(a.id),names.get(b.id));
+  const byEnd=(a,b)=>{const x=a.end||'9999',y=b.end||'9999';return (x<y?-1:x>y?1:0)||byName(a,b)};
   let cmp=byEnd;
   switch(folSortOf(f)){
     case 'name':cmp=byName;break;
@@ -1077,7 +1093,7 @@ const noteSort=(a,b)=>{
   switch(DB.settings.noteSort){
     case 'new':return (b.updated||0)-(a.updated||0);
     case 'old':return (a.updated||0)-(b.updated||0);
-    case 'title':return (a.title||a.body||'').localeCompare(b.title||b.body||'','ar');
+    case 'title':return AR_COLL.compare(a.title||a.body||'',b.title||b.body||'');
     default:return ((a.order??1e9)-(b.order??1e9))||((b.updated||0)-(a.updated||0));
   }};
 const noteDateCache=new Map();
@@ -1091,8 +1107,9 @@ function noteCard(n){const f=n.folder?nfolOf(n.folder):null;
   return `<div class="noterow${n.archived?' is-arch':''}${selCls('note',n.id)}" data-dragitem="note" data-id="${n.id}" data-group="${n.pinned?2:(n.fav?1:0)}"${selAttr('note',n.id)}>${selBox()}<button data-a="note" data-id="${n.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${n.pinned?markPin():''}${n.fav?markFav():''}${esc(n.title||(n.body||'').split('\n')[0]||'بدون عنوان')}</b></span><time>${dateHtml}</time></button></div>`}
 function notesBody(){
   const all=notesList(undefined);
+  const nCounts={};for(const n of all)if(n.folder)nCounts[n.folder]=(nCounts[n.folder]||0)+1;
   const chips=[['all',`كل الملاحظات (${all.length})`],
-    ...DB.noteFolders.slice().sort((a,b)=>((b.pinned?2:b.fav?1:0)-(a.pinned?2:a.fav?1:0))||((a.order??0)-(b.order??0))).map(f=>[f.id,`${f.pinned?'◆ ':''}${f.fav?'★ ':''}${f.name} (${all.filter(n=>n.folder===f.id).length})`])];
+    ...DB.noteFolders.slice().sort((a,b)=>((b.pinned?2:b.fav?1:0)-(a.pinned?2:a.fav?1:0))||((a.order??0)-(b.order??0))).map(f=>[f.id,`${f.pinned?'◆ ':''}${f.fav?'★ ':''}${f.name} (${nCounts[f.id]||0})`])];
   const list=noteFolFilter==='all'?all:all.filter(n=>(n.folder||'')===noteFolFilter);
   return `<div class="chips">${chips.map(([v,t])=>`<button data-a="noteFilter" data-id="${esc(v)}" class="${noteFolFilter===v?'on':''}">${esc(t)}</button>`).join('')}<button data-a="addNFol">${ic('plus')}مجلد</button></div>`+
     (list.map(noteCard).join('')||'<small>لا توجد ملاحظات</small>');
@@ -1100,7 +1117,7 @@ function notesBody(){
 function notesList(folderId){
   const nq=norm(noteQ);
   let list=DB.notes.filter(n=>(folderId===undefined||(n.folder||'')===folderId)&&!n.archived);
-  if(nq)list=list.filter(n=>norm(n.title+' '+n.body).includes(nq));
+  if(nq)list=list.filter(n=>noteSearchText(n).includes(nq));
   return list.sort(noteSort);
 }
 const attBtn=(owner,kind)=>`<button class="i c-clip attbtn" data-a="attWin" data-id="${kind}" aria-label="المرفقات">${ic('clip')}${(owner.attachments||[]).length?`<span class="badge">${owner.attachments.length}</span>`:''}</button>`;
@@ -1234,7 +1251,7 @@ function archiveBody(){
   let accs=DB.accounts.filter(a=>a.archived);
   let notes=DB.notes.filter(n=>n.archived);
   if(nq){accs=accs.filter(a=>accSearchText(a).includes(nq)||norm(placeAcc(a)).includes(nq));
-    notes=notes.filter(n=>norm(n.title+' '+n.body+' '+placeNote(n)).includes(nq))}
+    notes=notes.filter(n=>noteSearchText(n).includes(nq)||norm(placeNote(n)).includes(nq))}
   accs.sort((a,b)=>(b.updated||0)-(a.updated||0));notes.sort((a,b)=>(b.updated||0)-(a.updated||0));
   const accCards=accs.map(a=>`<div class="card${selCls('acc',a.id)}"${selAttr('acc',a.id)}>${selBox()}<b class="val">${a.fav?markFav():''}${esc(accName(a))}</b><small class="archplace">مكانه: ${esc(placeAcc(a))}</small>${a.end?`<small>ينتهي ${a.end}</small>`:''}<div class="grid3"><button data-a="acc" data-id="${a.id}">فتح</button><button data-a="editArchAcc" data-id="${a.id}">تعديل</button><button class="p" data-a="restoreAcc" data-id="${a.id}">استعادة</button></div></div>`).join('');
   const noteCards=notes.map(n=>`<div class="card${selCls('note',n.id)}"${selAttr('note',n.id)}>${selBox()}<b class="val">${n.pinned?markPin():''}${n.fav?markFav():''}${esc(n.title||(n.body||'').split('\n')[0]||'بدون عنوان')}</b><small class="archplace">مكانها: ${esc(placeNote(n))}</small><div class="grid3"><button data-a="note" data-id="${n.id}">فتح</button><button data-a="editArchNote" data-id="${n.id}">تعديل</button><button class="p" data-a="restoreNote" data-id="${n.id}">استعادة</button></div></div>`).join('');
@@ -1318,8 +1335,7 @@ const remDueCache=new Map();
 function remDueText(r){if(!r.at)return'بدون موعد';
   const ck=r.at+'|'+today();
   if(remDueCache.has(ck))return remDueCache.get(ck);
-  const d=new Date(r.at);
-  const day=toN(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)-toN(today());
+  const day=dayDiff(r.at);
   const when=day===0?'اليوم':day===1?'غداً':day===-1?'أمس':day>1?`بعد ${day} يوم`:`منذ ${-day} يوم`;
   const out=`${when} • ${fmtTime.format(d)} • ${fmtDate.format(d)}`;
   if(remDueCache.size>2000)remDueCache.clear();
@@ -1332,7 +1348,7 @@ function remColor(r){
   if(r.done||!r.at)return null;
   if(r.at<Date.now())return{k:'over',t:'متأخر'};
   const d=new Date(r.at);
-  const day=toN(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)-toN(today());
+  const day=dayDiff(r.at);
   if(day===0)return{k:'today',t:'اليوم'};
   if(day<=2)return{k:'soon2',t:'قريب'};
   return{k:'far',t:'بعيد'};
@@ -1349,7 +1365,7 @@ function remCard(r,inSec){
 function remindersBody(){
   const nq=norm(remQ);
   let list=DB.reminders.filter(r=>(showDoneRem||!r.done)&&(remListFilter==='all'||(r.list||'')===remListFilter));
-  if(nq)list=list.filter(r=>norm(r.title+' '+remNotesText(r)+' '+((remListOf(r.list)||{}).name||'')).includes(nq));
+  if(nq)list=list.filter(r=>remSearchText(r).includes(nq));
   const byDue=(a,b)=>((a.at||9e15)-(b.at||9e15));
   let cmp=byDue;
   if(DB.settings.remSort==='far')cmp=(a,b)=>byDue(b,a);
@@ -1397,8 +1413,10 @@ function remListsModal(){
 
 /* ---------- المخطط: كل تذكير وانتهاء من كل الأقسام بمكان واحد، الأقرب أولاً ---------- */
 let planQ='',planFilter='all';
+const _expiryCache=new Map();
 const expiryAt=a=>{const t=(DB.settings.notif&&DB.settings.notif.expiryTime)||'09:00';
-  const d=new Date(a.end+'T'+t+':00');return d.getTime()};
+  const ck=a.end+'T'+t;let v=_expiryCache.get(ck);
+  if(v===undefined){v=new Date(ck+':00').getTime();if(_expiryCache.size>500)_expiryCache.clear();_expiryCache.set(ck,v)}return v};
 function planItems(all){
   const now=Date.now(),items=[];
   for(const r of DB.reminders){if(r.done)continue;
@@ -1426,8 +1444,7 @@ function planItems(all){
 }
 function planBucket(x){
   if(!x.eff)return 'بدون موعد';
-  const d=new Date(x.eff);
-  const day=toN(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`)-toN(today());
+  const day=dayDiff(x.eff);
   if(x.kind==='acc'){if(day<0)return 'متأخرة'}
   else if(x.eff<Date.now()&&day<=0)return 'متأخرة';
   if(day===0)return 'اليوم';if(day===1)return 'غداً';
@@ -1700,16 +1717,17 @@ const V={
     let list=DB.folders.filter(f=>f.sec===id&&!f.system);const onlyAcc=s.kind==='accounts';
     const nq2=norm(folQ);if(nq2)list=list.filter(f=>norm(f.name).includes(nq2)||DB.accounts.some(a=>a.folder===f.id&&norm(accName(a)).includes(nq2)));
     const fgrp=f=>f.pinned?2:(f.fav?1:0);
-    const fcmp=s.folSort==='name'?(a,b)=>a.name.localeCompare(b.name,'ar')
-      :s.folSort==='count'?(a,b)=>DB.accounts.filter(x=>x.folder===b.id&&!x.archived).length-DB.accounts.filter(x=>x.folder===a.id&&!x.archived).length
+    const folCounts={};for(const a of DB.accounts)if(!a.archived)folCounts[a.folder]=(folCounts[a.folder]||0)+1;
+    const fcmp=s.folSort==='name'?(a,b)=>AR_COLL.compare(a.name,b.name)
+      :s.folSort==='count'?(a,b)=>(folCounts[b.id]||0)-(folCounts[a.id]||0)
       :(a,b)=>(a.order??0)-(b.order??0);
     list=list.slice().sort((a,b)=>(fgrp(b)-fgrp(a))||(fgrp(a)>0?((a.order??0)-(b.order??0))||fcmp(a,b):fcmp(a,b)));
-    const direct=onlyAcc?DB.accounts.filter(a=>a.folder===sysFolOf(id).id&&!a.archived).sort((a,b)=>accName(a).localeCompare(accName(b),'ar')):[];
+    const direct=onlyAcc?DB.accounts.filter(a=>a.folder===sysFolOf(id).id&&!a.archived).sort((a,b)=>AR_COLL.compare(accName(a),accName(b))):[];
     return head(s.name,searchBtn()+sortBtn()+((list.length||direct.length)?selBtn():'')+(fixed||selMode?'':`<button class="i c-dots" data-a="secMenu" aria-label="خيارات">${ic('dots')}</button>`))+searchRow('fq','ابحث عن أي شيء',folQ)+selBar()+
     (onlyAcc?'<small>أضف بطاقة مباشرة، أو مجلداً اختيارياً تسميه براحتك. الانتهاء والتذكير اختياريان لكل بطاقة.</small>':'')+
     (onlyAcc?`<h2>بطاقات مباشرة (${direct.length})</h2>${direct.map(a=>accCard(a)).join('')||'<small>لا توجد بطاقات مباشرة</small>'}
     <div class="grid"><button class="p" data-a="addDirect">${ic('plus')}بطاقة جديدة</button><button data-a="tplDirect">تعديل القالب</button></div><h2>مجلدات اختيارية (${list.length})</h2>`:'')+
-    (list.map(f=>{const n=DB.accounts.filter(a=>a.folder===f.id&&!a.archived).length;
+    (list.map(f=>{const n=folCounts[f.id]||0;
       return `<div class="card${selCls('fol',f.id)}" data-dragitem="fol" data-id="${f.id}" data-group="${f.pinned?2:(f.fav?1:0)}"${selAttr('fol',f.id)} style="display:flex;align-items:center;gap:6px">${selBox()}<button data-a="fol" data-id="${f.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:space-between;text-align:start"><span><b class="val">${f.pinned?markPin():''}${f.fav?markFav():''}${esc(f.name)}</b></span><span class="tag account">${n}</span></button></div>`}).join('')||'<small>لا توجد مجلدات</small>')+
     `<button class="fab" data-a="addFol" aria-label="مجلد جديد">${ic('plus')}</button>`},
   notes(){
@@ -1756,7 +1774,7 @@ const V={
     if(a.archived)h+='<div class="card banner">هذه البطاقة مؤرشفة، لا تظهر في الرئيسية ولا تصلها تنبيهات. مكانها الأصلي: '+esc(placeAcc(a))+'</div>';
     /* ترتيب العرض هو ترتيب النموذج: الحقول وURI وTOTP وقسم الانتهاء والتفاصيل، كلها قابلة للنقل */
     const blocks={};
-    fieldsOf(a).filter(x=>x.value&&x.id!=='name').forEach(x=>{const hide=x.secret&&!shown.has(x.id);
+    const accFields=fieldsOf(a);accFields.filter(x=>x.value&&x.id!=='name').forEach(x=>{const hide=x.secret&&!shown.has(x.id);
       blocks[x.id]=`<div class="card field"><div><small>${esc(x.label)}</small><span class="val" ${x.kind==='link'?'dir="ltr"':''}>${hide?'••••••••':esc(x.kind==='link'?uriLabel(normUri(x.value)):x.value)}</span></div>${x.kind==='link'?`<button class="i" data-a="openLink" data-id="${x.id}" aria-label="فتح الرابط">${ic('share')}</button>`:isPhoneField(x)?`<button class="i" data-a="openPhone" data-id="${x.id}" aria-label="فتح الرقم">${ic('phone')}</button>`:''}${x.secret?`<button class="i" data-a="eye" data-id="${x.id}" aria-label="إظهار">${ic('eye')}</button>`:''}<button class="i" data-a="copy" data-id="${x.id}" aria-label="نسخ">${ic('copy')}</button></div>`});
     if(a.uri)blocks['__uri']=`<div class="card field"><div><small>الموقع (URI)</small><span class="val" dir="ltr">${esc(uriLabel(a.uri))}</span></div><button class="i" data-a="openUri" aria-label="فتح">${ic('share')}</button><button class="i" data-a="copyv" data-v="${esc(a.uri)}" aria-label="نسخ">${ic('copy')}</button></div>`;
     if(a.totp)blocks['__totp']=`<div class="card field"><div><small>رمز التحقق TOTP</small><span class="val" id="totpVal" dir="ltr">------</span></div><button class="i" data-a="copyTotp" aria-label="نسخ الرمز">${ic('copy')}</button></div>`;
@@ -1768,7 +1786,7 @@ const V={
       extra+=`<small>المدة: ${esc(durName(a.dur||(t?t.dur:minimalTpl().dur)))} • التذكير قبل: ${remindOf(a).join('، ')} يوم (0 = يوم الانتهاء)</small>`;
     }
     if(extra)blocks['__extra']=extra;
-    const defOrder=[...fieldsOf(a).filter(x=>x.id!=='name').map(x=>x.id),'__uri','__totp','__extra'];
+    const defOrder=[...accFields.filter(x=>x.id!=='name').map(x=>x.id),'__uri','__totp','__extra'];
     const order=Array.isArray(a.fieldOrder)&&a.fieldOrder.length
       ?[...a.fieldOrder.filter(id=>blocks[id]),...defOrder.filter(id=>blocks[id]&&!a.fieldOrder.includes(id))]
       :defOrder.filter(id=>blocks[id]);
@@ -1786,7 +1804,7 @@ const V={
     <label>وقت إشعار الانتهاء باليوم</label><input id="setExpTime" type="time" value="${esc(nt.expiryTime||'09:00')}">
     <label>إشعار قبل يوم «عندك مهمة باكر»</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="planTomorrow:${v}" class="${(nt.planTomorrow!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>وقت إشعار قبل يوم</label><input id="setPlanTime" type="time" value="${esc(nt.planTime||'20:00')}">
-    <label>نص رسالة تذكير التجديد</label><textarea id="setRenewMsg" rows="3">${esc(d.renewMsg||RENEW_DEF)}</textarea><small>تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء} و{السعر}. تطلع بزر الإرسال بالمخطط لبطاقات أقسامك فقط.</small>
+    <label>نص رسالة تذكير التجديد</label><textarea id="setRenewMsg" rows="3">${esc(d.renewMsg||RENEW_DEF)}</textarea><small>تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء}. تطلع بزر الإرسال بالمخطط لبطاقات أقسامك فقط.</small>
     <label>تكرار التذكير حتى تأخذ إجراء</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="repeat:${v}" class="${(nt.repeat?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>فترة التكرار</label><div class="seg">${[[15,'ربع ساعة'],[30,'نصف ساعة'],[60,'ساعة'],[180,'3 ساعات']].map(([v,t])=>`<button data-a="notifSet" data-id="repeatMins:${v}" class="${(+nt.repeatMins||60)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>مدة التأجيل السريع من الإشعار</label><div class="seg">${[[30,'نصف ساعة'],[60,'ساعة'],[180,'3 ساعات'],[1440,'يوم']].map(([v,t])=>`<button data-a="notifSet" data-id="snoozeMins:${v}" class="${(+nt.snoozeMins||60)===v?'on':''}">${t}</button>`).join('')}</div>
@@ -1828,7 +1846,7 @@ function fitHeadTitle(){
     if(h.scrollWidth>h.clientWidth+1)continue}
   if(h.offsetHeight>24)h.classList.add('wrapped');
 }
-addEventListener('resize',fitHeadTitle);
+let _fitT=0;addEventListener('resize',()=>{if(_fitT)return;_fitT=requestAnimationFrame(()=>{_fitT=0;fitHeadTitle()})});
 function render(){
   rebuildIdx(); /* v1.7.0: كاش الحقول والحالة يبقى بين الرسوم، ويُمسح عند الحفظ فقط */
   const c=cur(),key=c.s+':'+(c.id||'');
@@ -1864,15 +1882,18 @@ const uriLabel=u=>u&&u.startsWith('androidapp://')?'تطبيق: '+u.slice(13):u;
 /* v1.8.6 إرسال تذكير التجديد من المخطط: لبطاقات أقسام مصطفى فقط،
    بلا إرسال تلقائي وبلا أي سر بالرسالة */
 function buildRenewMsg(a){
+  /* v1.8.8 السعر ملغي من رسائل التجديد نهائياً: لا سطر تلقائي،
+     و{السعر} بقالب قديم ينحذف مع سطره إن كان وحده أو مع عنوانه */
   let tpl=String(a.renewMsg||'').trim()||String(DB.settings.renewMsg||'').trim()||RENEW_DEF;
-  const hasPrice=tpl.includes('{السعر}');
-  tpl=tpl.split('{الاسم}').join(accName(a))
+  tpl=tpl.split('\n').filter(l=>!/^\s*(?:السعر\s*[:：]?\s*)?\{السعر\}\s*[.،]?\s*$/.test(l)).join('\n')
+    .replace(/السعر\s*[:：]\s*\{السعر\}\s*[.،]?/g,'')
+    .split('{الاسم}').join(accName(a))
     .split('{القسم}').join(placeAcc(a))
     .split('{تاريخ الانتهاء}').join(a.end||'')
-    .split('{السعر}').join(a.price||'');
+    .split('{السعر}').join('');
   if(a.end&&a.end<today())tpl=tpl.replace(/سينتهي/g,'انتهى').replace(/ينتهي/g,'انتهى');
-  if(a.price&&!hasPrice)tpl+='\nالسعر: '+a.price;
-  return tpl.replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+  return tpl.split('\n').map(l=>l.replace(/[ \t]{2,}/g,' ').replace(/\s+([.،؛:!?؟])/g,'$1').replace(/([.،])\1+/g,'$1').trim())
+    .join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 function renewSendModal(a){
   const seen=new Set(),nums=[];
@@ -1953,7 +1974,7 @@ function accForm(folderId,accId){
    <label>السعر</label><input id="price" value="${esc(a.price||'')}">
    <label>أيام التذكير قبل الانتهاء (فارغ = حسب الإعدادات)</label><input id="rem" dir="ltr" placeholder="${DB.settings.remind.join(',')}" value="${a.remind?a.remind.join(','):''}">
    <label>تفاصيل</label><textarea id="adetails" rows="3">${esc(a.details||'')}</textarea>
-   ${!isFixedSec(sec)&&!isBwSec(sec)?`<label>رسالة تجديد خاصة (اختياري، فارغة = الافتراضية من الإعدادات)</label><textarea id="arenew" rows="3" placeholder="تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء} و{السعر}">${esc(a.renewMsg||'')}</textarea>`:''}
+   ${!isFixedSec(sec)&&!isBwSec(sec)?`<label>رسالة تجديد خاصة (اختياري، فارغة = الافتراضية من الإعدادات)</label><textarea id="arenew" rows="3" placeholder="تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء}">${esc(a.renewMsg||'')}</textarea>`:''}
   </details></div>`;
   const fieldRows=()=>{
     const rows=building?[]:[...tpl.fields.filter(x=>!x.hidden&&x.id!=='name').map(x=>({id:x.id,html:tplRow(x)})),
@@ -2428,7 +2449,7 @@ async function bwImportFile(file){
 }
 
 /* ---------- النسخ الاحتياطي ---------- */
-function attSizeText(){let n=0,c=0;[...DB.accounts,...DB.notes,...DB.reminders].forEach(o=>(o.attachments||[]).forEach(x=>{n+=+x.size||0;c++}));
+function attSizeText(){let n=0,c=0;for(const list of [DB.accounts,DB.notes,DB.reminders])for(const o of list)for(const x of o.attachments||[]){n+=+x.size||0;c++}
   const t=n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.round(n/1024)+' KB':n+' بايت';
   return c?`${t} (${c} مرفق)`:'لا مرفقات'}
 function exportData(mark=true){
