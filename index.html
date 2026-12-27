@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23052e22'/%3E%3Cpath d='M10 38c8 9 36 9 44 0-4 11-13 16-22 16S14 49 10 38z' fill='%2310b981'/%3E%3Cpath d='M14 34c7 7 29 7 36 0' fill='none' stroke='%23d7dee8' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='24' r='7' fill='none' stroke='%23e8eef5' stroke-width='5'/%3E%3Cpath d='M32 29l11 8M39 33l4-3' stroke='%23e8eef5' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#052e22;--card:#0a3d2d;--card2:#0e4d3a;--line:#1c6b52;--tx:#eef7f2;--mu:#b7d3c6;--ac:#34d399;--ac2:#10b981;--silver:#d7dee8;--onac:#03251b;--ok:#4ade80;--wa:#fbbf24;--no:#f87171;--shadow:0 2px 6px #0005}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--bg:#052e22;--card:#0a3d2d;--card2:#0e4d3a;--line:#1c6b52;--tx:#eef7f2;--mu:#b7d3c6;--ac:#34d399;--ac2:#10b981;--silver:#d7dee8;--onac:#03251b;--ok:#4ade80;--wa:#fbbf24;--no:#f87171;--shadow:0 2px 6px #0005}
 html[data-theme=light]{--bg:#eef6f2;--card:#ffffff;--card2:#e2efe8;--line:#bcd8ca;--tx:#0b2e23;--mu:#527466;--ac:#059669;--ac2:#10b981;--silver:#7c8a99;--onac:#ffffff;--ok:#16a34a;--wa:#b45309;--no:#dc2626;--shadow:0 2px 6px #065f4614}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :focus,:focus-visible{outline:none!important}
@@ -26,8 +26,8 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .notepage,.notepage *,.noteedit-title,textarea.noteedit,input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 body{background:radial-gradient(900px 420px at 85% -80px,#10b98133,transparent 60%),var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.6}
 body.lock-scroll{overflow:hidden}
-#app{max-width:640px;margin:auto;padding:0 14px 44px}
-header{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:6px;padding:10px 0;z-index:5}
+#app{max-width:640px;margin:auto;padding:0 calc(14px + var(--sar)) calc(44px + var(--sab)) calc(14px + var(--sal))}
+header{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:6px;padding:calc(10px + var(--sat)) 0 10px;z-index:5}
 header .tag{flex:none;max-width:34vw;overflow:hidden;text-overflow:ellipsis}
 header h1{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
@@ -88,7 +88,7 @@ h2::before{content:'';width:4px;height:16px;border-radius:2px;background:linear-
 details.bwsec summary{cursor:pointer;font-weight:700;padding:10px 0 4px;color:var(--ac)}
 .seg button{font-size:14px}
 textarea.note{font-size:19px;line-height:1.9;min-height:55dvh}.notepage{font-size:21px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;padding:18px 4px;min-height:60dvh}.menu button{width:100%;justify-content:flex-start;margin:4px 0}
-.fab{position:fixed;bottom:22px;inset-inline-end:20px;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--onac);border:0;box-shadow:var(--shadow);z-index:6}.fab svg{width:28px;height:28px}
+.fab{position:fixed;bottom:calc(22px + var(--sab));inset-inline-end:calc(20px + var(--sal));width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--onac);border:0;box-shadow:var(--shadow);z-index:6}.fab svg{width:28px;height:28px}
 .accchip{position:relative;overflow:hidden}.accchip img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:9px;object-fit:contain;background:#fff}.letterchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1;color:#fff}.brandchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#fff}.planbtn{display:flex;align-items:center;gap:10px}.planbtn .grow{flex:1;min-width:0;text-align:start}.planbtn .todaytag{flex:none;background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
 .iconpick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.iconpick button{min-height:56px}.iconpick button.on{outline:2px solid var(--ac)}
 .noterow{padding:14px}.noterow b{font-size:17px}
@@ -157,10 +157,10 @@ header.remnotehead{gap:5px}header.remnotehead .cancelbtn,header.remnotehead .sav
 .frow .lab input{flex:1}
 #ov{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20}
 #ov.on{display:flex}
-#box{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:16px}
+#box{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:calc(92dvh - var(--sat));overflow:auto;overscroll-behavior:contain;padding:16px calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal))}
 #box h3{font-size:17px;margin-bottom:8px}
-#toast{position:fixed;bottom:20px;inset-inline:20px;margin:auto;max-width:380px;background:var(--tx);color:var(--bg);border-radius:12px;padding:10px 14px;text-align:center;display:none;z-index:40}
-#lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px}
+#toast{position:fixed;bottom:calc(20px + var(--sab));inset-inline:20px;margin:auto;max-width:380px;background:var(--tx);color:var(--bg);border-radius:12px;padding:10px 14px;text-align:center;display:none;z-index:40}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(30px + var(--sat)) calc(30px + var(--sar)) calc(30px + var(--sab)) calc(30px + var(--sal))}
 #lock input{max-width:240px;text-align:center}
 #print{display:none}
 @media print{body{background:#fff;color:#0b2e23}#app,#ov,#toast,#lock{display:none!important}#print{display:block;padding:24px}#print h1{font-size:22px;border-bottom:3px solid #059669;padding-bottom:8px}#print p{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #ddd;padding:9px 0;overflow-wrap:anywhere}#print b{color:#047857}}
@@ -191,8 +191,8 @@ header .cancelbtn{min-height:42px;padding:8px 12px;border-radius:12px}
 .sheetmenu .mgrid button.d svg{color:var(--no)}
 header h1#neh{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25;font-size:16px}
 #ov.top{align-items:flex-start}
-#ov.top #box{margin:66px 12px 12px;border-radius:18px;max-width:616px;max-height:calc(100dvh - 90px);box-shadow:var(--shadow)}
-#ov.center{align-items:center;padding:20px}
+#ov.top #box{margin:calc(66px + var(--sat)) calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal));border-radius:18px;max-width:616px;max-height:calc(100dvh - 90px - var(--sat) - var(--sab));box-shadow:var(--shadow)}
+#ov.center{align-items:center;padding:calc(20px + var(--sat)) calc(20px + var(--sar)) calc(20px + var(--sab)) calc(20px + var(--sal))}
 #ov.center #box{border-radius:20px;max-width:430px;box-shadow:var(--shadow)}
 .sheetmenu .mgrid button.p{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac);font-weight:700}
 .noteedit-title{min-height:0;outline:none}
@@ -249,7 +249,7 @@ html:not([data-theme=light]) button.i.c-check{background:#083344;border-color:#0
 .selbtn{min-height:36px;padding:5px 14px;border-radius:999px;font-size:13.5px;font-weight:700;background:#cffafe;border-color:#67e8f9;color:#0e7490}
 .selbtn svg{width:16px;height:16px}
 html:not([data-theme=light]) .selbtn{background:#083344;border-color:#0e7490;color:#67e8f9}
-.selbar.on{position:sticky;top:62px;z-index:4;background:var(--bg);padding:6px 0;justify-content:space-between}
+.selbar.on{position:sticky;top:calc(62px + var(--sat));z-index:4;background:var(--bg);padding:6px 0;justify-content:space-between}
 .selbar.on .selbtn.ghost{background:var(--card2);border-color:var(--line);color:var(--tx)}
 .selcount{font-weight:800;font-size:14px;white-space:nowrap}
 .selbar .selmenu{width:40px;height:40px;min-height:40px;border-radius:12px;padding:0;flex:none}
@@ -290,7 +290,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.8.8', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.8.9', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -665,7 +665,7 @@ function closeModal(){const m=modal;modal=null;$('#ov').classList.remove('on','t
 let asking=null;
 function ask(msg,buttons){
   return new Promise(res=>{
-    const d=document.createElement('div');d.id='ov2';d.style.cssText='position:fixed;inset:0;background:#000b;z-index:25;display:flex;align-items:center;justify-content:center;padding:20px';
+    const d=document.createElement('div');d.id='ov2';d.style.cssText='position:fixed;inset:0;background:#000b;z-index:25;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))';
     d.innerHTML=`<div class="card" style="max-width:420px"><p>${esc(msg)}</p><div class="grid">${buttons.map((b,i)=>`<button data-i="${i}" class="${b[2]||''}">${esc(b[0])}</button>`).join('')}</div></div>`;
     const done=v=>{d.remove();asking=null;res(v)};
     d.onclick=e=>{const b=e.target.closest('[data-i]');if(b)done(buttons[b.dataset.i][1])};
@@ -2217,7 +2217,7 @@ function secMgr(){
   };
 }
 function pickSecIcon(sec,after){
-  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000b;z-index:27;display:flex;align-items:center;justify-content:center;padding:20px';
+  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000b;z-index:27;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))';
   d.innerHTML=`<div class="card" style="max-width:440px;max-height:88dvh;overflow:auto"><h3>أيقونة «${esc(sec.name)}»</h3><small>اختر المناسبة، والأولى هي العامة.</small><div class="iconpick" style="margin-top:10px">${SEC_ICONS.map(n=>`<button data-ic="${n}" class="${secIcon(sec)===n?'on':''}" aria-label="${n}">${ic(n)}</button>`).join('')}</div><div class="grid"><button data-ic="">تلقائية حسب الاسم</button><button class="p" data-ic="__x">إغلاق</button></div></div>`;
   const done=()=>{overlayClose=null;d.remove();render();if(after)after()};
   overlayClose=done;
@@ -2228,7 +2228,7 @@ function pickSecIcon(sec,after){
 }
 function askName(title,value){
   return new Promise(res=>{
-    const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000b;z-index:26;display:flex;align-items:center;justify-content:center;padding:20px';
+    const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000b;z-index:26;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))';
     d.innerHTML=`<div class="card" style="max-width:420px"><h3>${esc(title)}</h3><input id="anv" value="${esc(value)}"><div class="grid"><button class="p" data-v="1">حفظ</button><button data-v="">إلغاء</button></div></div>`;
     const done=v=>{overlayClose=null;d.remove();res(v||null)};
     overlayClose=()=>done(null);
