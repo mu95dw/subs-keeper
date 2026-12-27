@@ -162,6 +162,10 @@ header.remnotehead{gap:5px}header.remnotehead .cancelbtn,header.remnotehead .sav
 #toast{position:fixed;bottom:calc(20px + var(--sab));inset-inline:20px;margin:auto;max-width:380px;background:var(--tx);color:var(--bg);border-radius:12px;padding:10px 14px;text-align:center;display:none;z-index:40}
 #lock{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(30px + var(--sat)) calc(30px + var(--sar)) calc(30px + var(--sab)) calc(30px + var(--sal))}
 #lock input{max-width:240px;text-align:center}
+#lock .lockbox{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:340px}
+#lock .lockbox button{width:100%}
+#lock input{width:100%;font-size:22px;letter-spacing:6px;padding:12px}
+#lock .lockerr{color:var(--no);min-height:20px}
 #print{display:none}
 @media print{body{background:#fff;color:#0b2e23}#app,#ov,#toast,#lock{display:none!important}#print{display:block;padding:24px}#print h1{font-size:22px;border-bottom:3px solid #059669;padding-bottom:8px}#print p{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #ddd;padding:9px 0;overflow-wrap:anywhere}#print b{color:#047857}}
 /* v1.5.1: قوائم قصيرة مرتبة + تعديل الملاحظة بنفس صفحتها */
@@ -290,7 +294,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.8.9', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.9.0', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -308,7 +312,10 @@ const today=()=>{const now=Date.now();
 const _toNCache=new Map();
 const toN=s=>{let v=_toNCache.get(s);if(v===undefined){const [y,m,d]=s.split('-').map(Number);v=Date.UTC(y,m-1,d)/864e5;if(_toNCache.size>2000)_toNCache.clear();_toNCache.set(s,v)}return v};
 /* v1.8.8 سرعة: فرق الأيام بحساب مباشر بلا بناء نص تاريخ وتفكيكه كل مرة */
-const dayDiff=ts=>{const d=new Date(ts),n=new Date();return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5};
+let _dayN=0,_dayAt=0;
+const dayDiff=ts=>{const now=Date.now();
+  if(now-_dayAt>30000){const n=new Date(now);_dayAt=now;_dayN=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5}
+  const d=new Date(ts);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5-_dayN}; /* v1.9.0 سرعة: يوم اليوم ينحسب مرة كل 30 ثانية لا مع كل عنصر */
 const fromN=n=>new Date(n*864e5).toISOString().slice(0,10);
 const addDays=(s,n)=>fromN(toN(s)+n);
 function addMonths(s,n){const [y,m,d]=s.split('-').map(Number);const last=new Date(Date.UTC(y,m-1+n+1,0)).getUTCDate();return new Date(Date.UTC(y,m-1+n,Math.min(d,last))).toISOString().slice(0,10)}
@@ -494,8 +501,8 @@ function load(){
   try{let s=localStorage.getItem(KEY);const wasEnc=!!(s&&s.startsWith('enc1:'));
     if(wasEnc){const dec=window.AndroidBridge&&AndroidBridge.decryptData?AndroidBridge.decryptData(s.slice(5)):null;if(!dec)throw new Error('dec');s=dec}
     if(!s){DB=fresh();save();return}
-    const before=JSON.stringify(JSON.parse(s));
-    DB=migrate(JSON.parse(s));
+    const parsed=JSON.parse(s),before=JSON.stringify(parsed); /* v1.9.0 سرعة: تحليل واحد للبيانات عند الفتح لا اثنان */
+    DB=migrate(parsed);
     /* v1.5.8 سرعة: لا حفظ عند الفتح إن لم يتغير شيء، إلا لتشفير نص قديم مرة واحدة */
     if(JSON.stringify(DB)!==before||(window.AndroidBridge&&AndroidBridge.encryptData&&!wasEnc))save()}
   catch(e){/* v1.5.8 حماية: فشل الفك/القراءة يوقف الحفظ ولا يمس النسخة الأصلية */
@@ -937,10 +944,15 @@ const accChipCalc=a=>{
   if(!a.iconUrl){const b=payBrand(a);if(b)return `<span class="chip accchip">${brandChip(b)}</span>`}
   const srcs=iconSrcs(a),d=siteDomain(a);
   return `<span class="chip accchip">${letterChip(accName(a))}${srcs.length?`<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="${esc(srcs[0])}" data-dom="${esc(a.iconUrl?'':d)}" data-fb="${esc(srcs.slice(1).join('|'))}" onload="__iconOk(this)" onerror="__iconErr(this)">`:''}</span>`};
+const subCache=new Map();
 const accCard=(a,path,drag)=>{const st=status(a),f=folOf(a.folder);
   /* بالقائمة عنوان البطاقة فقط مثل الباقيات، وسطر تعريف قصير واحد إن وجد؛
-     الملاحظة الطويلة وتفاصيلها كاملة داخل البطاقة عند فتحها */
-  const sub=fieldsOf(a).find(x=>x.id!=='name'&&!x.secret&&x.value&&x.kind!=='note'&&!/ملاحظة|تفاصيل/.test(x.label)&&!String(x.value).includes('\n')&&String(x.value).length<=60);
+     الملاحظة الطويلة وتفاصيلها كاملة داخل البطاقة عند فتحها.
+     v1.9.0 سرعة: سطر التعريف ينحفظ بمفتاح updated فلا يبحث بالحقول كل رسم */
+  const sck=a.id+'|'+(a.updated||0)+'|'+a.folder+'|'+((f||{}).updated||0);
+  let sub=subCache.get(sck);
+  if(sub===undefined){sub=fieldsOf(a).find(x=>x.id!=='name'&&!x.secret&&x.value&&x.kind!=='note'&&!/ملاحظة|تفاصيل/.test(x.label)&&!String(x.value).includes('\n')&&String(x.value).length<=60)||null;
+    if(subCache.size>4000)subCache.clear();subCache.set(sck,sub)}
   const subT=[path?f.name:'',sub?sub.value:''].filter(Boolean).join(' • ');
   const card=`<button class="card${a.archived?' is-arch':''}${selCls('acc',a.id)}" data-a="acc" data-id="${a.id}"${selAttr('acc',a.id)}>${selBox()}${accChip(a)}<div style="flex:1;min-width:0"><b class="val">${a.pinned?markPin():''}${a.fav?markFav():''}${esc(accName(a))}</b>${subT?`<small class="subline">${esc(subT)}</small>`:''}${a.end?`<small>ينتهي ${a.end}</small>`:''}${st.t?`<div class="cardtag"><span class="tag ${st.k}">${st.t}</span></div>`:''}</div></button>`;
   return drag?`<div class="accrow" data-dragitem="acc" data-id="${a.id}" data-group="${a.pinned?2:(a.fav?1:0)}">${card}</div>`:card}; /* قالب واحد للكل، علامة صغيرة فقط، بلا مقبض سحب */
@@ -1795,7 +1807,7 @@ const V={
     return h},
   settings(){const d=draft(),th=d.theme,sy={url:d.syncUrl,pass:d.syncPass,last:(DB.settings.sync||{}).last||''},nt=d.notif||{},B=window.AndroidBridge,exactOk=!B||!B.canScheduleExact||B.canScheduleExact(),battOk=!B||!B.isIgnoringBattery||B.isIgnoringBattery(),archN=DB.accounts.filter(a=>a.archived).length+DB.notes.filter(n=>n.archived).length;return head('الإعدادات')+
     `<h2>المظهر</h2><div class="seg">${[['dark','ليلي'],['light','نهاري'],['auto','حسب الجهاز']].map(([v,t])=>`<button data-a="theme" data-id="${v}" class="${th===v?'on':''}">${t}</button>`).join('')}</div>
-    <label>حجم خط الملاحظات الافتراضي</label><div class="seg">${[['s','صغير'],['m','متوسط'],['l','كبير']].map(([v,t])=>`<button data-a="noteFont" data-id="${v}" class="${(d.noteFont||'m')===v?'on':''}">${t}</button>`).join('')}</div>    <h2>الأمان</h2><div class="grid"><button data-a="bioLock">قفل بالبصمة: ${DB.settings.bioLock?'مفعّل':'معطّل'}</button></div>
+    <label>حجم خط الملاحظات الافتراضي</label><div class="seg">${[['s','صغير'],['m','متوسط'],['l','كبير']].map(([v,t])=>`<button data-a="noteFont" data-id="${v}" class="${(d.noteFont||'m')===v?'on':''}">${t}</button>`).join('')}</div>    <h2>الأمان</h2>${window.AndroidBridge?`<div class="grid"><button data-a="bioLock">قفل بالبصمة: ${DB.settings.bioLock?'مفعّل':'معطّل'}</button></div>`:webLockSettingsHTML()}
     <label>مدة القفل بالخلفية</label><div class="seg">${[[1,'دقيقة'],[5,'خمس دقائق'],[15,'ربع ساعة']].map(([v,t])=>`<button data-a="bioMins" data-id="${v}" class="${(+d.bioLockMins||1)===v?'on':''}">${t}</button>`).join('')}</div>
     <h2>التذكير والأرشفة</h2><label>أيام التذكير قبل الانتهاء (0 = يوم الانتهاء)</label><input id="setRem" value="${esc(d.remind)}" dir="ltr">
     <label>أرشفة الاشتراك المنتهي بعد كم يوم (0 = أبداً)</label><input id="setArch" type="number" inputmode="numeric" min="0" value="${+d.autoArchive||0}" dir="ltr">
@@ -2515,7 +2527,153 @@ let lockBusy=false,unlocked=false,pendingOpen='';
 const lockMins=()=>+DB.settings.bioLockMins||1;
 const bridgeCall=(m,...a)=>{try{const B=window.AndroidBridge;return B&&B[m]?B[m](...a):undefined}catch(e){return undefined}};
 const withinLockGrace=()=>!!bridgeCall('withinLockGrace',lockMins());
+
+/* ---------- قفل الموقع/الآيفون v1.9.0 ----------
+   الموقع المثبت بالشاشة الرئيسية ما إله بصمة نظام مثل التطبيق، فالقفل
+   هنا: رمز PIN محفوظ على هذا الجهاز فقط (بصمته PBKDF2 بمفتاح محلي
+   منفصل، لا يدخل البيانات ولا المزامنة أبداً)، وفوقه بصمة وجه/إصبع
+   سفاري (WebAuthn) إن دعمها الجهاز، والرمز احتياط دائماً.
+   هذا قفل واجهة يمنع من يمسك الجهاز من الفتح؛ البيانات بالمزامنة
+   مشفرة أصلاً، وقفل التطبيق الأصلي بالأندرويد على حطته بلا تغيير.
+   نسيان الرمز: كلمة مرور المزامنة تفتح تعيين رمز جديد بلا مساس
+   بالبيانات؛ وبلا مزامنة، مسح بيانات الموقع يزيل القفل والبيانات
+   المحلية معاً فيُسترجع من المزامنة أو النسخة الاحتياطية. */
+const WL_KEY='subskeeper.weblock.v1';
+const isWeb=()=>!window.AndroidBridge;
+function wlCfg(){try{const c=JSON.parse(localStorage.getItem(WL_KEY)||'null');return c&&c.hash?c:null}catch(e){return null}}
+function wlSaveCfg(c){try{if(c)localStorage.setItem(WL_KEY,JSON.stringify(c));else localStorage.removeItem(WL_KEY)}catch(e){}}
+const wlOn=()=>isWeb()&&!!wlCfg();
+const b64url=buf=>b64(buf).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64url=s=>unb64(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));
+async function pinHash(pin,saltB64){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode('mdsubnest-pin:'+pin),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:unb64(saltB64),iterations:150000,hash:'SHA-256'},base,256);
+  return b64(bits)}
+async function wlSetPin(pin,keep){
+  const c=keep&&wlCfg()?{...wlCfg()}:{};
+  c.salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+  c.hash=await pinHash(pin,c.salt);c.fails=0;c.until=0;
+  if(!c.userId)c.userId=b64url(crypto.getRandomValues(new Uint8Array(16)));
+  wlSaveCfg(c);return c}
+async function wlCheckPin(pin){
+  const c=wlCfg();if(!c)return false;
+  if(c.until&&Date.now()<c.until)return false;
+  const h=await pinHash(pin,c.salt);
+  if(h===c.hash){if(c.fails||c.until){c.fails=0;c.until=0;wlSaveCfg(c)}return true}
+  c.fails=(c.fails||0)+1;
+  if(c.fails>=5)c.until=Date.now()+Math.min(300000,30000*Math.pow(2,Math.min(3,c.fails-5)));
+  wlSaveCfg(c);return false}
+const wlWaitSec=()=>{const c=wlCfg();return c&&c.until?Math.max(0,Math.ceil((c.until-Date.now())/1000)):0};
+async function wlBioSupported(){
+  try{return !!(window.PublicKeyCredential&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+    &&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+async function wlBioRegister(){
+  const c=wlCfg();if(!c)throw new Error('pin');
+  if(!await wlBioSupported())throw new Error('unsupported');
+  const cred=await navigator.credentials.create({publicKey:{
+    challenge:crypto.getRandomValues(new Uint8Array(32)),
+    rp:{name:'MD SubNest',id:location.hostname},
+    user:{id:unb64url(c.userId),name:'MD SubNest',displayName:'MD SubNest'},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+    timeout:60000,attestation:'none'}});
+  if(!cred)throw new Error('cancel');
+  c.credId=b64url(cred.rawId);wlSaveCfg(c);return true}
+async function wlBioUnlock(){
+  const c=wlCfg();if(!c||!c.credId)return false;
+  try{
+    const cred=await navigator.credentials.get({publicKey:{
+      challenge:crypto.getRandomValues(new Uint8Array(32)),
+      rpId:location.hostname,
+      allowCredentials:[{type:'public-key',id:unb64url(c.credId),transports:['internal']}],
+      userVerification:'required',timeout:60000}});
+    return !!cred&&b64url(cred.rawId)===c.credId;
+  }catch(e){return false}}
+function webLockSettingsHTML(){
+  const c=wlCfg();
+  if(!c)return `<small>قفل هذا الجهاز بالموقع: رمز PIN، وفوقه بصمة وجه/إصبع إن دعمها الجهاز. ينحفظ على هذا الجهاز فقط ولا يتزامن.</small>
+    <div class="grid"><button data-a="webLockOn">تفعيل قفل الموقع برمز PIN</button></div>`;
+  return `<small>قفل الموقع مفعّل على هذا الجهاز${c.credId?' وبصمة الوجه/الإصبع مسجلة':''}. الرمز احتياط دائماً، ولا يتزامن لأي جهاز ثانٍ.</small>
+    <div class="grid"><button data-a="webLockPin">تغيير رمز PIN</button><button data-a="webLockBio">${c.credId?'إلغاء بصمة الوجه/الإصبع':'تسجيل بصمة وجه/إصبع'}</button></div>
+    <div class="grid"><button class="d" data-a="webLockOff">إلغاء قفل الموقع</button></div>`}
+function pinModal(title,fields,okLabel,onOk){
+  openModal(`<h3>${esc(title)}</h3>${fields.map(f=>`<label>${esc(f[1])}</label><input id="${f[0]}" type="password" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="10" placeholder="••••">`).join('')}
+    <small>الرمز من 4 إلى 10 أرقام، ينحفظ على هذا الجهاز فقط ولا يتزامن. احفظه بمكان آمن.</small>
+    <div class="grid"><button class="p" id="wlOk">${esc(okLabel)}</button><button id="wlX">إلغاء</button></div>`,{pos:'center'});
+  $('#wlX').onclick=closeModal;
+  $('#wlOk').onclick=async()=>{const v={};for(const f of fields)v[f[0]]=$('#'+f[0]).value.trim();
+    if(await onOk(v)!==false)closeModal()};
+  const first=$('#'+fields[0][0]);if(first)first.focus()}
+const pinValid=p=>/^\d{4,10}$/.test(p);
+async function wlConfirm(title){
+  /* تأكيد هوية قبل تغيير/إلغاء القفل: بصمة إن مسجلة، وإلا الرمز الحالي */
+  const c=wlCfg();if(!c)return true;
+  if(c.credId&&await wlBioUnlock())return true;
+  return new Promise(res=>{
+    pinModal(title,[['wlCur','رمز PIN الحالي']],'تأكيد',async v=>{
+      if(await wlCheckPin(v.wlCur)){res(true);return true}
+      toast(wlWaitSec()?'محاولات كثيرة، انتظر '+wlWaitSec()+' ثانية':'الرمز غير صحيح');return false});
+    const x=$('#wlX');if(x)x.onclick=()=>{closeModal();res(false)}})}
+let lockQueue=[];
+function webLock(after){
+  const c=wlCfg();if(!c){unlocked=true;if(after)after();return}
+  if(after)lockQueue.push(after);
+  if($('#lock').style.display==='flex')return;
+  unlocked=false;
+  if(asking)asking(); /* النموذج يبقى تحت القفل كما هو */
+  const l=$('#lock');l.style.display='flex';
+  l.innerHTML=`<div class="lockbox"><h2>MD SubNest</h2><small>مقفل على هذا الجهاز</small>
+    ${c.credId?'<button class="p" id="wlBio">فتح ببصمة الوجه/الإصبع</button>':''}
+    <input id="wlPin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="10" placeholder="رمز PIN">
+    <div class="lockerr" id="wlErr"></div>
+    <button class="p" id="wlOpen">فتح بالرمز</button>
+    <button id="wlForgot">نسيت الرمز؟</button></div>`;
+  const done=()=>{unlocked=true;hiddenAt=0;l.style.display='none';l.innerHTML='';
+    const q=lockQueue;lockQueue=[];q.forEach(f=>{try{f()}catch(e){}})};
+  const err=m=>{const e=$('#wlErr');if(e)e.textContent=m};
+  const tryBio=async auto=>{if(lockBusy)return;lockBusy=true;
+    const ok=await wlBioUnlock();lockBusy=false;
+    if(ok)done();else if(!auto)err('ما تم التأكيد بالبصمة، جرّب الرمز')};
+  const bioBtn=$('#wlBio');if(bioBtn){bioBtn.onclick=()=>tryBio(false);setTimeout(()=>tryBio(true),350)}
+  const tryPin=async()=>{
+    const w=wlWaitSec();if(w)return err('محاولات كثيرة، انتظر '+w+' ثانية');
+    const pin=$('#wlPin').value.trim();
+    if(!pinValid(pin))return err('اكتب رمز PIN');
+    try{if(await wlCheckPin(pin))done();
+    else err(wlWaitSec()?'محاولات كثيرة، انتظر '+wlWaitSec()+' ثانية':'الرمز غير صحيح')}
+    catch(e){err('تعذر التحقق هنا، افتح البرنامج من رابط الموقع الآمن')}};
+  $('#wlOpen').onclick=tryPin;
+  $('#wlPin').addEventListener('keydown',e=>{if(e.key==='Enter')tryPin()});
+  $('#wlForgot').onclick=()=>{
+    const sy=DB.settings.sync||{};
+    if(!sy.url||!sy.pass){err('بلا مزامنة لا استرجاع للرمز: مسح بيانات هذا الموقع من المتصفح يزيل القفل والبيانات المحلية معاً، ثم تسترجع من نسختك الاحتياطية');return}
+    l.innerHTML=`<div class="lockbox"><h2>MD SubNest</h2><small>اكتب كلمة مرور المزامنة لتعيين رمز PIN جديد، بلا مساس ببياناتك</small>
+      <input id="wlSyncPass" type="password" autocomplete="off" dir="ltr" placeholder="كلمة مرور المزامنة" style="letter-spacing:normal;font-size:16px">
+      <div class="lockerr" id="wlErr"></div>
+      <button class="p" id="wlReset">تحقق وتعيين رمز جديد</button>
+      <button id="wlBack">رجوع</button></div>`;
+    $('#wlBack').onclick=()=>{l.style.display='none';l.innerHTML='';webLock(null)};
+    $('#wlReset').onclick=async()=>{
+      const pass=$('#wlSyncPass').value;
+      if(!pass)return err('اكتب كلمة مرور المزامنة');
+      let ok=pass===sy.pass;
+      if(!ok&&sy.url){try{const secret=await syncSecret(pass);
+        await syncCall(sy.url,{action:'pull',secret});ok=true}catch(e){ok=false}}
+      if(!ok)return err('كلمة مرور المزامنة غير صحيحة');
+      l.innerHTML=`<div class="lockbox"><h2>MD SubNest</h2><small>رمز PIN جديد لهذا الجهاز</small>
+        <input id="wlNew1" type="password" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="10" placeholder="الرمز الجديد">
+        <input id="wlNew2" type="password" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="10" placeholder="تأكيد الرمز">
+        <div class="lockerr" id="wlErr"></div>
+        <button class="p" id="wlSetNew">حفظ الرمز وفتح</button></div>`;
+      $('#wlSetNew').onclick=async()=>{
+        const a=$('#wlNew1').value.trim(),b=$('#wlNew2').value.trim();
+        if(!pinValid(a))return err('الرمز من 4 إلى 10 أرقام');
+        if(a!==b)return err('الرمزان ما متطابقين');
+        await wlSetPin(a,true);done();toast('تم تعيين رمز PIN جديد')}}};
+}
+
 function lock(after){
+  if(isWeb()){if(wlOn()){webLock(after);return}unlocked=true;if(after)after();return}
   if(!DB.settings.bioLock||!deviceLocked()){unlocked=true;if(after)after();return}
   if(withinLockGrace()){unlocked=true;bridgeCall('markUnlocked');hiddenAt=0;if(after)after();return}
   bridgeCall('markLocked');unlocked=false;
@@ -2576,12 +2734,12 @@ function doOpenShortcut(kind){
 }
 window.__skOpen=function(kind){
   if(!unlocked||$('#lock').style.display==='flex'){pendingOpen=kind;return}
-  if(DB.settings.bioLock&&deviceLocked()&&hiddenAt&&Date.now()-hiddenAt>lockMins()*60000)
+  if(((DB.settings.bioLock&&deviceLocked())||wlOn())&&hiddenAt&&Date.now()-hiddenAt>lockMins()*60000)
     lock(()=>doOpenShortcut(kind));
   else doOpenShortcut(kind);
 };
 function wipe(){
-  loadFailed=false;try{localStorage.removeItem(KEY)}catch(e){}try{window.AndroidBridge&&AndroidBridge.clearPendingNotifActions&&AndroidBridge.clearPendingNotifActions()}catch(e){}setDraft=null;setDirty=false;DB=fresh();bridgeCall('markLocked');save();flushSave();$('#lock').style.display='none';stack=[{s:'home'}];render();toast('تم المسح');
+  loadFailed=false;try{localStorage.removeItem(KEY);localStorage.removeItem(WL_KEY)}catch(e){}try{window.AndroidBridge&&AndroidBridge.clearPendingNotifActions&&AndroidBridge.clearPendingNotifActions()}catch(e){}setDraft=null;setDirty=false;DB=fresh();bridgeCall('markLocked');save();flushSave();$('#lock').style.display='none';stack=[{s:'home'}];render();toast('تم المسح');
 }
 
 /* v1.8.7 حفظ موضع الكتابة — إصلاح جذري: سبب فشل v1.8.6 أن التقاط
@@ -3324,6 +3482,34 @@ const A={
     if(!deviceLocked())return toast('جهازك بلا قفل، فالتطبيق يبقى مفتوحاً. فعّل قفل الجهاز أولاً إن أردت');
     if(!await confirmStrong('أكّد بصمتك لتفعيل قفل البصمة'))return;
     DB.settings.bioLock=true;unlocked=true;bridgeCall('markUnlocked');save();if(b)b.textContent='قفل بالبصمة: مفعّل';toast('تم تفعيل قفل البصمة')},
+  webLockOn:()=>{
+    pinModal('تفعيل قفل الموقع',[['wlP1','رمز PIN جديد'],['wlP2','تأكيد الرمز']],'تفعيل القفل',async v=>{
+      if(!pinValid(v.wlP1)){toast('الرمز من 4 إلى 10 أرقام');return false}
+      if(v.wlP1!==v.wlP2){toast('الرمزان ما متطابقين');return false}
+      try{await wlSetPin(v.wlP1,false)}catch(e){toast('تعذر التفعيل هنا، افتح البرنامج من رابط الموقع الآمن');return false}
+      unlocked=true;render();toast('تم تفعيل قفل الموقع على هذا الجهاز');
+      setTimeout(async()=>{
+        if(await wlBioSupported()&&await yes('تسجل بصمة وجه/إصبع هذا الجهاز للفتح السريع؟ الرمز يبقى احتياطاً دائماً.','تسجيل البصمة')){
+          try{await wlBioRegister();render();toast('تم تسجيل بصمة الوجه/الإصبع')}
+          catch(e){toast('ما تم تسجيل البصمة، القفل بالرمز يعمل')}}},350);
+      return true})},
+  webLockPin:async()=>{
+    if(!await wlConfirm('تأكيد قبل تغيير الرمز'))return;
+    pinModal('تغيير رمز PIN',[['wlP1','رمز PIN جديد'],['wlP2','تأكيد الرمز']],'حفظ الرمز',async v=>{
+      if(!pinValid(v.wlP1)){toast('الرمز من 4 إلى 10 أرقام');return false}
+      if(v.wlP1!==v.wlP2){toast('الرمزان ما متطابقين');return false}
+      await wlSetPin(v.wlP1,true);render();toast('تم تغيير رمز PIN');return true})},
+  webLockBio:async()=>{
+    const c=wlCfg();if(!c)return;
+    if(c.credId){
+      if(!await wlConfirm('تأكيد قبل إلغاء البصمة'))return;
+      delete c.credId;wlSaveCfg(c);render();toast('أُلغيت بصمة الوجه/الإصبع، الفتح بالرمز');return}
+    if(!await wlConfirm('تأكيد قبل تسجيل البصمة'))return;
+    try{await wlBioRegister();render();toast('تم تسجيل بصمة الوجه/الإصبع')}
+    catch(e){toast('هذا الجهاز/المتصفح ما يدعم بصمة الوجه هنا، الفتح بالرمز يعمل')}},
+  webLockOff:async()=>{
+    if(!await wlConfirm('تأكيد قبل إلغاء قفل الموقع'))return;
+    wlSaveCfg(null);unlocked=true;render();toast('أُلغي قفل الموقع على هذا الجهاز')},
   export:()=>{exportData();render();toast('تم تنزيل النسخة')},
   import:()=>{window.__picking=true;const i=$('#file');i.value='';i.click()},
   bwImport:()=>{window.__picking=true;const i=$('#bwFile');i.value='';i.click()},
