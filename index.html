@@ -46,7 +46,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--ac2)
 label{display:block;color:var(--mu);font-size:13px;margin:10px 0 3px}
 label.ck{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px}
 .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.row>.i{flex:none}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.grid>:only-child{grid-column:1/-1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.grid>:only-child,.grid>.wide{grid-column:1/-1}
 .card{display:block;width:100%;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 0;text-align:start;box-shadow:var(--shadow)}
 button.card{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .card div{min-width:0;overflow-wrap:anywhere}
@@ -299,7 +299,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.9.9', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.0', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -331,6 +331,23 @@ function calcEnd(start,dur,count){
   return addDays(start,count===12?360:30*count);
 }
 const durName=d=>d.mode==='cal'?'حسب التقويم':d.mode==='custom'?`${d.days} يوماً`:'30 يوماً';
+/* v2.0.0 التكرار الاختياري لكل بطاقة وحدها: مخفي الخيارات حتى الضغط،
+   تنبيه وتجديد يدوي بلا تلقائي، والتعديل اليدوي متاح دائماً */
+const REPEAT_UNITS=[['week','كل أسبوع'],['month','كل شهر'],['m3','كل 3 أشهر'],['m6','كل 6 أشهر'],['year','كل سنة'],['custom','مدة مخصصة']];
+const repeatOf=a=>(a&&a.repeat&&REPEAT_UNITS.some(u=>u[0]===a.repeat.unit))?a.repeat:null;
+const repeatName=r=>r.unit==='custom'?`كل ${Math.max(1,parseInt(r.days)||30)} يوماً`:(REPEAT_UNITS.find(u=>u[0]===r.unit)||[])[1]||'';
+function repeatEnd(from,r){if(!from||!r)return'';
+  if(r.unit==='week')return addDays(from,7);
+  if(r.unit==='month')return addMonths(from,1);
+  if(r.unit==='m3')return addMonths(from,3);
+  if(r.unit==='m6')return addMonths(from,6);
+  if(r.unit==='year')return addMonths(from,12);
+  return addDays(from,Math.max(1,parseInt(r.days)||30))}
+function renewRepeat(a){const r=repeatOf(a);if(!r||!a.end)return toast('لا يوجد تكرار مفعّل');
+  const base=a.end>today()?a.end:today(),en=repeatEnd(base,r);
+  a.history=a.history||[];a.history.push({date:today(),start:base,end:en,prevEnd:a.end,price:a.price||'',days:toN(en)-toN(base)});
+  Object.assign(a,{start:base,end:en,stopped:false,archived:false,updated:Date.now()});
+  save();render();toast('تم التجديد إلى '+en)}
 
 /* ---------- البيانات ---------- */
 /* لا حقول مفروضة: المستخدم يسمي الحقول ويضيفها، وأول حساب من كل نوع يصير قالبه.
@@ -492,7 +509,7 @@ function migrate(d){
       a.hiddenFields.forEach(id=>{if(!a.deletedFields.includes(id))a.deletedFields.push(id);
         delete a.values[id];if(a.fieldLabels)delete a.fieldLabels[id]});
       a.updated=Date.now()}
-    delete a.hiddenFields;if(!Array.isArray(a.attachments))a.attachments=[];if(a.fav===undefined)a.fav=false;if(a.pinned===undefined)a.pinned=false;if(a.uri===undefined)a.uri='';if(a.details===undefined)a.details='';a.type=a.end?'sub':'account';if(a.notifSnoozeUntil===undefined)a.notifSnoozeUntil=0;if(a.expiryAck===undefined)a.expiryAck=''});
+    delete a.hiddenFields;if(a.repeat&&!repeatOf(a))delete a.repeat;if(!Array.isArray(a.attachments))a.attachments=[];if(a.fav===undefined)a.fav=false;if(a.pinned===undefined)a.pinned=false;if(a.uri===undefined)a.uri='';if(a.details===undefined)a.details='';a.type=a.end?'sub':'account';if(a.notifSnoozeUntil===undefined)a.notifSnoozeUntil=0;if(a.expiryAck===undefined)a.expiryAck=''});
   if(!d.settings.v13){
     /* الإشتراكات والحسابات ثابتتان أولاً؛ اشتراكاته مباشرة دون مجلد */
     const oldMine=d.sections.find(x=>x.kind==='mysubs'||/^[اإ]شتراكاتي$/.test(x.name.trim()));
@@ -648,7 +665,7 @@ const secOf=id=>IDX?IDX.sec.get(id):DB.sections.find(x=>x.id===id);
 const folOf=id=>IDX?IDX.fol.get(id):DB.folders.find(x=>x.id===id);
 const accOf=id=>IDX?IDX.acc.get(id):DB.accounts.find(x=>x.id===id);
 const inSec=id=>{const f=new Set(DB.folders.filter(x=>x.sec===id).map(x=>x.id));return DB.accounts.filter(a=>f.has(a.folder))};
-const remindOf=a=>a.remind&&a.remind.length?a.remind:DB.settings.remind;
+const remindOf=a=>{const r=repeatOf(a);if(r&&Number.isInteger(r.alert))return[r.alert];return a.remind&&a.remind.length?a.remind:DB.settings.remind};
 const accName=a=>a.values.name||'بدون اسم';
 function status(a){
   const ck=a.id+'|'+today()+'|'+(a.end||'')+'|'+(a.archived?1:0)+(a.stopped?1:0)+'|'+remindOf(a).join(',');
@@ -766,7 +783,7 @@ let asking=null;
 function ask(msg,buttons){
   return new Promise(res=>{
     const d=document.createElement('div');d.id='ov2';d.style.cssText='position:fixed;inset:0;background:#000b;z-index:25;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))';
-    d.innerHTML=`<div class="card" style="max-width:420px"><p>${esc(msg)}</p><div class="grid">${buttons.map((b,i)=>`<button data-i="${i}" class="${b[2]||''}">${esc(b[0])}</button>`).join('')}</div></div>`;
+    d.innerHTML=`<div class="card" style="max-width:420px"><p>${esc(msg)}</p><div class="grid">${buttons.map((b,i)=>`<button data-i="${i}" class="${(b[2]||'')+(buttons.length%2&&i===buttons.length-1?' wide':'')}">${esc(b[0])}</button>`).join('')}</div></div>`;
     const done=v=>{d.remove();asking=null;res(v)};
     d.onclick=e=>{const b=e.target.closest('[data-i]');if(b)done(buttons[b.dataset.i][1])};
     asking=()=>done(null);document.body.appendChild(d);
@@ -1902,6 +1919,8 @@ const V={
       extra+=[['تاريخ البدء',a.start],['تاريخ الانتهاء',a.end],['السعر',a.price]].filter(x=>x[1]).map(x=>`<div class="card field"><div><small>${x[0]}</small><span class="val">${esc(x[1])}</span></div><button class="i" data-a="copyv" data-v="${esc(x[1])}" aria-label="نسخ">${ic('copy')}</button></div>`).join('');
       const t=tplOf(f);
       extra+=`<small>المدة: ${esc(durName(a.dur||(t?t.dur:minimalTpl().dur)))} • التذكير قبل: ${remindOf(a).join('، ')} يوم (0 = يوم الانتهاء)</small>`;
+      const rp=repeatOf(a);
+      if(rp)extra+=`<div class="card field"><div><small>التكرار</small><span class="val">${esc(repeatName(rp))} • التنبيه قبل ${rp.alert} يوم</span></div><button data-a="repeatRenew" aria-label="تجديد الآن">${ic('renew')}تجديد</button></div>`;
     }
     if(extra)blocks['__extra']=extra;
     const defOrder=(()=>{const lay=tplLayout(tplOf(f)),ids=accFields.filter(x=>x.id!=='name').map(x=>x.id);
@@ -2092,6 +2111,14 @@ function accForm(folderId,accId){
    <div class="grid"><button type="button" data-m="auto">حساب الانتهاء تلقائياً من البدء</button></div>
    <label>السعر</label><input id="price" value="${esc(a.price||'')}">
    <label>أيام التذكير قبل الانتهاء (فارغ = حسب الإعدادات)</label><input id="rem" dir="ltr" placeholder="${DB.settings.remind.join(',')}" value="${a.remind?a.remind.join(','):''}">
+   <div class="grid"><button type="button" data-m="repeatTgl" id="repeatTgl">التكرار: ${repeatOf(a)?'مفعّل':'معطّل'}</button></div>
+   <div id="repeatBox" data-on="${repeatOf(a)?1:0}" style="display:none">
+    <label>مدة التكرار</label><select id="repUnit">${REPEAT_UNITS.map(([v,n])=>`<option value="${v}" ${repeatOf(a)&&a.repeat.unit===v?'selected':''}>${n}</option>`).join('')}</select>
+    <div id="repDaysWrap" style="display:${repeatOf(a)&&a.repeat.unit==='custom'?'':'none'}"><label>المدة بالأيام</label><input id="repDays" type="number" min="1" max="3650" inputmode="numeric" value="${repeatOf(a)?(a.repeat.days||30):30}"></div>
+    <label>التنبيه قبل الانتهاء (أيام)</label><input id="repAlert" type="number" min="0" max="365" inputmode="numeric" value="${repeatOf(a)?a.repeat.alert:1}">
+    <small>التجديد يدوي من البطاقة: يتقدم الانتهاء من الأبعد بين تاريخ الانتهاء واليوم، والتعديل اليدوي متاح دائماً.</small>
+    <div class="grid"><button type="button" class="d" data-m="repeatStop">إيقاف التكرار</button></div>
+   </div>
    <label>تفاصيل</label><textarea id="adetails" rows="3">${esc(a.details||'')}</textarea>
    ${!isFixedSec(sec)&&!isBwSec(sec)?`<label>رسالة تجديد خاصة (اختياري، فارغة = الافتراضية من الإعدادات)</label><textarea id="arenew" rows="3" placeholder="تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء}">${esc(a.renewMsg||'')}</textarea>`:''}
   </details></div>`;
@@ -2143,6 +2170,7 @@ function accForm(folderId,accId){
   box.oninput=box.onchange=e=>{if(!modal)return;modal.dirty=true;
     if(e.target.id==='end')manual=true;
     else if(['start','count','mode','days'].includes(e.target.id))sync();
+    if(e.target.id==='repUnit')$('#repDaysWrap').style.display=e.target.value==='custom'?'':'none';
     if(e.target.id==='auri')$('#urihint').textContent=uriLabel(normUri(e.target.value))};
   box.onclick=async e=>{
     const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
@@ -2166,11 +2194,17 @@ function accForm(folderId,accId){
       delete a.values[id];if(a.fieldLabels)delete a.fieldLabels[id];
       const r=b.closest('.frow');if(r)r.remove();modal.dirty=true}
     if(m==='addAnother'){const c=addChoice();insertField(c.type||'text','x')}
+    if(m==='repeatTgl'){const rb=$('#repeatBox');
+      if(rb.dataset.on!=='1'){rb.dataset.on='1';$('#repeatTgl').textContent='التكرار: مفعّل';rb.style.display=''}
+      else rb.style.display=rb.style.display==='none'?'':'none';
+      modal.dirty=true}
+    if(m==='repeatStop'){const rb=$('#repeatBox');rb.dataset.on='0';rb.style.display='none';
+      $('#repeatTgl').textContent='التكرار: معطّل';modal.dirty=true}
     if(m==='addMenu'){
       const c=addChoice();
       const types=[['text','حقل نصي'],['secret','حقل سري'],['link','رابط'],['note','ملاحظة']];
-      const opts=types.map(([t,n])=>[n+' — لهذه البطاقة فقط'+(c.type===t?' ✓':''),t+':x',c.type===t?'p':'']);
-      const r=await ask('ما الذي تريد إضافته؟ إضافات البطاقة خاصة بها وحدها ولا تمس القالب؛ القالب يُعدَّل من إعدادات المجلد.',[...opts,['إلغاء',null]]);
+      const opts=types.map(([t,n])=>[n+(c.type===t?' ✓':''),t+':x',c.type===t?'p':'']);
+      const r=await ask('ما الذي تريد إضافته؟',[...opts,['إلغاء',null]]);
       if(!r)return;
       const [type,scope]=r.split(':');insertField(type,scope);
     }
@@ -2233,6 +2267,12 @@ function accForm(folderId,accId){
       if(sec.kind==='mysubs'&&!a.end&&!a.archived)return toast('اكتب تاريخ انتهاء الاشتراك');
       if(a.start&&a.end&&a.end<a.start)return toast('تاريخ الانتهاء قبل تاريخ البدء');
       a.remind=a.end?parseRem($('#rem').value):null;
+      {const rb=$('#repeatBox');
+       if(rb&&rb.dataset.on==='1'&&a.end){const unit=$('#repUnit').value;
+         const days=Math.max(1,Math.min(3650,parseInt($('#repDays').value)||30));
+         const alert=Math.max(0,Math.min(365,parseInt($('#repAlert').value)||0));
+         a.repeat={unit,days,alert}}
+       else delete a.repeat}
       a.dur=building?null:($('#mode').value?durNow():null);
       a.uri=normUri($('#auri').value);a.details=$('#adetails').value.trim();if($('#arenew'))a.renewMsg=$('#arenew').value.trim();
       a.totp=$('#atotp').value.trim();a.fav=$('#afav').checked;
@@ -3613,6 +3653,7 @@ const A={
   editArchNote:id=>noteForm(id),
   archiveAcc:id=>{const a=accOf(id||cur().id);if(!a)return;a.archived=!a.archived;a.updated=Date.now();save();render();toast(a.archived?'تمت الأرشفة، تلقاه بالأرشيف المركزي':'رُجع إلى '+placeAcc(a))},
   renew:id=>renewForm(accOf(id||cur().id)),
+  repeatRenew:id=>renewRepeat(accOf(id||cur().id)),
   share:id=>shareForm(accOf(id||cur().id)),
   ics:id=>ics(accOf(id||cur().id)),
   stop:id=>{const a=accOf(id||cur().id);if(!a)return;a.stopped=!a.stopped;a.updated=Date.now();save();render()},
