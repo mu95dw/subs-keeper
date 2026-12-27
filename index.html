@@ -92,7 +92,12 @@ textarea.note{font-size:19px;line-height:1.9;min-height:55dvh}.notepage{font-siz
 .accchip{position:relative;overflow:hidden}.accchip img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:9px;object-fit:contain;background:#fff}.letterchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1;color:#fff}.brandchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#fff}.planbtn{display:flex;align-items:center;gap:10px}.planbtn .grow{flex:1;min-width:0;text-align:start}.planbtn .todaytag{flex:none;background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
 .iconpick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.iconpick button{min-height:56px}.iconpick button.on{outline:2px solid var(--ac)}
 .noterow{padding:14px}.noterow b{font-size:17px}
-.dragrow{cursor:grab}.dragrow.dragging{opacity:.45}
+.dragrow{cursor:grab}.dragrow.dragging{opacity:.9;box-shadow:0 10px 26px #0004}
+/* v1.9.7 مؤشر سحب خفيف: خط مكان الإفلات فقط، بلا عنصر مطلق ولا FLIP ولا حلقة رسم */
+.dragline-before{box-shadow:inset 0 3px 0 var(--ac)!important}
+.dragline-after{box-shadow:inset 0 -3px 0 var(--ac)!important}
+.frow.dragging{opacity:.92;box-shadow:0 10px 26px #0004;position:relative;z-index:5}
+#box .frow .handle{width:44px;min-height:44px}
 .handle{width:44px;min-height:48px;padding:0;flex:none;touch-action:none;cursor:grab;background:transparent;border-color:transparent;color:var(--mu)}
 /* v1.7.2 سرعة: will-change للصف المسحوب فقط، لا لكل صف بالقائمة */
 [data-dragitem].dragging{will-change:transform}
@@ -294,7 +299,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='1.9.6', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل ويانا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='1.9.7', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -623,7 +628,7 @@ function scheduleFlush(){clearTimeout(saveT);
 let syncBusy=false; /* v1.8.5 يُعلن قبل save حتى تعلّم التعديلات غير المزامنة */
 function save(){
   if(loadFailed){toast('بياناتك الأصلية محفوظة ولا تُمس: تعذر قراءتها، أغلق التطبيق وافتحه من جديد أو استرجع نسختك الاحتياطية');return false}
-  saveDirty=true; /* v1.7.1: كاش الحقول/الحالة/الأيقونات يبقى؛ مفاتيحه تحمل updated فلا يقدُم */
+  saveDirty=true;planCountCache=null; /* v1.7.1: كاش الحقول/الحالة/الأيقونات يبقى؛ مفاتيحه تحمل updated فلا يقدُم */
   if(!syncBusy&&DB.settings.sync&&DB.settings.sync.url&&DB.settings.sync.pass)DB.settings.sync.pending=true; /* تعديل لم يُزامن بعد: علامة حمراء حتى تنجح */
   scheduleFlush();scheduleAutoSync();return true}
 function flushSave(){clearTimeout(saveT);saveT=null;
@@ -792,7 +797,7 @@ async function onBack(){
   if(cur().s==='remNoteEdit')return remNoteCancelEdit();
   if(modal)return tryClose();
   if(selMode){selExit();return}
-  if(searchOpen||q||folQ||noteQ||remQ||planQ||showF){searchOpen=false;q='';folQ='';noteQ='';remQ='';planQ='';showF=false;render();return}
+  if(searchOpen||q||folQ||noteQ||remQ||planQ||showF||filt.sec||filt.fol||filt.st||filt.days||filt.owner){searchOpen=false;q='';folQ='';noteQ='';remQ='';planQ='';showF=false;filt={sec:'',fol:'',st:'',days:'',owner:''};render();return}
   if(stack.length>1)return back();
   if(!await leaveSettingsGuard())return;
   if(!await leaveNoteGuard(true))return;
@@ -1082,8 +1087,9 @@ function results(){
 }
 /* v1.7.2 سرعة: عدّ مهام اليوم للرئيسية بمرور خفيف، بلا بناء المخطط
    كله وفرزه مع كل رسم للرئيسية */
+let planCountCache=null,planCountAt=0;
 function planTodayCount(){
-  /* v1.8.1: المخطط بالرئيسية ينبه لليوم والمتأخر وباكر */
+  if(planCountCache&&Date.now()-planCountAt<20000)return planCountCache;
   const now=Date.now();let n=0,tom=0;
   const dayOf=dayDiff;
   for(const r of DB.reminders){if(r.done)continue;
@@ -1094,7 +1100,7 @@ function planTodayCount(){
     const eff=(a.notifSnoozeUntil&&a.notifSnoozeUntil>now)?a.notifSnoozeUntil:expiryAt(a);
     if(!eff)continue;const day=dayOf(eff);
     if(day<=0)n++;else if(day===1)tom++}
-  return {today:n,tomorrow:tom}}
+  planCountCache={today:n,tomorrow:tom};planCountAt=Date.now();return planCountCache}
 function homeBody(){
   const r=results();
   if(r){
@@ -1120,8 +1126,8 @@ function homeBody(){
   /* v1.7.0: المخطط بالرئيسية زر واحد فوق بنفس المكان، ينبه إن عنده مهمة
      اليوم، وإن ما عنده ما يكتب شيئاً؛ القائمة داخل المخطط والإشعارات على حطتها */
   const pc=planTodayCount();
-  const planTag=pc.today&&pc.tomorrow?`اليوم ${pc.today} • باكر ${pc.tomorrow}`
-    :pc.today?`عندك ${pc.today===1?'مهمة اليوم':pc.today+' مهام اليوم'}`
+  const planTag=pc.today&&pc.tomorrow?`اليوم ${pc.today} • غداً ${pc.tomorrow}`
+    :pc.today?`لديك ${pc.today===1?'مهمة اليوم':pc.today+' مهام اليوم'}`
     :pc.tomorrow?`${pc.tomorrow===1?'غداً مهمة واحدة':pc.tomorrow===2?'غداً مهمتان':'غداً '+pc.tomorrow+' مهام'}`:'';
   h+=`<button class="card planbtn" data-a="planner"><span class="chip" style="color:#ea580c">${ic('cal')}</span><span class="grow"><b>المخطط</b></span>${planTag?`<span class="todaytag">${planTag}</span>`:''}</button>`;
   if(exp)h+=`<button class="card" data-a="expired"><span>المنتهية</span><span class="tag expired">${exp}</span></button>`;
@@ -1507,7 +1513,7 @@ function remListsModal(){
 }
 
 /* ---------- المخطط: كل تذكير وانتهاء من كل الأقسام بمكان واحد، الأقرب أولاً ---------- */
-let planQ='',planFilter='all';
+let planQ='',planFilter='all',planShown=60;const PLAN_BATCH=60;
 const _expiryCache=new Map();
 const expiryAt=a=>{const t=(DB.settings.notif&&DB.settings.notif.expiryTime)||'09:00';
   const ck=a.end+'T'+t;let v=_expiryCache.get(ck);
@@ -1554,6 +1560,10 @@ function planRow(x,bucket){
   const a=x.a,st=status(a),secA=secOf((folOf(a.folder)||{}).sec),canSend=secA&&!isFixedSec(secA)&&!isBwSec(secA); /* v1.8.6 إرسال التجديد لأقسام مصطفى فقط */
   return `<div class="planrow${over?' over':''}${x.snoozed?' snoozed':''}">${accChip(a)}<button data-a="acc" data-id="${a.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${a.pinned?markPin():''}${a.fav?markFav():''}${esc(x.title)}</b><small>ينتهي ${a.end} • ${esc(x.place)}${esc(snoozeTxt)}</small>${st.t?`<div class="cardtag"><span class="tag ${st.k}">${st.t}</span></div>`:''}</span></button>${canSend?`<button class="snoozebtn sendbtn" data-a="planSend" data-id="${a.id}" aria-label="إرسال تذكير التجديد" title="إرسال تذكير التجديد">${ic('send')}</button>`:''}<button class="snoozebtn" data-a="planSnooze" data-id="acc:${a.id}" aria-label="تأجيل" title="تأجيل">${ic('bell')}</button></div>`;
 }
+let planObs=null;
+function planObserve(){const el=document.getElementById('planSentinel');if(!el||!window.IntersectionObserver)return;
+  if(!planObs)planObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&cur().s==='planner')A.planMore()},{rootMargin:'400px'});
+  planObs.disconnect();planObs.observe(el)}
 function plannerBody(){
   const chips=[['all','الكل'],['rem','التذكيرات'],['exp','الانتهاء'],
     ...DB.remLists.slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(l=>['list:'+l.id,l.name]),
@@ -1564,9 +1574,14 @@ function plannerBody(){
   const order=['متأخرة','اليوم','غداً','هذا الأسبوع','لاحقاً','بدون موعد'];
   const byBucket=new Map(order.map(g=>[g,[]]));
   for(const x of list)byBucket.get(planBucket(x)).push(x);
-  for(const g of order){const rows=byBucket.get(g);if(!rows.length)continue;
+  /* v1.9.7: رسم المخطط على دفعات حتى يبقى خفيفاً مهما كبرت البيانات */
+  let budget=planShown,total=0;
+  for(const g of order){const rows=byBucket.get(g);if(!rows.length)continue;total+=rows.length;
+    if(budget<=0)continue;
+    const take=rows.slice(0,budget);budget-=take.length;
     const first=rows.find(x=>x.eff);
-    h+=`<h2 class="plangroup"><span>${g} (${rows.length})</span>${first?`<small>الأقرب: ${fmtDate.format(new Date(first.eff))} ${fmtTime.format(new Date(first.eff))}</small>`:''}</h2>`+rows.map(x=>planRow(x,g)).join('')}
+    h+=`<h2 class="plangroup"><span>${g} (${rows.length})</span>${first?`<small>الأقرب: ${fmtDate.format(new Date(first.eff))} ${fmtTime.format(new Date(first.eff))}</small>`:''}</h2>`+take.map(x=>planRow(x,g)).join('')}
+  if(total>planShown)h+=`<button class="card" id="planSentinel" data-a="planMore"><span>عرض المزيد (${total-planShown} متبقية)</span></button>`;
   return h;
 }
 function snoozeModal(kind,id){
@@ -1581,7 +1596,7 @@ function snoozeModal(kind,id){
   const tomorrow=new Date(base);tomorrow.setDate(tomorrow.getDate()+1);tomorrow.setHours(9,0,0,0);
   const opts=[['ساعة',base+3600000],['3 ساعات',base+3*3600000],
     ['غداً صباحاً',tomorrow.getTime()],['أسبوع',base+7*86400000]];
-  openModal(`<h3>تأجيل «${esc(r?r.title:accName(a))}»</h3><small>${due>now?'ينضاف التأجيل لوقتها.':'ينحسب التأجيل من هسة.'} تبقى ظاهرة بالمخطط لحد ما تنفذها، وترجع تذكرك بوقتها الجديد.</small>
+  openModal(`<h3>تأجيل «${esc(r?r.title:accName(a))}»</h3><small>${due>now?'يُضاف التأجيل إلى وقتها.':'يُحسب التأجيل من الآن.'} تبقى ظاهرة في المخطط حتى تنفّذها، ثم تذكّرك في وقتها الجديد.</small>
   <div class="menu">${opts.map(([t,v])=>`<button data-sn="${v}">${t}</button>`).join('')}
   ${curSnooze&&curSnooze>Date.now()?'<button data-sn="0">إلغاء التأجيل</button>':''}</div>
   <div class="grid"><button id="snx">إغلاق</button></div>`,{pos:'top'});
@@ -1611,9 +1626,9 @@ function remForm(id,draftIn){
   const listOpts=`<option value="">بدون قائمة</option>`+DB.remLists.map(l=>`<option value="${l.id}" ${remDraft.list===l.id?'selected':''}>${esc(l.name)}</option>`).join('');
   const notesHtml=()=>remDraft.notes.length?remDraft.notes.map((n,i)=>
     `<div class="row" style="margin:6px 0"><button type="button" class="remnoterow" data-rn="${i}"><span class="grow"><b class="val">${esc(n.title||(n.body||'').split('\n')[0]||'ملاحظة')}</b>${n.title&&n.body?`<small class="subline">${esc((n.body||'').split('\n')[0])}</small>`:''}</span>${ic('note')}</button><button type="button" class="i d" data-rndel="${i}" aria-label="حذف الملاحظة">${ic('trash')}</button></div>`).join('')
-    :'<small>لا ملاحظات بعد. اضغط إضافة ملاحظة فتفتح صفحة كبيرة تكتب بيها براحتك.</small>';
+    :'<small>لا ملاحظات بعد. اضغط إضافة ملاحظة فتفتح صفحة كبيرة تكتب فيها بحرية.</small>';
   openModal(`<h3>${old?'تعديل تذكير':'تذكير جديد'}</h3>
-  <label>العنوان</label><input id="rt" value="${esc(remDraft.title)}" placeholder="شنو تريد تتذكر؟">
+  <label>العنوان</label><input id="rt" value="${esc(remDraft.title)}" placeholder="ما الذي تريد تذكّره؟">
   <div class="row"><div><label>التاريخ</label><input id="rd" type="date" value="${date}"></div><div><label>الوقت</label><input id="rtime" type="time" value="${time}"></div></div>
   ${DB.remLists.length?`<label>القائمة (اختيارية)</label><select id="rlist">${listOpts}</select>`:'<input type="hidden" id="rlist" value="">'}
   <label>التكرار</label><select id="rrep"><option value="">بدون تكرار</option>${Object.entries(REPEAT).map(([v,t])=>`<option value="${v}" ${cfg.kind===v?'selected':''}>${t}</option>`).join('')}</select>
@@ -1766,7 +1781,7 @@ function snapshotSettings(){const st=DB.settings;return{theme:st.theme,noteFont:
   bioLockMins:+st.bioLockMins||1,remind:(st.remind||[1]).join(','),autoArchive:+st.autoArchive||0,
   notif:{...(st.notif||{})},renewMsg:st.renewMsg||RENEW_DEF,syncUrl:(st.sync||{}).url||'',syncPass:(st.sync||{}).pass||'',syncAuto:(st.sync||{}).auto!==false}}
 function draft(){if(!setDraft)setDraft=snapshotSettings();return setDraft}
-function markSetDirty(){setDirty=true;const b=$('#setSave');if(b)b.textContent='حفظ الإعدادات (عندك تعديلات)'}
+function markSetDirty(){setDirty=true;const b=$('#setSave');if(b)b.textContent='حفظ الإعدادات (توجد تعديلات)'}
 function segPick(btn){if(!btn){markSetDirty();return}const seg=btn.closest('.seg');if(seg)seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===btn));markSetDirty()}
 function saveSettings(){
   const d=draft(),rem=parseRem(d.remind);
@@ -1785,7 +1800,7 @@ function saveSettings(){
 function discardSettings(){setDraft=null;setDirty=false;applyTheme()}
 async function leaveSettingsGuard(){
   if(cur().s!=='settings'||!setDirty)return true;
-  const r=await ask('عندك تعديلات بالإعدادات ما انحفظت بعد.',[['حفظ','save','p'],['تجاهل','discard'],['البقاء هنا',null]]);
+  const r=await ask('توجد تعديلات في الإعدادات لم تُحفظ بعد.',[['حفظ','save','p'],['تجاهل','discard'],['البقاء هنا',null]]);
   if(!r)return false;
   if(r==='save')return saveSettings();
   discardSettings();return true}
@@ -1819,7 +1834,7 @@ const V={
     list=list.slice().sort((a,b)=>(fgrp(b)-fgrp(a))||(fgrp(a)>0?((a.order??0)-(b.order??0))||fcmp(a,b):fcmp(a,b)));
     const direct=onlyAcc?DB.accounts.filter(a=>a.folder===sysFolOf(id).id&&!a.archived).sort((a,b)=>AR_COLL.compare(accName(a),accName(b))):[];
     return head(s.name,searchBtn()+sortBtn()+((list.length||direct.length)?selBtn():'')+(fixed||selMode?'':`<button class="i c-dots" data-a="secMenu" aria-label="خيارات">${ic('dots')}</button>`))+searchRow('fq','ابحث عن أي شيء',folQ)+selBar()+
-    (onlyAcc?'<small>أضف بطاقة مباشرة، أو مجلداً اختيارياً تسميه براحتك. الانتهاء والتذكير اختياريان لكل بطاقة.</small>':'')+
+    (onlyAcc?'<small>أضف بطاقة مباشرة، أو مجلداً اختيارياً تسمّيه كما تشاء. الانتهاء والتذكير اختياريان لكل بطاقة.</small>':'')+
     (onlyAcc?`<h2>بطاقات مباشرة (${direct.length})</h2>${direct.map(a=>accCard(a)).join('')||'<small>لا توجد بطاقات مباشرة</small>'}
     <div class="grid"><button class="p" data-a="addDirect">${ic('plus')}بطاقة جديدة</button><button data-a="tplDirect">تعديل القالب</button></div><h2>مجلدات اختيارية (${list.length})</h2>`:'')+
     (list.map(f=>{const n=folCounts[f.id]||0;
@@ -1833,13 +1848,16 @@ const V={
     return head('التذكيرات',`<button class="i c-filter" data-a="remLists" aria-label="قوائم التذكيرات">${ic('layers')}</button>`+searchBtn()+sortBtn()+(DB.reminders.length?selBtn():''))+
     searchRow('rq','بحث في التذكيرات',remQ)+selBar()+`<div id="remres">${remindersBody()}</div>`+
     `<button class="fab" data-a="addRem" aria-label="تذكير جديد">${ic('plus')}</button>`},
+  expired(){
+    const list=DB.accounts.filter(a=>!a.archived&&status(a).k==='expired').sort((a,b)=>(a.end<b.end?-1:a.end>b.end?1:0));
+    return head('المنتهية')+`<small>كل الاشتراكات المنتهية بمكان واحد، الأقدم انتهاءً أولاً.</small>`+(list.map(a=>accCard(a,true)).join('')||'<small>لا توجد اشتراكات منتهية</small>')},
   planner(){
     return head('المخطط',searchBtn()+sortBtn())+
     searchRow('pq','بحث في المخطط',planQ)+`<div id="planres">${plannerBody()}</div>`+
     `<button class="fab" data-a="addRem" aria-label="تذكير جديد">${ic('plus')}</button>`},
   archive(){
     return head('الأرشيف',searchBtn()+((DB.accounts.some(a=>a.archived)||DB.notes.some(n=>n.archived))?selBtn():''))+searchRow('archq','بحث في الأرشيف',archQ)+selBar()+
-    `<small>كل المؤرشف بمكان واحد، ومكان كل بطاقة الأصلي مكتوب يمها. الاستعادة ترجعها لمكانها بالضبط، والتعديل هنا بأي وقت، وطول أرشفته لا تنبيهات.</small><div id="archres">${archiveBody()}</div>`},
+    `<small>كل المؤرشف في مكان واحد، ومكان كل بطاقة الأصلي مكتوب بجانبها. الاستعادة تعيدها إلى مكانها بالضبط، والتعديل هنا في أي وقت، وطوال أرشفتها لا تنبيهات.</small><div id="archres">${archiveBody()}</div>`},
   nfol({id}){const f=nfolOf(id);if(!f)return V.notes();
     noteFolFilter=id;
     return head(f.name,searchBtn()+sortBtn()+(DB.notes.some(n=>n.folder===id&&!n.archived)?selBtn():'')+(selMode?'':`<button class="i c-dots" data-a="nfolMenu" aria-label="خيارات">${ic('dots')}</button>`))+
@@ -1852,7 +1870,7 @@ const V={
     h+=`<small>${esc([f?f.name:'',new Date(n.updated||Date.now()).toLocaleString('ar')].filter(Boolean).join(' • '))}</small>`;
     if(n.checklist){
       const tasks=n.tasks||[],pend=pendingTasks.get(n.id)||new Set(),vis=tasks.filter(t=>!pend.has(t.id));
-      h+=`<div class="taskprog"><span>المهام: ${vis.filter(t=>!t.head).length}</span><span>${pend.size?`أنجزت ${pend.size} مخفية مؤقتاً — عند الخروج تخيّر حفظ الإنجاز أو الإلغاء`:'اضغط المربع عند إنجاز مهمة فتختفي فوراً'}</span></div>`;
+      h+=`<div class="taskprog"><span>المهام: ${vis.filter(t=>!t.head).length}</span><span>${pend.size?`أنجزت ${pend.size} مخفية مؤقتاً — عند الخروج تختار حفظ الإنجاز أو الإلغاء`:'اضغط المربع عند إنجاز مهمة فتختفي فوراً'}</span></div>`;
       h+=`<div class="notepage ${noteFontCls(n)}" data-longnote="${n.id}" style="white-space:normal">`+
         ((()=>{let num=0;return vis.map(t=>{if(t.head){num=0;return `<div class="taskhead">${esc(t.text)}</div>`}num++;return `<div class="taskrow"><button class="taskcheck" data-a="taskPend" data-id="${t.id}" aria-label="إنجاز المهمة"></button>${n.numbered?`<span class="tasknum">${num}-</span>`:''}<span class="tasktxt">${esc(t.text)}</span></div>`}).join('')})()||`<small>${pend.size?'أنجزت كل المهام، اخرج لحفظ الإنجاز أو الإلغاء':'لا توجد مهام بعد'}</small>`)+`</div>`;
       h+=`<div class="taskadd"><input id="taskNew" placeholder="مهمة جديدة…"><button class="p" data-a="taskAdd">إضافة</button></div>`;
@@ -1897,7 +1915,7 @@ const V={
     <div class="grid"><button data-a="archive">${ic('archive')}الأرشيف (${archN})</button></div>
     <h2>الإشعارات والمخطط</h2>
     <label>وقت إشعار الانتهاء باليوم</label><input id="setExpTime" type="time" value="${esc(nt.expiryTime||'09:00')}">
-    <label>إشعار قبل يوم «عندك مهمة باكر»</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="planTomorrow:${v}" class="${(nt.planTomorrow!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
+    <label>إشعار قبل يوم «غداً مهمة»</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="planTomorrow:${v}" class="${(nt.planTomorrow!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>وقت إشعار قبل يوم</label><input id="setPlanTime" type="time" value="${esc(nt.planTime||'20:00')}">
     <label>نص رسالة تذكير التجديد</label><textarea id="setRenewMsg" rows="3">${esc(d.renewMsg||RENEW_DEF)}</textarea><small>تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء}. تطلع بزر الإرسال بالمخطط لبطاقات أقسامك فقط.</small>
     <label>تكرار التذكير حتى تأخذ إجراء</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="repeat:${v}" class="${(nt.repeat?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
@@ -1924,7 +1942,7 @@ const V={
     <small>آخر مزامنة: ${sy.last?esc(sy.last):'لم تتم بعد'}</small>
     <h2>حول</h2><div class="card">MD SubNest ${VER}<small>MD SubNest يجمع ملاحظاتك وتذكيراتك وإشتراكاتك وحساباتك في مكان واحد، مع أقسام ترتبها على راحتك. بياناتك مشفرة على جهازك، وتعمل دون إنترنت، والمزامنة السحابية على حسابك إن أردتها.</small><small>تصميم وتطوير <b>مصطفى داود (MD)</b></small><small>للتواصل: <a href="mailto:mustafa74269@gmail.com" dir="ltr" style="color:inherit">mustafa74269@gmail.com</a></small></div>
     <div class="aboutgrid"><button data-a="shareApp">${ic('share')}مشاركة البرنامج</button><button data-a="checkUpd" id="updBtn">التحقق من التحديثات</button><button data-a="sitePage">رابط موقع البرنامج</button></div>
-    <div class="grid"><button class="p" id="setSave" data-a="saveSettings">${setDirty?'حفظ الإعدادات (عندك تعديلات)':'حفظ الإعدادات'}</button></div>
+    <div class="grid"><button class="p" id="setSave" data-a="saveSettings">${setDirty?'حفظ الإعدادات (توجد تعديلات)':'حفظ الإعدادات'}</button></div>
     <div class="grid"><button class="d" data-a="reset">مسح كل البيانات</button></div>`}
 };
 /* عنوان الشريط: إن التف توسطت كلماته، وإن لم تكفِ كلمة صغر الخط حتى تظهر كاملة،
@@ -1951,7 +1969,7 @@ function render(){
   document.body.dataset.kind=c.s==='notes'||c.s==='nfol'||c.s==='note'||c.s==='noteEdit'?'notes':c.s==='reminders'||c.s==='remNoteEdit'?'reminders':c.s==='planner'?'planner':c.s==='fol'?(secOf(folOf(c.id).sec)||{}).kind||'':c.s==='sec'?(secOf(c.id)||{}).kind||'':'';
   if(searchOpen){const inp=$('#app .searchrow input');if(inp&&document.activeElement!==inp){inp.focus();const v=inp.value;inp.setSelectionRange(v.length,v.length)}}
   if(c.s==='acc'&&accOf(c.id)&&accOf(c.id).totp){const el=$('#totpVal');totpCode(accOf(c.id).totp).then(v=>{if(el&&document.body.contains(el))el.textContent=v}).catch(()=>{if(el)el.textContent='غير صالح'})}
-  render._k=key;scrollTo(0,c.y||0);
+  render._k=key;scrollTo(0,c.y||0);if(c.s==='planner')planObserve();
 }
 
 /* التعرف التلقائي على الرابط: رابط متجر بلاي يصير رابط التطبيق نفسه */
@@ -2000,7 +2018,7 @@ function renewSendModal(a){
   <small>${esc(accName(a))} • ${esc(placeAcc(a))} • ${expired?'انتهى':'ينتهي'} ${esc(a.end||'')}</small>
   <label>الرقم</label>
   <div class="chips" id="renewNums">${nums.map((n,i)=>`<button type="button" data-digits="${n.digits}" class="${i===0?'on':''}">${esc(n.label)}: ${esc(n.value)}</button>`).join('')}<button type="button" data-other="1">رقم آخر</button></div>
-  <div id="renewOtherWrap" style="display:none"><input id="renewOther" type="tel" inputmode="tel" dir="ltr" placeholder="اكتب الرقم لهالإرسال فقط"></div>
+  <div id="renewOtherWrap" style="display:none"><input id="renewOther" type="tel" inputmode="tel" dir="ltr" placeholder="اكتب الرقم لهذا الإرسال فقط"></div>
   <label>الرسالة — تقدر تعدّلها قبل الإرسال</label>
   <textarea id="renewText" rows="4">${esc(buildRenewMsg(a))}</textarea>
   <div class="grid3"><button type="button" data-send="wa">واتساب</button><button type="button" data-send="w4b">واتساب أعمال</button><button type="button" data-send="tg">تليجرام</button></div>
@@ -2090,9 +2108,32 @@ function accForm(folderId,accId){
   <div class="bwsec"><h4>الحقول</h4>
   <div id="fields">${fieldRows()}</div><div id="hiddenList">${hiddenList()}</div>
   <div class="grid"><button type="button" data-m="addMenu">${ic('plus')}إضافة</button></div>
-  <small>المولّد بجانب كل حقل: يولّد كلمة مرور ويملؤها فيه. اسحب أي حقل أو قسم من مقبضه لترتيبه بأي مكان، وترتيبه ينحفظ ويبين بالعرض.</small></div>
+  <small>المولّد بجانب كل حقل: يولّد كلمة مرور ويملؤها فيه. اسحب أي حقل أو قسم من مقبضه لترتيبه في أي مكان، ويُحفظ ترتيبه ويظهر في العرض.</small></div>
   <div class="grid"><button class="p" type="button" data-m="save">حفظ</button><button type="button" data-m="cancel">إلغاء</button></div>`);
   const box=$('#box');
+  /* v1.9.3 إضافة حقل بمكان المستخدم: آخر حقل لمسه، حوار واحد يتذكر
+     آخر اختيار، تمرير ناعم مرة واحدة وتركيز بلا قفزة لوحة المفاتيح */
+  let lastRow=null;
+  box.addEventListener('focusin',e=>{const r=e.target.closest&&e.target.closest('#fields .frow');if(r)lastRow=r});
+  box.addEventListener('pointerdown',e=>{const r=e.target.closest&&e.target.closest('#fields .frow');if(r)lastRow=r},true);
+  const addChoice=()=>{try{return JSON.parse(localStorage.getItem('mdsubnest.addfield')||'{}')}catch(e){return{}}};
+  const saveAddChoice=c=>{try{localStorage.setItem('mdsubnest.addfield',JSON.stringify(c))}catch(e){}};
+  const revealField=row=>{const inp=row.querySelector('[data-blabel],[data-label]');
+    requestAnimationFrame(()=>{row.scrollIntoView({behavior:'smooth',block:'nearest'});
+      setTimeout(()=>{if(inp&&inp.isConnected)inp.focus({preventScroll:true})},320)})};
+  const insertField=(type,scope,afterRow)=>{
+    saveAddChoice({type,scope});
+    const kind=type==='link'?'link':type==='note'?'note':'';
+    const d=document.createElement('div');let row;
+    if(building){d.innerHTML=buildRow({id:'c'+uid(),label:'',secret:type==='secret',kind},'');row=d.firstChild;row.insertAdjacentHTML('beforeend',`<div class="grid"><button type="button" data-m="addAnother">${ic('plus')}إضافة حقل آخر</button></div>`)}
+    else{const x={id:'c'+uid(),label:'',secret:type==='secret',kind};
+      d.innerHTML=`<div class="frow" data-newfield="${x.id}" data-oid="${x.id}" data-scope="${scope}" data-secret="${x.secret?'1':''}" data-kind="${kind}"><div class="lab">${handle}<input data-label value="" placeholder="اسم الحقل"></div><small>${scope==='t'?'قالب للمجلد: يثبت فارغاً في البطاقات الجديدة':'لهذه البطاقة فقط'}</small><div class="row">${kindVal(x,'','data-nv')}${kind?'':genBtn}${eyeBtn(x.secret)}<button type="button" class="i d" data-m="delX" aria-label="حذف الحقل">${ic('trash')}</button></div><div class="grid"><button type="button" data-m="addAnother">${ic('plus')}إضافة حقل آخر</button></div></div>`;
+      row=d.firstChild}
+    const fields=$('#fields');
+    const after=(afterRow&&afterRow.isConnected&&fields.contains(afterRow))?afterRow:(lastRow&&lastRow.isConnected&&fields.contains(lastRow)?lastRow:null);
+    if(after)after.after(row);
+    else{const uri=box.querySelector('[data-oid="__uri"]');if(uri)fields.insertBefore(row,uri);else fields.appendChild(row)}
+    modal.dirty=true;lastRow=row;revealField(row)};
   const durNow=()=>{const m=$('#mode')?$('#mode').value:'';return m?{mode:m,days:parseInt($('#days').value)||30}:(tpl?tpl.dur:minimalTpl().dur)};
   const sync=()=>{$('#days').style.display=$('#mode').value==='custom'?'':'none';
     if(!manual&&$('#start').value)$('#end').value=calcEnd($('#start').value,durNow(),$('#count').value)};
@@ -2117,49 +2158,31 @@ function accForm(folderId,accId){
         ph.parentNode.insertBefore(sib,ph);ph.remove();modal.dirty=true}}
     if(m==='secT'){const r=b.closest('[data-brow]'),sec2=r.dataset.secret!=='1';r.dataset.secret=sec2?'1':'';
       const v=r.querySelector('[data-bv]');v.type=sec2?'password':'text';b.innerHTML=ic(sec2?'key':'edit');modal.dirty=true}
-    if(m==='addRow'||m==='addRowS'){const d=document.createElement('div');
-      d.innerHTML=buildRow({id:'c'+uid(),label:'',secret:m==='addRowS'},'');
-      const row=d.firstChild;$('#fields').appendChild(row);modal.dirty=true;
-      const inp=row.querySelector('[data-blabel]');inp.scrollIntoView({block:'center'});inp.focus()}
+    if(m==='addRow'||m==='addRowS'){insertField(m==='addRowS'?'secret':'text','x',b.closest('.frow'))}
     if(m==='hideF'){if(!a.hiddenFields.includes(b.dataset.id))a.hiddenFields.push(b.dataset.id);
       box.querySelector(`[data-trow="${b.dataset.id}"]`).style.display='none';
       $('#hiddenList').innerHTML=hiddenList();modal.dirty=true}
     if(m==='showF'){a.hiddenFields=a.hiddenFields.filter(x=>x!==b.dataset.id);
       box.querySelector(`[data-trow="${b.dataset.id}"]`).style.display='';
       $('#hiddenList').innerHTML=hiddenList();modal.dirty=true}
+    if(m==='addAnother'){const c=addChoice();insertField(c.type||'text',building||sec.kind==='bitwarden'?'x':(c.scope||'x'),b.closest('.frow'))}
     if(m==='addMenu'){
-      if(building){
-        const r=await ask('شنو تريد تضيف؟',[['حقل نصي','row','p'],['حقل سري','rowS'],['رابط','rowLink'],['ملاحظة','rowNote'],['إلغاء',null]]);
-        if(!r)return;
-        const kind=r==='rowLink'?'link':r==='rowNote'?'note':'';
-        const nid='c'+uid();
-        const d=document.createElement('div');
-        d.innerHTML=buildRow({id:nid,label:'',secret:r==='rowS',kind},'');
-        const anchor=box.querySelector('[data-oid="__uri"]');
-        if(anchor)$('#fields').insertBefore(d.firstChild,anchor);else $('#fields').appendChild(d.firstChild);
-        modal.dirty=true;
-        const inp=box.querySelector(`[data-brow][data-id="${nid}"] [data-blabel]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}return;
-      }
-      const type=await ask('شنو تريد تضيف؟',[['رابط','link','p'],['ملاحظة','note'],['حقل نصي','text'],['حقل سري (مخفي)','secret'],['إلغاء',null]]);
-      if(!type)return;
-      /* داخل MD Bitwarden بلا قوالب: الحقل لهذه البطاقة فقط دائماً */
-      const scope=sec.kind==='bitwarden'?'x':await ask('هذا الحقل لهذه البطاقة فقط، أم تعتبره قالباً للمجلد؟ القالب يثبت الحقل فارغاً بكل بطاقة جديدة، والمحتوى يبقى لكل بطاقة وحدها.',
-        [[ 'لهذه البطاقة فقط','x','p'],['اعتباره قالباً للمجلد','t'],['إلغاء',null]]);
-      if(!scope)return;
-      const kind=type==='link'?'link':type==='note'?'note':'';
-      const x={id:'c'+uid(),label:'',secret:type==='secret',kind};
-      const d=document.createElement('div');
-      d.innerHTML=`<div class="frow" data-newfield="${x.id}" data-oid="${x.id}" data-scope="${scope}" data-secret="${x.secret?'1':''}" data-kind="${kind}"><div class="lab">${handle}<input data-label value="${esc(x.label)}" placeholder="اسم الحقل"></div><small>${scope==='t'?'قالب للمجلد: يثبت فارغاً بالبطاقات الجديدة':'لهذه البطاقة فقط'}</small><div class="row">${kindVal(x,'','data-nv')}${kind?'':genBtn}${eyeBtn(x.secret)}<button type="button" class="i d" data-m="delX" aria-label="حذف الحقل">${ic('trash')}</button></div></div>`;
-      const anchor=box.querySelector('[data-oid="__uri"]');
-      if(anchor)$('#fields').insertBefore(d.firstChild,anchor);else $('#fields').appendChild(d.firstChild);
-      modal.dirty=true;
-      const inp=box.querySelector(`[data-newfield="${x.id}"] [data-label]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}
+      const c=addChoice();
+      const types=[['text','حقل نصي'],['secret','حقل سري'],['link','رابط'],['note','ملاحظة']];
+      let opts;
+      if(building||sec.kind==='bitwarden')
+        opts=types.map(([t,n])=>[n+(c.type===t?' ✓':''),t+':x',c.type===t?'p':'']);
+      else opts=[...types.map(([t,n])=>[n+' — لهذه البطاقة'+(c.type===t&&c.scope==='x'?' ✓':''),t+':x',c.type===t&&c.scope==='x'?'p':'']),
+                 ...types.map(([t,n])=>[n+' — قالب للمجلد'+(c.type===t&&c.scope==='t'?' ✓':''),t+':t',c.type===t&&c.scope==='t'?'p':''])];
+      const r=await ask('ما الذي تريد إضافته؟ القالب يثبت الحقل فارغاً في كل بطاقة جديدة، والمحتوى يبقى لكل بطاقة وحدها.',[...opts,['إلغاء',null]]);
+      if(!r)return;
+      const [type,scope]=r.split(':');insertField(type,scope,null);
     }
     if(m==='save'){
       let newTpl=null;
       if(building){
         const badB=[...box.querySelectorAll('[data-brow]')].find(r=>r.dataset.id!=='name'&&!r.querySelector('[data-blabel]').value.trim());
-        if(badB){const inp=badB.querySelector('[data-blabel]');inp.scrollIntoView({block:'center'});inp.focus();return toast('اكتب اسم الحقل، أو احذف الحقل')}
+        if(badB){const inp=badB.querySelector('[data-blabel]');inp.scrollIntoView({behavior:'smooth',block:'nearest'});setTimeout(()=>inp.focus({preventScroll:true}),320);return toast('اكتب اسم الحقل، أو احذف الحقل')}
         const rows=[...box.querySelectorAll('[data-brow]')].map(r=>({id:r.dataset.id,
           label:r.querySelector('[data-blabel]').value.trim(),secret:r.dataset.secret==='1',kind:r.dataset.kind||'',
           value:r.querySelector('[data-bv]').value.trim()})).filter(x=>x.label||x.id==='name');
@@ -2172,7 +2195,7 @@ function accForm(folderId,accId){
         rows.forEach(x=>a.values[x.id]=x.value);
       }else{
         const badL=box.querySelector('[data-tlabel],[data-xlabel],[data-label]')&&[...box.querySelectorAll('[data-tlabel],[data-xlabel],[data-label]')].find(i=>!i.value.trim());
-        if(badL){badL.scrollIntoView({block:'center'});badL.focus();return toast('اكتب اسم الحقل، أو احذف الحقل')}
+        if(badL){badL.scrollIntoView({behavior:'smooth',block:'nearest'});setTimeout(()=>badL.focus({preventScroll:true}),320);return toast('اكتب اسم الحقل، أو احذف الحقل')}
         box.querySelectorAll('[data-v]').forEach(i=>a.values[i.dataset.v]=i.value.trim());
         if(!a.values.name)return toast('اكتب عنوان البطاقة');
         a.fieldLabels=a.fieldLabels||{};
@@ -2187,7 +2210,7 @@ function accForm(folderId,accId){
           ...extraDom.map(x=>({id:x.id,label:x.label,oldLabel:x.prevLabel,value:x.value}))];
         const renBad=entries.find((x,i)=>normVal(x.value)&&x.oldLabel&&normLabel(x.oldLabel)!==normLabel(x.label)&&
           entries.some((y,j)=>j!==i&&exactKey(y.label,y.value)===exactKey(x.label,x.value)));
-        if(renBad)return toast('أكو حقل بنفس الاسم والقيمة، غيّر الاسم أو القيمة');
+        if(renBad)return toast('يوجد حقل بالاسم والقيمة نفسيهما، غيّر الاسم أو القيمة');
         const changed=[];
         box.querySelectorAll('[data-trow]').forEach(r=>{const li=r.querySelector('[data-tlabel]');
           if(!li)return;const id=r.dataset.trow,base=tpl.fields.find(x=>x.id===id);
@@ -2210,7 +2233,7 @@ function accForm(folderId,accId){
          newFields.filter(x=>x.scope!=='t').forEach(x=>{const k=exactKey(x.label,x.value);
            if(normVal(x.value)&&seen.has(k)){dropped++;return}
            seen.add(k);a.extra.push({id:x.id,label:x.label,secret:x.secret,...(x.kind?{kind:x.kind}:{}),value:x.value})});
-         if(dropped)toast('أكو حقل بنفس الاسم والقيمة، ما انضاف مكرر')}
+         if(dropped)toast('يوجد حقل بالاسم والقيمة نفسيهما، فلم يُضف مكرراً')}
       }
       {const domOrder=[...box.querySelectorAll('#fields .frow')].map(r=>r.dataset.oid).filter(Boolean);
         const defOrder=building
@@ -2264,27 +2287,27 @@ function tplForm(f){
     if(k==='cancel')return tryClose();
     if(k==='up'||k==='down'){const j=i+(k==='up'?-1:1);if(j<0||j>=t.fields.length)return;[t.fields[i],t.fields[j]]=[t.fields[j],t.fields[i]]}
     else if(k==='del'){if(!await yes(`حذف حقل «${t.fields[i].label}» من القالب؟ بياناته تبقى محفوظة ولا تظهر.`,'حذف'))return;t.fields.splice(i,1)}
-    else if(k==='add'||k==='addS'){t.fields.push({id:'c'+uid(),label:'',hidden:false,secret:k==='addS'});modal.dirty=true;draw();const inp=box.querySelector(`[data-l="${t.fields.length-1}"]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}return}
+    else if(k==='add'||k==='addS'){t.fields.push({id:'c'+uid(),label:'',hidden:false,secret:k==='addS'});modal.dirty=true;draw();const inp=box.querySelector(`[data-l="${t.fields.length-1}"]`);if(inp){inp.scrollIntoView({behavior:'smooth',block:'nearest'});setTimeout(()=>inp.focus({preventScroll:true}),320)}return}
     else if(k==='save'){
       const o=cur.dur, changed=(o.mode!==t.dur.mode||(t.dur.mode==='custom'&&o.days!==t.dur.days));
       let all=false;
       if(changed){const r=await ask('تغيرت طريقة حساب المدة. متى تطبق على البطاقات الحالية؟',[['من التجديد القادم','next','p'],['طبّق على الكل الآن','all'],['إلغاء',null]]);if(!r)return;all=r==='all'}
       const badI=t.fields.findIndex(x=>!x.label.trim());
-      if(badI>=0){const inp=box.querySelector(`[data-l="${badI}"]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}return toast('اكتب اسم الحقل، أو احذف الحقل')}
+      if(badI>=0){const inp=box.querySelector(`[data-l="${badI}"]`);if(inp){inp.scrollIntoView({behavior:'smooth',block:'nearest'});setTimeout(()=>inp.focus({preventScroll:true}),320)}return toast('اكتب اسم الحقل، أو احذف الحقل')}
       t.fields.forEach(x=>x.label=x.label.trim());
       const dupLbl=t.fields.some((x,i)=>x.id!=='name'&&t.fields.some((y,j)=>j!==i&&y.id!=='name'&&normLabel(y.label)===normLabel(x.label)));
       ensureTpls(f);f.tpls.item=t;syncTpl(f);f.updated=Date.now();
       if(all)DB.accounts.filter(a=>a.folder===f.id&&a.end&&!a.dur&&!a.endManual&&a.start).forEach(a=>{a.end=calcEnd(a.start,t.dur,a.count);a.updated=Date.now()});
-      save();closeModal();render();return toast(dupLbl?'تم حفظ القالب — تنبيه: أكو حقلين بنفس الاسم':'تم حفظ القالب');
+      save();closeModal();render();return toast(dupLbl?'تم حفظ القالب — تنبيه: يوجد حقلان بالاسم نفسه':'تم حفظ القالب');
     }
-    modal.dirty=true;draw();
+    modal.dirty=true;{const y=box.scrollTop;draw();box.scrollTop=y}
   };
 }
 
 /* ---------- إدارة الأقسام ---------- */
 function secMgr(){
   const draw=()=>{
-    $('#box').innerHTML=`<h3>الأقسام</h3><small>الأساسية وMD Bitwarden ثابتة لا تُحذف ولا تُعدل. باقي أقسامي: اسحب وأفلت للترتيب، أو استخدم الأسهم، وعدّل وأخفِ واحذف براحتك.</small>`+
+    $('#box').innerHTML=`<h3>الأقسام</h3><small>الأساسية وMD Bitwarden ثابتة لا تُحذف ولا تُعدل. باقي أقسامي: اسحب وأفلت للترتيب، أو استخدم الأسهم، وعدّل وأخفِ واحذف كما تشاء.</small>`+
     DB.sections.map((x,i)=>{const fx=isFixedSec(x)||isBwSec(x);
       return `<div class="card${fx?'':' dragrow'}" ${fx?'':`data-drag="${i}"`}><div class="row"><span class="chip">${ic(secIcon(x))}</span><b style="flex:1">${esc(x.name)}${x.hidden?' <small>(مخفي)</small>':''}</b>${fx?'<span class="fixedtag">ثابت</span>':`<button class="i" data-s="up" data-i="${i}" aria-label="أعلى">${ic('up')}</button><button class="i" data-s="down" data-i="${i}" aria-label="أسفل">${ic('down')}</button>`}</div>
       ${fx?'':`<div class="grid"><button data-s="ren" data-i="${i}">تغيير الاسم</button><button data-s="icon" data-i="${i}">الأيقونة</button><button data-s="hide" data-i="${i}">${x.hidden?'إظهار':'إخفاء'}</button><button data-s="clone" data-i="${i}">استنساخ بلا بيانات</button><button class="d" data-s="del" data-i="${i}">حذف</button></div>`}</div>`}).join('')+
@@ -2301,7 +2324,7 @@ function secMgr(){
         const move=ev=>{if(!armed){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>12){clearTimeout(t);cleanup()}return}
           if(Math.abs(ev.clientY-curY)>6)dragging=true;
           if(dragging){ev.preventDefault();curY=dragMove(el,el.parentNode,curY,ev.clientY)}};
-        const up=()=>{clearTimeout(t);cleanup();dragLock=false;el.classList.remove('dragging');el.style.transform='';
+        const up=()=>{clearTimeout(t);cleanup();dragLock=false;dragClearLine(el.parentNode);el.classList.remove('dragging');el.style.transform='';
           if(dragging){const ids=[...el.parentNode.querySelectorAll('[data-drag]')].map(x=>DB.sections[+x.dataset.drag].id);
             DB.sections=[...DB.sections.slice(0,5),...ids.map(id=>DB.sections.find(x=>x.id===id))];
             save();render();draw();toast('حُفظ ترتيب الأقسام')}};
@@ -2548,7 +2571,7 @@ async function bwImportFile(file){
   /* المحذوف بـBitwarden: يسأل قبل حذفه هنا، واليدوي بلا bwId لا يمس */
   const missing=DB.accounts.filter(a=>a.bwId&&!seenBw.has(a.bwId)&&folOf(a.folder)&&folOf(a.folder).sec===sec.id);
   let deleted=0;
-  if(missing.length&&await yes(`عندك ${missing.length} بطاقة مستوردة ما عادت موجودة بملف Bitwarden. حذفها من هنا أيضاً؟`,'حذفها')){
+  if(missing.length&&await yes(`توجد ${missing.length} بطاقة مستوردة لم تعد موجودة في ملف Bitwarden. حذفها من هنا أيضاً؟`,'حذفها')){
     const ids=new Set(missing.map(a=>a.id));deleted=missing.length;
     missing.forEach(a=>tomb(a.id,'acc'));DB.accounts=DB.accounts.filter(a=>!ids.has(a.id));
     const fileFolIds=new Set(bwFolders.map(x=>x.id));
@@ -2559,7 +2582,7 @@ async function bwImportFile(file){
   }
   save();render();
   const listHtml=(t,arr)=>arr.length?`<h3>${t} (${arr.length})</h3><small>${arr.map(x=>esc(x)).join('<br>')}</small>`:'';
-  openModal(`<h3>تم استيراد Bitwarden</h3><small>بالملف ${items.length} عنصراً: أُضيفت ${added} بطاقة وحُدّثت ${updated}، ومجلدات جديدة ${newFols}${deleted?`، وحُذفت ${deleted} محذوفة هناك بموافقتك`:''}. المجموع المستورد والمحدّث يساوي عناصر الملف كلها بما فيها بطاقات الدفع، فلا يضيع شيء بصمت. ملف التصدير غير مشفر ويحتوي كلمات مرورك، احذفه الآن من هاتفك.</small>${listHtml('مدموجة بالاسم والسبب',mergedList)}${listHtml('رجعت من الأرشيف لأنها موجودة بالملف',restoredList)}<div class="grid"><button class="p" id="bwx">فهمت</button></div>`,{pos:'center'});
+  openModal(`<h3>تم استيراد Bitwarden</h3><small>في الملف ${items.length} عنصراً: أُضيفت ${added} بطاقة وحُدّثت ${updated}، ومجلدات جديدة ${newFols}${deleted?`، وحُذفت ${deleted} محذوفة هناك بموافقتك`:''}. المجموع المستورد والمحدّث يساوي عناصر الملف كلها بما فيها بطاقات الدفع، فلا يضيع شيء بصمت. ملف التصدير غير مشفر ويحتوي كلمات مرورك، احذفه الآن من هاتفك.</small>${listHtml('مدموجة بالاسم والسبب',mergedList)}${listHtml('عادت من الأرشيف لأنها موجودة بالملف',restoredList)}<div class="grid"><button class="p" id="bwx">فهمت</button></div>`,{pos:'center'});
   $('#bwx').onclick=closeModal;
 }
 
@@ -2857,7 +2880,7 @@ const isTextField=el=>el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!['ch
    بمعرّفه أو بصفة بياناته وترتيبه بين أشباهه، لا بالعنصر القديم فقط */
 function fieldKey(el){
   if(el.id)return '#'+CSS.escape(el.id);
-  for(const at of ['data-v','data-xv','data-bv','data-xlabel','data-blabel','data-tlabel','name']){
+  for(const at of ['data-v','data-xv','data-bv','data-nv','data-xlabel','data-blabel','data-tlabel','data-label','data-l','name']){
     if(el.hasAttribute(at)){
       const sel=el.tagName.toLowerCase()+'['+at+'="'+CSS.escape(el.getAttribute(at))+'"]';
       const all=[...document.querySelectorAll(sel)];
@@ -2993,7 +3016,7 @@ function syncBtnLabel(){const sy=DB.settings.sync||{};
   if(!sy.url||!sy.pass)return'المزامنة غير مهيأة، اضغط للتجربة أو هيئها من الإعدادات';
   if(syncBusy)return'جارٍ المزامنة';
   if(sy.failed)return'فشلت المزامنة، اضغط للمحاولة من جديد';
-  if(sy.pending||!sy.last)return'عندك تعديلات لم تُزامن، اضغط للمزامنة الآن';
+  if(sy.pending||!sy.last)return'توجد تعديلات لم تُزامن، اضغط للمزامنة الآن';
   return'المزامنة كاملة، اضغط للمزامنة الآن'}
 function homeSyncBtn(){return `<button class="i c-sync${syncBusy?' busy':''}" id="homeSyncBtn" data-a="syncNow" aria-label="${syncBtnLabel()}" title="${syncBtnLabel()}">${ic('renew')}<span class="syncdot ${syncDotCls()}"></span></button>`}
 function paintSyncDot(){const b=$('#homeSyncBtn');if(!b)return;
@@ -3203,7 +3226,7 @@ function syncHelp(){
   <li>اضغط «حفظ المزامنة» ثم «مزامنة الآن» مباشرة، حتى ترتبط المزامنة بكلمة مرورك من أول مرة. بعدها المزامنة التلقائية عند الفتح وبعد التعديل إن بقيت مفعّلة.</li>
   <li>على أي جهاز ثانٍ: حط نفس الرابط ونفس كلمة المرور، واضغط «مزامنة الآن»، فتنزل بياناتك.</li>
   </ol>
-  <small>إن عندك سكربت قديم أصلاً: الصق الكود الجديد فوق القديم بمشروعه، ثم «نشر» ← «إدارة عمليات النشر» ← تعديل ← إصدار جديد ← نشر، فيبقى نفس الرابط ونفس كلمة المرور وتُهاجر النسخة القديمة لملف Drive. كل مستخدم يربط حسابه هو بنفس الخطوات. لتغيير كلمة المرور لاحقاً: شغّل دالة resetSync من محرر السكربت، ثم زامن بالكلمة الجديدة.</small>
+  <small>إن كان لديك سكربت قديم أصلاً: الصق الكود الجديد فوق القديم بمشروعه، ثم «نشر» ← «إدارة عمليات النشر» ← تعديل ← إصدار جديد ← نشر، فيبقى نفس الرابط ونفس كلمة المرور وتُهاجر النسخة القديمة لملف Drive. كل مستخدم يربط حسابه هو بنفس الخطوات. لتغيير كلمة المرور لاحقاً: شغّل دالة resetSync من محرر السكربت، ثم زامن بالكلمة الجديدة.</small>
   <label>كود المزامنة (Apps Script)</label>
   <div class="synccode">${esc(SYNC_SCRIPT)}</div>
   <div class="grid"><button class="p" id="syncCopy">نسخ الكود</button><button id="syncX">إغلاق</button></div>`);
@@ -3333,7 +3356,7 @@ function selArchive(){const g=selGroups(),restore=selAllArchived(g),now=Date.now
   selFinish(restore?'رُجع المحدد من الأرشيف':'أُرشف المحدد: '+selSummary(g)+(g.rem.length?'، والتذكيرات أُكملت':''))}
 function selMove(){const g=selGroups(),types=Object.keys(g).filter(t=>g[t].length);
   if(!types.length)return;
-  if(types.length>1)return toast('النقل لنوع واحد كل مرة: حدد بطاقات وحدها أو ملاحظات وحدها أو تذكيرات أو مجلدات');
+  if(types.length>1)return toast('النقل لنوع واحد كل مرة: حدّد بطاقات وحدها أو ملاحظات وحدها أو تذكيرات أو مجلدات');
   const t=types[0],ids=g[t];
   if(t==='sec')return toast('الأقسام تترتب بالسحب من ترتيب الأقسام، ما تنتقل لمكان ثانٍ');
   let dests=[],apply=null;
@@ -3438,7 +3461,7 @@ function accMenu(id){const a=accOf(id);if(!a)return;
 /* ---------- الأحداث ---------- */
 /* v1.7.0 سرعة: إكمال/إخفاء التذكير يرسم القائمة فقط لا الصفحة كلها */
 function refreshRemList(){const r=$('#remres');if(r){r.innerHTML=remindersBody();return}
-  const p=$('#planres');if(p){p.innerHTML=plannerBody();return}render()}
+  const p=$('#planres');if(p){p.innerHTML=plannerBody();planObserve();return}render()}
 const A={
   back,
   selStart:()=>{selMode=true;selIds.clear();render();
@@ -3489,8 +3512,8 @@ const A={
     if(window.AndroidBridge&&AndroidBridge.openPhone){AndroidBridge.openPhone(ph,r);return}
     /* بالمتصفح لا يمكن التمييز بين واتساب العادي والأعمال */
     window.open(r==='call'?'tel:+'+ph:r==='tg'?'https://t.me/+'+ph:'https://wa.me/'+ph,'_blank')},
-  clearF:()=>{filt={sec:'',fol:'',st:'',days:'',owner:''};q='';render()},
-  expired:()=>{filt.st='expired';showF=true;render()},
+  clearF:()=>{filt={sec:'',fol:'',st:'',days:'',owner:''};q='';showF=false;render()},
+  expired:()=>go('expired'),
   addSec:()=>prompt2('اسم القسم الجديد','',n=>{const sec={id:uid(),name:n,hidden:false};DB.sections.push(sec);save();render();pickSecIcon(sec)}),
   addDirect:()=>accForm(sysFolOf(cur().id).id,null),
   tplDirect:()=>tplForm(sysFolOf(cur().id)),
@@ -3519,12 +3542,12 @@ const A={
   theme:(id,b)=>{draft().theme=id;segPick(b);applyTheme()},
   noteFont:(id,b)=>{draft().noteFont=id;segPick(b)},
   noteFontOne:id=>{const n=noteOf(id||cur().id);if(!n)return;
-    openModal(`<div class="sheetmenu"><div class="mhead"><span class="chip" style="background:#fef3c7;color:#b45309">${ic('font')}</span><div><b>حجم خط هذه الملاحظة</b><small>تعديلها يغلب الافتراضي العام، وينحفظ ويدخل النسخ والمزامنة.</small></div></div><div class="mgroup"><div class="mgrid">${[['','الافتراضي العام'],['s','صغير'],['m','متوسط'],['l','كبير']].map(([v,t])=>`<button data-nf="${v}" class="${(n.fontSize||'')===v?'p':''}">${t}${(n.fontSize||'')===v?' ✓':''}</button>`).join('')}</div></div></div>`,{pos:'top'});
+    openModal(`<div class="sheetmenu"><div class="mhead"><span class="chip" style="background:#fef3c7;color:#b45309">${ic('font')}</span><div><b>حجم خط هذه الملاحظة</b><small>تعديلها يغلب الافتراضي العام، ويُحفظ ويدخل النسخ والمزامنة.</small></div></div><div class="mgroup"><div class="mgrid">${[['','الافتراضي العام'],['s','صغير'],['m','متوسط'],['l','كبير']].map(([v,t])=>`<button data-nf="${v}" class="${(n.fontSize||'')===v?'p':''}">${t}${(n.fontSize||'')===v?' ✓':''}</button>`).join('')}</div></div></div>`,{pos:'top'});
     $('#box').onclick=e=>{const b=e.target.closest('[data-nf]');if(!b)return;n.fontSize=b.dataset.nf;n.updated=Date.now();save();closeModal();render()}},
   togChecklist:id=>{const n=noteOf(id||cur().id);if(!n)return;
-    if((pendingTasks.get(n.id)||new Set()).size)return toast('عندك مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');
-    if(n.checklist){noteToText(n);toast('رجعت نصاً عادياً')}
-    else{noteToTasks(n);toast('صارت قائمة مهام، النقطة تنهي المهمة والعنوان ينتهي بنقطتين :')}
+    if((pendingTasks.get(n.id)||new Set()).size)return toast('توجد مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');
+    if(n.checklist){noteToText(n);toast('عادت نصاً عادياً')}
+    else{noteToTasks(n);toast('أصبحت قائمة مهام، النقطة تنهي المهمة والعنوان ينتهي بنقطتين :')}
     n.updated=Date.now();save();render()},
   togNumbered:id=>{const n=noteOf(id||cur().id);if(!n)return;n.numbered=!n.numbered;n.updated=Date.now();save();render()},
   taskPend:id=>{const n=noteOf(cur().id);if(!n)return;
@@ -3621,7 +3644,7 @@ const A={
   noteFilter:id=>{noteFolFilter=id;const el=$('#noteres');if(el)el.innerHTML=notesBody();else render()},
   addNote:()=>newNotePrompt(''),
   addNoteFol:()=>newNotePrompt(cur().id),
-  editNote:id=>{const nid=id||cur().id;if((pendingTasks.get(nid)||new Set()).size)return toast('عندك مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');noteForm(nid)},
+  editNote:id=>{const nid=id||cur().id;if((pendingTasks.get(nid)||new Set()).size)return toast('توجد مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');noteForm(nid)},
   noteSave:()=>noteSaveEdit(),
   noteCancel:()=>noteCancelEdit(),
   remNoteSave:()=>remNoteSaveEdit(),
@@ -3653,14 +3676,15 @@ const A={
     <div class="grid"><button class="p" id="icSave">حفظ الرابط</button><button id="icAuto">تلقائية</button><button id="icX">إلغاء</button></div>`,{pos:'top'});
     $('#box').onclick=e=>{const b=e.target.closest('[data-ic]');if(b){a.icon=b.dataset.ic;a.iconUrl='';a.updated=Date.now();save();closeModal();render();toast('حُفظت الأيقونة');return}
       if(e.target.id==='icSave'){const v=$('#icUrl').value.trim();a.iconUrl=v;if(v)a.icon='';a.updated=Date.now();save();closeModal();render();toast('حُفظت الأيقونة')}
-      else if(e.target.id==='icAuto'){a.icon='';a.iconUrl='';a.updated=Date.now();save();closeModal();render();toast('رجعت الأيقونة تلقائية')}
+      else if(e.target.id==='icAuto'){a.icon='';a.iconUrl='';a.updated=Date.now();save();closeModal();render();toast('عادت الأيقونة تلقائية')}
       else if(e.target.id==='icX')closeModal()}},
   totpSet:id=>{const a=accOf(id||cur().id);if(!a)return;openModal(`<h3>رمز التحقق TOTP</h3><label>المفتاح السري (Base32)</label><input id="tv" name="mdsubnest-totp-field" dir="ltr" value="${esc(a.totp||'')}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true"><div class="grid"><button class="p" id="tok">حفظ</button><button id="tx">إلغاء</button></div>`,{pos:'top'});
     $('#tx').onclick=closeModal;$('#tok').onclick=()=>{a.totp=$('#tv').value.trim();a.updated=Date.now();save();closeModal();render();toast(a.totp?'حُفظ مفتاح TOTP':'حُذف مفتاح TOTP')}},
   copyTotp:async()=>{try{copy(await totpCode(accOf(cur().id).totp))}catch(e){toast('مفتاح TOTP غير صالح')}},
-  planner:()=>go('planner'),
+  planner:()=>{planShown=PLAN_BATCH;go('planner')},
   planSend:id=>{const a=accOf(id);if(a)renewSendModal(a)},
-  planFilter:id=>{planFilter=id;const el=$('#planres');if(el)el.innerHTML=plannerBody();else render()},
+  planFilter:id=>{planFilter=id;planShown=PLAN_BATCH;const el=$('#planres');if(el){el.innerHTML=plannerBody();planObserve()}else render()},
+  planMore:()=>{planShown+=PLAN_BATCH;const el=$('#planres');if(el){el.innerHTML=plannerBody();planObserve()}},
   planSnooze:id=>{const [k,i]=String(id).split(':');snoozeModal(k,i)},
   addRem:()=>remForm(null),
   remLists:()=>remListsModal(),
@@ -3720,7 +3744,17 @@ function saveDragOrder(item,parent){
     save();toast(grp==='2'?'حُفظ ترتيب المثبتات':'حُفظ الترتيب');
   }
 }
+function dragClearLine(parent){if(parent)parent.querySelectorAll('.dragline-before,.dragline-after').forEach(x=>x.classList.remove('dragline-before','dragline-after'))}
+let dragScrollAt=0;
+function dragAutoScroll(clientY){
+  const now=Date.now();if(now-dragScrollAt<50)return 0;dragScrollAt=now;
+  const edge=64,step=18;let dy=0;
+  if(clientY<edge)dy=-step;else if(clientY>innerHeight-edge)dy=step;else return 0;
+  const modalEl=document.querySelector('#modal.open #box, #box');
+  if(modal&&modalEl&&modalEl.scrollHeight>modalEl.clientHeight){modalEl.scrollTop+=dy;return dy}
+  scrollBy(0,dy);return dy}
 function dragMove(item,parent,startY,clientY){
+  startY+=dragAutoScroll(clientY);
   item.style.transform=`translateY(${clientY-startY}px)`;
   const r=item.getBoundingClientRect(),mid=r.top+r.height/2;
   const list=[...parent.children].filter(x=>x===item||(item.dataset.dragitem?x.dataset.dragitem===item.dataset.dragitem:x.matches('[data-drag]')));
@@ -3734,6 +3768,7 @@ function dragMove(item,parent,startY,clientY){
       if(sibIdx>idx)parent.insertBefore(item,sib.nextSibling);else parent.insertBefore(item,sib);
       startY+=item.offsetTop-before;
       item.style.transform=`translateY(${clientY-startY}px)`;
+      dragClearLine(parent);item.classList.add(sibIdx>idx?'dragline-after':'dragline-before');
       break;
     }
   }
@@ -3746,7 +3781,7 @@ document.addEventListener('pointerdown',e=>{
   e.preventDefault();e.stopPropagation();
   const parent=item.parentNode;let startY=e.clientY,moved=false;
   dragLock=true;item.classList.add('dragging');
-  const move=ev=>{if(Math.abs(ev.clientY-startY)>4)moved=true;
+  const move=ev=>{if(Math.abs(ev.clientY-startY)>4)moved=true;startY+=dragAutoScroll(ev.clientY);
     const list=[...parent.children].filter(x=>x===item||x.matches('.frow'));
     item.style.transform=`translateY(${ev.clientY-startY}px)`;
     const r=item.getBoundingClientRect(),mid=r.top+r.height/2,idx=list.indexOf(item);
@@ -3755,9 +3790,10 @@ document.addEventListener('pointerdown',e=>{
       if(sibIdx>idx&&mid>smid||sibIdx<idx&&mid<smid){
         const before=item.offsetTop;
         if(sibIdx>idx)parent.insertBefore(item,sib.nextSibling);else parent.insertBefore(item,sib);
-        startY+=item.offsetTop-before;item.style.transform=`translateY(${ev.clientY-startY}px)`;break}}};
+        startY+=item.offsetTop-before;item.style.transform=`translateY(${ev.clientY-startY}px)`;
+        dragClearLine(parent);item.classList.add(sibIdx>idx?'dragline-after':'dragline-before');break}}};
   const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
-    dragLock=false;item.style.transform='';item.classList.remove('dragging');if(moved&&modal)modal.dirty=true};
+    dragLock=false;item.style.transform='';item.classList.remove('dragging');dragClearLine(parent);if(moved&&modal)modal.dirty=true};
   document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 });
 let lpT=null,lpFired=false,lpX=0,lpY=0,lpItem=null,lpBtn=null,lpArmed=false,lpDragging=false,lpStartY=0,lpMoved=false,dragLock=false,lpSuppressUntil=0;
@@ -3795,7 +3831,7 @@ $('#app').addEventListener('pointermove',e=>{
    الإلغاء من النظام لا يفتح خيارات ولا يحفظ ترتيباً نصف مكتمل. */
 function lpEnd(cancelled){
   clearTimeout(lpT);dragLock=false;
-  if(lpItem)lpItem.classList.remove('dragging');
+  if(lpItem){lpItem.classList.remove('dragging');dragClearLine(lpItem.parentNode)}
   if(lpFired||lpDragging)lpSuppressUntil=Date.now()+600; /* نقرة نفس اللمسة فقط، لا النقرة التالية */
   if(!cancelled&&lpDragging&&lpItem){lpItem.style.transform='';lpItem.style.touchAction='';saveDragOrder(lpItem,lpItem.parentNode)}
   else if(lpItem){lpItem.style.transform='';lpItem.style.touchAction=''}
@@ -3809,6 +3845,8 @@ function lpEnd(cancelled){
 }
 $('#app').addEventListener('pointerup',()=>lpEnd(false));
 $('#app').addEventListener('pointercancel',()=>lpEnd(true));
+addEventListener('pointerup',()=>{if(lpArmed||lpDragging)lpEnd(false)});
+addEventListener('pointercancel',()=>{if(lpArmed||lpDragging)lpEnd(true)});
 $('#app').addEventListener('contextmenu',e=>{if(selMode||e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-a="remEdit"],[data-longnote]'))e.preventDefault()});
 /* بعد الضغط المتواصل اللمس للسحب لا للتمرير: منع التمرير من سرقته وإلغاء المؤشر */
 document.addEventListener('touchmove',e=>{if(dragLock)e.preventDefault()},{passive:false});
@@ -3847,7 +3885,7 @@ $('#app').addEventListener('input',e=>{if(cur().s==='settings'){const d=draft(),
   if(id==='nq'){noteQ=val;const r=$('#noteres');if(r)r.innerHTML=notesBody()}
   if(id==='rq'){remQ=val;const r=$('#remres');if(r)r.innerHTML=remindersBody()}
   if(id==='archq'){archQ=val;const r=$('#archres');if(r)r.innerHTML=archiveBody()}
-  if(id==='pq'){planQ=val;const r=$('#planres');if(r)r.innerHTML=plannerBody()}},120)});
+  if(id==='pq'){planQ=val;planShown=PLAN_BATCH;const r=$('#planres');if(r){r.innerHTML=plannerBody();planObserve()}}},120)});
 $('#app').addEventListener('change',e=>{const x=e.target;
   if(x.dataset.f){filt[x.dataset.f]=x.value;if(x.dataset.f==='sec')filt.fol='';render()}
 });
@@ -3871,11 +3909,11 @@ async function checkUpdates(manual){
     const info=await r.json();
     try{localStorage.setItem('subskeeper.updcheck',String(Date.now()))}catch(e){}
     if(info.version&&cmpVer(info.version,VER)>0){
-      const v=await ask(`يوجد إصدار أحدث: ${info.version} (عندك ${VER}). تنزيله الآن؟`,[['تنزيل','dl','p'],['لاحقاً',null]]);
+      const v=await ask(`يوجد إصدار أحدث: ${info.version} (لديك ${VER}). تنزيله الآن؟`,[['تنزيل','dl','p'],['لاحقاً',null]]);
       if(v==='dl'){const url=info.url||APK_URL;
         if(window.AndroidBridge&&AndroidBridge.downloadUpdate)AndroidBridge.downloadUpdate(url,'MD-SubNest.apk');
         else window.open(url,'_blank');}
-    }else if(manual)toast('عندك أحدث إصدار');
+    }else if(manual)toast('لديك أحدث إصدار');
   }catch(e){if(manual)toast('تعذر التحقق من التحديثات، تأكد من الإنترنت')}
   if(b){b.disabled=false;b.textContent='التحقق من التحديثات'}
 }
