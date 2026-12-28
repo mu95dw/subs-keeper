@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.6', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.7', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -849,10 +849,32 @@ let stack=[{s:'home',y:0}], shortcutRoot=false, q='', filt={sec:'',fol:'',st:'',
 const cur=()=>stack[stack.length-1];
 /* كل قسم ومجلد وقائمة تحفظ موضع تمريرها، والعودة منها ترجع لنفس الموضع لا للبداية */
 addEventListener('scroll',()=>{if(!modal){const c=cur();if(c)c.y=scrollY}},{passive:true});
+/* v2.0.7 البحث يبقى عند الرجوع: كل شاشة بالكومة تحفظ بحثها ونتائجها
+   ودفعاتها وموضعها، فالضغط على نتيجة ثم الرجوع يرجع لنفس البحث
+   والنتائج والموضع، لا لصفحة بلا بحث يعيد كتابته من جديد */
+let searchNoFocus=false;
+function snapSearch(c){if(c)c.qs={searchOpen,q,folQ,noteQ,remQ,planQ,archQ,folType,
+  noteFolFilter,remListFilter,showDoneRem,planFilter,planShown,
+  listShown:{...listShown},showF,filt:{...filt}}}
+function resetSearchState(){searchOpen=false;q='';folQ='';noteQ='';remQ='';planQ='';archQ='';
+  folType='all';noteFolFilter='all';remListFilter='all';showDoneRem=false;
+  planFilter='all';planShown=60;listShown={};showF=false;
+  filt={sec:'',fol:'',st:'',days:'',owner:''}}
+function restoreSearch(c){const t=c&&c.qs;if(!t){resetSearchState();return}
+  searchOpen=!!t.searchOpen;q=t.q||'';folQ=t.folQ||'';noteQ=t.noteQ||'';
+  remQ=t.remQ||'';planQ=t.planQ||'';archQ=t.archQ||'';folType=t.folType||'all';
+  noteFolFilter=t.noteFolFilter||'all';remListFilter=t.remListFilter||'all';
+  showDoneRem=!!t.showDoneRem;planFilter=t.planFilter||'all';
+  planShown=t.planShown||60;listShown={...(t.listShown||{})};
+  showF=!!t.showF;filt={...(t.filt||{sec:'',fol:'',st:'',days:'',owner:''})};
+  searchNoFocus=true}
 async function go(s,id){if(s!=='settings'&&!await leaveSettingsGuard())return;
   if(s==='settings'){setDraft=null;setDirty=false;syncEdit=false}
-  if(!(s==='note'&&cur().s==='note'&&cur().id===id)&&!await leaveNoteGuard())return;cur().y=scrollY;if(!(cur().s===s&&cur().id===id))stack.push({s,id,y:0});shown.clear();searchOpen=false;selMode=false;selIds.clear();listShown={};if(s==='fol'){folQ='';folType='all'}render();scrollTo(0,0)}
-async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(cur().s==='remNoteEdit')return remNoteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard(true))return;stack.pop();shown.clear();searchOpen=false;selMode=false;selIds.clear();listShown={};render()}
+  if(!(s==='note'&&cur().s==='note'&&cur().id===id)&&!await leaveNoteGuard())return;
+  if(cur().s===s&&cur().id===id){render();return}
+  cur().y=scrollY;snapSearch(cur());stack.push({s,id,y:0});
+  shown.clear();selMode=false;selIds.clear();resetSearchState();render();scrollTo(0,0)}
+async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(cur().s==='remNoteEdit')return remNoteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard(true))return;stack.pop();shown.clear();selMode=false;selIds.clear();restoreSearch(cur());render()}
 const shown=new Set();
 let exiting=false;
 async function onBack(){
@@ -863,7 +885,7 @@ async function onBack(){
   if(cur().s==='remNoteEdit')return remNoteCancelEdit();
   if(modal)return tryClose();
   if(selMode){selExit();return}
-  if(searchOpen||q||folQ||noteQ||remQ||planQ||showF||filt.sec||filt.fol||filt.st||filt.days||filt.owner){searchOpen=false;q='';folQ='';noteQ='';remQ='';planQ='';showF=false;filt={sec:'',fol:'',st:'',days:'',owner:''};render();return}
+  if(searchOpen||q||folQ||noteQ||remQ||planQ||archQ||showF||filt.sec||filt.fol||filt.st||filt.days||filt.owner){resetSearchState();snapSearch(cur());render();return}
   if(stack.length>1)return back();
   if(!await leaveSettingsGuard())return;
   if(!await leaveNoteGuard(true))return;
@@ -912,7 +934,7 @@ const secIcon=s=>s.icon&&I[s.icon]?s.icon:s.kind==='mysubs'?'nest':s.kind==='acc
 /* v1.7.3 أيقونات: بلا رابط حقيقي لا أيقونة تقديرية من الاسم أو المجلد
    أو البريد — حرف أول جميل فقط، حتى لا تظهر Google لبطاقة ليست Google */
 /* أيقونات رسمية مؤكدة المصدر للعلامات المعروفة؛ غيرها من نطاق الموقع نفسه */
-const OFFICIAL_ICONS={'asiacell.com':'https://mma.prnewswire.com/media/2832700/Asiacell_logo.jpg','zain.com':'https://www.zain.com/favicon.ico','netflix.com':'https://www.netflix.com/favicon.ico','tod.tv':'https://www.tod.tv/favicon.ico','google.com':'https://www.google.com/favicon.ico','youtube.com':'https://www.youtube.com/favicon.ico','facebook.com':'https://www.facebook.com/favicon.ico','instagram.com':'https://www.instagram.com/favicon.ico','whatsapp.com':'https://www.whatsapp.com/favicon.ico','telegram.org':'https://telegram.org/favicon.ico','spotify.com':'https://www.spotify.com/favicon.ico','microsoft.com':'https://www.microsoft.com/favicon.ico','apple.com':'https://www.apple.com/favicon.ico','bitwarden.com':'https://bitwarden.com/favicon.ico','github.com':'https://github.com/favicon.ico','osnplus.com':'https://www.osnplus.com/favicon.ico','osn.com':'https://www.osnplus.com/favicon.ico','oodi.iq':'https://www.oodi.iq/pwa/icons/oodi-icon192.png'};
+const OFFICIAL_ICONS={'zain.com':'https://www.zain.com/favicon.ico','netflix.com':'https://www.netflix.com/favicon.ico','tod.tv':'https://www.tod.tv/favicon.ico','google.com':'https://www.google.com/images/branding/googleg/1x/googleg_standard_color_128dp.png','youtube.com':'https://www.youtube.com/favicon.ico','facebook.com':'https://www.facebook.com/favicon.ico','instagram.com':'https://www.instagram.com/favicon.ico','whatsapp.com':'https://www.whatsapp.com/favicon.ico','telegram.org':'https://telegram.org/favicon.ico','spotify.com':'https://www.spotify.com/favicon.ico','microsoft.com':'https://www.microsoft.com/favicon.ico','apple.com':'https://www.apple.com/favicon.ico','bitwarden.com':'https://bitwarden.com/favicon.ico','github.com':'https://github.com/favicon.ico','osnplus.com':'https://www.osnplus.com/favicon.ico','osn.com':'https://www.osnplus.com/favicon.ico','oodi.iq':'https://www.oodi.iq/pwa/icons/oodi-icon192.png'};
 /* v1.6.9 أيقونات: يتحسس الرابط وين ما كان (الموقع URI أو أي حقل رابط أو نص
    يشبه رابطاً)، والأيقونة من أول رابط إذا أكثر من رابط، مثل Bitwarden */
 const TLD_RE=/\.(com|net|org|io|co|tv|me|app|dev|iq|gov|edu|info|biz|online|site|store|live|xyz|sa|ae|eg|jo|kw|qa|bh|om|lb|sy|ps|ye|uk|de|fr|es|it|nl|ru|cn|jp|in|pk|tr|ir|fm|gg|so|us|nz|za|ng|ke|ma|dz|tn|ly|sd|af|bd|lk|np|mm|kh|vn|th|id|my|sg|hk|tw|kr|au|ca|br|mx|ar|cl|pe|ve|se|no|dk|fi|pl|cz|hu|gr|pt|be|ch|at|ie|club|world|today|life|media|network|systems|technology|digital|agency|company|group|services|solutions|support|email|cloud|chat|video|games|game|play|fun|vip|pro|mobi|asia|global|center|zone|website|press|news|blog|shop|market|money|finance|bank|health|care|clinic|school|academy|university|education|training|tools|software|computer)$/i;
@@ -992,11 +1014,9 @@ function domainOfLink(v){
   if(!v)return'';
   if(v.startsWith('androidapp://')){const pkg=v.slice(13).toLowerCase();
     if(PKG_DOMAINS[pkg])return PKG_DOMAINS[pkg];
-    /* v2.0.3 معرّف التطبيق ليس نطاق موقع: iq.oodi.com مثلاً موقعها الرسمي
-       oodi.iq، ومعاملته نطاقاً جلبت أيقونة غلط؛ المجهول حرف أول عادي */
-    const seg=pkg.split('.');
-    if(seg.length>=2&&/^(com|org|net|io|tv|co|me|app|dev)$/ /* بلا iq: معرّف عراقي مجهول لا يُخمَّن نطاقه */.test(seg[0])&&seg[1]&&seg[1]!=='android')
-      return seg[1]+'.'+seg[0];
+    /* v2.0.7 معرّف التطبيق ليس نطاق موقع ولا يُخمَّن منه نطاق أبداً:
+       التخمين جلب أيقونات غلط لشركات أخرى؛ المعروف المؤكد بالخريطة
+       أعلاه فقط، والمجهول حرف أول عادي */
     return''}
   const m=v.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?:[\/:?#\s]|$)/i);
   if(m&&TLD_RE.test(m[1]))return m[1].toLowerCase().replace(/^www\./,'');
@@ -1011,37 +1031,49 @@ function siteDomain(a){
   return d==='osn.com'?'osnplus.com':(d==='iq.oodi.com'||d==='oodi.com')?'oodi.iq':d} /* OSN+ أيقونتها من موقعها الحالي كاملة، وبلا رابط لا تقدير */
 /* v1.7.0 أيقونات: المصدر الناجح ينحفظ لكل نطاق فتظهر فوراً بعد أول مرة،
    والفاشل لا يعيد المحاولة كل رسم؛ وبطاقات الدفع تتحسس من النوع أو الرقم */
-let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons')||'{}')||{}}catch(e){iconCache={}}
-/* أيقونة Google العامة المخزنة من قبل قد تكون كرة عامة أو غلطاً، تنمسح */
-/* v2.0.1 تنظيف كاش الأيقونات: يبقى فقط مصدر رسمي مؤكد أو من نطاق
-   البطاقة نفسه/جذره، وكل ما عداه (مجمعات/روابط غريبة) ينمسح */
-for(const k of Object.keys(iconCache)){const u=iconCache[k]&&iconCache[k].u;if(!u)continue;
-  let ok=false;try{const h=new URL(u).hostname.replace(/^www\./,'');
-    ok=u===OFFICIAL_ICONS[k]||u===OFFICIAL_ICONS[rootDomain(k)]||h===k||h===rootDomain(k)}catch(e){}
-  if(!ok)delete iconCache[k]}
+/* v2.0.7 كاش جديد: القديم بيه أيقونات صغيرة مغوشة وغلط تنمسح كلها،
+   ولا يبقى إلا مصدر رسمي واضح عالي الدقة ثبت نجاحه */
+try{localStorage.removeItem('subskeeper.icons')}catch(e){}
+let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons2')||'{}')||{}}catch(e){iconCache={}}
 let iconCacheT=null;
-function persistIconCache(){clearTimeout(iconCacheT);iconCacheT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icons',JSON.stringify(iconCache))}catch(e){}},800)}
-window.__iconOk=img=>{const d=img.dataset.dom;if(d&&!(iconCache[d]&&iconCache[d].u===img.src)){iconCache[d]={u:img.src,t:Date.now()};persistIconCache()}};
-window.__iconErr=img=>{const f=img.dataset.fb?img.dataset.fb.split('|'):[];
-  if(f.length){img.src=f.shift();img.dataset.fb=f.join('|')}
-  else{const d=img.dataset.dom;if(d){iconCache[d]={f:Date.now()};persistIconCache()}img.remove()}};
-function iconSrcs(a){
-  const out=[];const push=u=>{if(u&&!out.includes(u))out.push(u)};
-  if(a.iconUrl)push(a.iconUrl);
-  const d=siteDomain(a);
-  if(d){const c=iconCache[d];
-    if(c&&c.u&&!a.iconUrl)
-      return[c.u]; /* الناجح وحده، بلا سلسلة بدائل كل رسم */
-    if(c&&c.u)push(c.u);
-    else if(c&&c.f&&Date.now()-c.f<3*864e5&&!a.iconUrl)return out;
-    const root=rootDomain(d);
-    /* v2.0.1 رسمي مؤكد أو أيقونة النطاق نفسه فقط، بلا مجمعات قد ترجع
-       أيقونة عامة أو غلطاً؛ الفشل يبقي الحرف الأول العادي */
-    push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
-    push('https://'+d+'/favicon.ico');
-    if(root!==d)push('https://'+root+'/favicon.ico')}
-  /* بلا بديل Google: يرجع كرة عامة بنجاح للنطاق المجهول فتصير أيقونة غلط */
+function persistIconCache(){clearTimeout(iconCacheT);iconCacheT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icons2',JSON.stringify(iconCache))}catch(e){}},800)}
+/* نطاقات استضافة مشتركة: أيقونة الجذر لغير صاحب البطاقة، فلا بديل جذري */
+const SHARED_HOST=['github.io','gitlab.io','bitbucket.io','wordpress.com','blogspot.com','netlify.app','vercel.app','web.app','firebaseapp.com','pages.dev','herokuapp.com','appspot.com','azurewebsites.net','cloudfront.net','s3.amazonaws.com'];
+/* مرشحات رسمية من نطاق الموقع نفسه، الأوضح أولاً: apple-touch غالباً
+   180px، ثم SVG المتجهي الواضح بأي حجم، ثم 192، وfavicon.ico أخيراً
+   ولا يقبل إلا إن كان كبيراً فعلاً — الصغير المغوش يرفض ويبقى الحرف */
+function iconCandidates(d){
+  const root=rootDomain(d),hosts=[d];
+  if(root!==d&&!SHARED_HOST.some(h=>d===h||d.endsWith('.'+h)))hosts.push(root);
+  const out=[],push=u=>{if(u&&!out.includes(u))out.push(u)};
+  push(OFFICIAL_ICONS[d]&&/oodi-icon192|_128dp/.test(OFFICIAL_ICONS[d])?OFFICIAL_ICONS[d]:'');
+  for(const h of hosts)push('https://'+h+'/apple-touch-icon.png');
+  for(const h of hosts)push('https://'+h+'/favicon.svg');
+  for(const h of hosts){push('https://'+h+'/favicon-192x192.png');
+    push('https://'+h+'/android-chrome-192x192.png')}
+  push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
+  for(const h of hosts)push('https://'+h+'/favicon.ico');
   return out}
+function iconAdvance(img){
+  const d=img.dataset.dom,list=d?iconCandidates(d):[];
+  const nx=list[(+img.dataset.ix||0)+1];
+  if(nx){img.dataset.ix=(+img.dataset.ix||0)+1;img.src=nx;return}
+  if(d){iconCache[d]={f:Date.now()};persistIconCache();chipCache.clear()}
+  img.remove()}
+window.__iconOk=img=>{const d=img.dataset.dom;if(!d)return;
+  /* واضح فقط: SVG متجهي أو صورة 64px فأكثر؛ الأصغر مغوش على الشاشة
+     فيُرفض ويُجرَّب المرشح التالي، وإن نفدت يبقى الحرف الأول العادي */
+  if(!/\.svg(\?|$)/i.test(img.src)&&(img.naturalWidth||0)<64)return iconAdvance(img);
+  if(!(iconCache[d]&&iconCache[d].u===img.src)){
+    iconCache[d]={u:img.src,t:Date.now()};persistIconCache();chipCache.clear()}};
+window.__iconErr=img=>iconAdvance(img);
+function iconSrcs(a){
+  if(a.iconUrl)return[a.iconUrl];
+  const d=siteDomain(a);if(!d)return[];
+  const c=iconCache[d];
+  if(c&&c.u)return[c.u]; /* الناجح الواضح وحده، بلا سلسلة بدائل كل رسم */
+  if(c&&c.f&&Date.now()-c.f<3*864e5)return[];
+  return iconCandidates(d).slice(0,1)}
 const LETTER_COLORS=[['#0e7490','#155e75'],['#6d28d9','#4c1d95'],['#b45309','#92400e'],['#047857','#065f46'],['#1d4ed8','#1e3a8a'],['#be185d','#831843'],['#334155','#0f172a'],['#a16207','#713f12']];
 function letterChip(name){const t=String(name||'?').trim();const ch=(t.match(/[\p{L}\p{N}]/u)||['؟'])[0].toUpperCase();
   let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;
@@ -1115,7 +1147,7 @@ const accChipCalc=a=>{
   if(a.icon&&I[a.icon])return `<span class="chip accchip">${ic(a.icon)}</span>`;
   if(!a.iconUrl){const b=payBrand(a);if(b)return `<span class="chip accchip">${brandChip(b)}</span>`}
   const srcs=iconSrcs(a),d=siteDomain(a);
-  return `<span class="chip accchip">${letterChip(accName(a))}${srcs.length?`<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="${esc(srcs[0])}" data-dom="${esc(a.iconUrl?'':d)}" data-fb="${esc(srcs.slice(1).join('|'))}" onload="__iconOk(this)" onerror="__iconErr(this)">`:''}</span>`};
+  return `<span class="chip accchip">${letterChip(accName(a))}${srcs.length?`<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="${esc(srcs[0])}" data-dom="${esc(a.iconUrl?'':d)}" data-ix="0" onload="__iconOk(this)" onerror="__iconErr(this)">`:''}</span>`};
 const subCache=new Map();
 const accCard=(a,path,drag)=>{const st=status(a),f=folOf(a.folder);
   /* بالقائمة عنوان البطاقة فقط مثل الباقيات، وسطر تعريف قصير واحد إن وجد؛
@@ -1395,7 +1427,7 @@ function noteForm(noteId,folderId,presetTitle){
   const old=noteId?noteOf(noteId):null;
   noteDraft=old?JSON.parse(JSON.stringify(old)):{id:uid(),folder:folderId||(noteFolFilter!=='all'?noteFolFilter:''),title:presetTitle||'',body:'',pinned:false,fav:false,archived:false,fields:[],attachments:[],created:Date.now(),updated:Date.now(),order:nextOrder(DB.notes),fontSize:'',checklist:false,numbered:true,tasks:[]};
   noteDraft._new=!old; noteDraftDirty=false;
-  stack.push({s:'noteEdit',id:old?old.id:'new'});shown.clear();searchOpen=false;render();scrollTo(0,0);
+  cur().y=scrollY;snapSearch(cur());stack.push({s:'noteEdit',id:old?old.id:'new',y:0});shown.clear();resetSearchState();render();scrollTo(0,0);
   if(!old)setTimeout(()=>{const t=$('#nb');if(t)t.focus()},60);
 }
 function noteEditView(){
@@ -1417,7 +1449,7 @@ async function noteCancelEdit(){
     if(prev&&prev.s==='note'&&prev.id===id)stack.pop();
     else stack[stack.length-1]={s:'note',id,y}}
   else stack.pop();
-  shown.clear();render();
+  shown.clear();restoreSearch(cur());render();
 }
 function noteSaveEdit(){
   const n=noteDraft;if(!n)return;
@@ -1852,8 +1884,9 @@ function openRemNote(idx){
      والجديدة تفتح بالتعديل مباشرة للكتابة */
   remNoteMode=existing?'view':'edit';
   closeModal();
+  cur().y=scrollY;snapSearch(cur());
   stack.push({s:'remNoteEdit',id:remDraft.id||'new',y:0});
-  shown.clear();searchOpen=false;render();scrollTo(0,0);
+  shown.clear();resetSearchState();render();scrollTo(0,0);
   if(remNoteMode==='edit')setTimeout(()=>{const t=$(remNoteDraft.title?'#rnb':'#rnt');if(t)t.focus()},60);
 }
 function remNoteEditView(){
@@ -1879,7 +1912,7 @@ function remNoteToEdit(){
 }
 function remNoteReturn(){
   remNoteDraft=null;remNoteDirty=false;remNoteMode='edit';
-  stack.pop();shown.clear();render();
+  stack.pop();shown.clear();restoreSearch(cur());render();
   if(remDraft)remForm(remDraft.id,remDraft);
 }
 async function remNoteCancelEdit(){
@@ -2098,7 +2131,7 @@ function render(){
   if((c.s==='acc'&&!accOf(c.id))||(c.s==='fol'&&!folOf(c.id))||(c.s==='sec'&&!secOf(c.id))||(c.s==='note'&&!noteOf(c.id))||(c.s==='nfol'&&!nfolOf(c.id))){stack.pop();return render()}
   let _html;try{_html=V[c.s](c)}catch(e){console.error(e);if(stack.length>1){stack.pop();render._k='';toast('تعذر فتح هذه الشاشة، عدنا للسابقة');return render()}_html='<main><p style="padding:20px">تعذر فتح البرنامج، أعد المحاولة</p></main>'}$('#app').innerHTML=_html;{const h=document.querySelector('#app header h1');if(h&&h.textContent.length>16)fitHeadTitle()}document.body.classList.toggle('selmode',selMode);
   document.body.dataset.kind=c.s==='notes'||c.s==='nfol'||c.s==='note'||c.s==='noteEdit'?'notes':c.s==='reminders'||c.s==='remNoteEdit'?'reminders':c.s==='planner'?'planner':c.s==='fol'?(secOf(folOf(c.id).sec)||{}).kind||'':c.s==='sec'?(secOf(c.id)||{}).kind||'':'';
-  if(searchOpen){const inp=$('#app .searchrow input');if(inp&&document.activeElement!==inp){inp.focus();const v=inp.value;inp.setSelectionRange(v.length,v.length)}}
+  if(searchOpen&&!searchNoFocus){const inp=$('#app .searchrow input');if(inp&&document.activeElement!==inp){inp.focus();const v=inp.value;inp.setSelectionRange(v.length,v.length)}}searchNoFocus=false;
   if(c.s==='acc'&&accOf(c.id)&&accOf(c.id).totp){const el=$('#totpVal');totpCode(accOf(c.id).totp).then(v=>{if(el&&document.body.contains(el))el.textContent=v}).catch(()=>{if(el)el.textContent='غير صالح'})}
   render._k=key;scrollTo(0,c.y||0);if(c.s==='planner')planObserve();listObserve();
 }
@@ -3061,7 +3094,7 @@ function doOpenShortcut(kind){
   else if(kind&&kind.startsWith('acc:')&&accOf(kind.slice(4)))stack=[{s:'home',y:0},{s:'acc',id:kind.slice(4),y:0}];
   else if(kind&&kind.startsWith('rem:')){stack=[{s:'home',y:0},{s:'planner',y:0}];render();remForm(kind.slice(4));return}
   else stack=[{s:'home',y:0}];
-  shown.clear();searchOpen=false;selMode=false;selIds.clear();render();scrollTo(0,0);
+  shown.clear();selMode=false;selIds.clear();resetSearchState();render();scrollTo(0,0);
 }
 window.__skOpen=function(kind){
   if(!unlocked||$('#lock').style.display==='flex'){pendingOpen=kind;return}
@@ -3070,7 +3103,7 @@ window.__skOpen=function(kind){
   else doOpenShortcut(kind);
 };
 function wipe(){
-  loadFailed=false;try{localStorage.removeItem(KEY);localStorage.removeItem(WL_KEY)}catch(e){}try{window.AndroidBridge&&AndroidBridge.clearPendingNotifActions&&AndroidBridge.clearPendingNotifActions()}catch(e){}setDraft=null;setDirty=false;DB=fresh();bridgeCall('markLocked');save();flushSave();$('#lock').style.display='none';stack=[{s:'home'}];render();toast('تم المسح');
+  loadFailed=false;try{localStorage.removeItem(KEY);localStorage.removeItem(WL_KEY)}catch(e){}try{window.AndroidBridge&&AndroidBridge.clearPendingNotifActions&&AndroidBridge.clearPendingNotifActions()}catch(e){}setDraft=null;setDirty=false;DB=fresh();bridgeCall('markLocked');save();flushSave();$('#lock').style.display='none';stack=[{s:'home',y:0}];resetSearchState();render();toast('تم المسح');
 }
 
 /* v1.8.7 حفظ موضع الكتابة — إصلاح جذري: سبب فشل v1.8.6 أن التقاط
@@ -3820,9 +3853,9 @@ const A={
   selMenu:()=>selMenu(),selDel:()=>selDel(),selClone:()=>selClone(),
   selMove:()=>selMove(),selArchive:()=>selArchive(),
   settings:()=>go('settings'),
-  sec:id=>go('sec',id),fol:id=>go('fol',id),acc:id=>go('acc',id),note:id=>go('note',id),nfol:id=>{noteQ='';go('nfol',id)},
+  sec:id=>go('sec',id),fol:id=>go('fol',id),acc:id=>go('acc',id),note:id=>go('note',id),nfol:id=>go('nfol',id),
   filters:()=>{showF=!showF;render()},
-  togSearch:()=>{searchOpen=!searchOpen;if(!searchOpen){q='';folQ='';noteQ='';remQ='';archQ='';planQ=''}render()},
+  togSearch:()=>{searchOpen=!searchOpen;if(!searchOpen){q='';folQ='';noteQ='';remQ='';archQ='';planQ='';listShown={};planShown=PLAN_BATCH;snapSearch(cur())}render()},
   sortMenu:()=>{
     const c=cur();let title='الفرز',opts=[],curVal='',apply=null;
     if(c.s==='fol'||(c.s==='sec'&&(secOf(c.id)||{}).kind!=='notes'&&sysFolOf(c.id))){
@@ -3928,7 +3961,7 @@ const A={
   cloneNFol:()=>{const f=nfolOf(cur().id);if(!f)return;const c={id:uid(),name:uniqueCopyName(f.name,takenKeys(DB.noteFolders,x=>x.name)),order:nextOrder(DB.noteFolders),sort:f.sort,sortUpdated:Date.now(),updated:Date.now()};
     DB.noteFolders.push(c);save();go('nfol',c.id);toast('استُنسخ المجلد فارغاً')},
   folType:id=>{folType=id;listShown={};refreshList()},
-  archive:()=>{archQ='';go('archive')},
+  archive:()=>go('archive'),
   restoreAcc:id=>{const a=accOf(id);if(!a)return;a.archived=false;a.updated=Date.now();save();refreshList();toast('رُجع إلى '+placeAcc(a))},
   restoreNote:id=>{const n=noteOf(id);if(!n)return;n.archived=false;n.updated=Date.now();save();refreshList();toast('رُجعت إلى '+placeNote(n))},
   editArchAcc:id=>{const a=accOf(id);if(a)accForm(a.folder,id)},
@@ -4051,7 +4084,7 @@ const A={
   totpSet:id=>{const a=accOf(id||cur().id);if(!a)return;openModal(`<h3>رمز التحقق TOTP</h3><label>المفتاح السري (Base32)</label><input id="tv" name="mdsubnest-totp-field" dir="ltr" value="${esc(a.totp||'')}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true"><div class="grid"><button class="p" id="tok">حفظ</button><button id="tx">إلغاء</button></div>`,{pos:'top'});
     $('#tx').onclick=closeModal;$('#tok').onclick=()=>{a.totp=$('#tv').value.trim();a.updated=Date.now();save();closeModal();render();toast(a.totp?'حُفظ مفتاح TOTP':'حُذف مفتاح TOTP')}},
   copyTotp:async()=>{try{copy(await totpCode(accOf(cur().id).totp))}catch(e){toast('مفتاح TOTP غير صالح')}},
-  planner:()=>{planShown=PLAN_BATCH;go('planner')},
+  planner:()=>go('planner'),
   planSend:id=>{const a=accOf(id);if(a)renewSendModal(a)},
   planFilter:id=>{planFilter=id;planShown=PLAN_BATCH;const el=$('#planres');if(el){el.innerHTML=plannerBody();planObserve()}else render()},
   planMore:()=>{planShown+=PLAN_BATCH;const el=$('#planres');if(el){el.innerHTML=plannerBody();planObserve()}},
