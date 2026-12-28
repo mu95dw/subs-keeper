@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.15', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.16', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -665,12 +665,13 @@ function scheduleFlush(){clearTimeout(saveT);
   const run=()=>{saveT=null;flushSave()};
   if(window.requestIdleCallback)saveT=setTimeout(()=>requestIdleCallback(run,{timeout:2500}),900);
   else saveT=setTimeout(run,1600)}
-let syncBusy=false; /* v1.8.5 يُعلن قبل save حتى تعلّم التعديلات غير المزامنة */
+let syncBusy=false,syncInternal=false,syncEditGen=0,autoSyncQueued=false; /* v2.0.16: تعديل أثناء مزامنة جارية لا يُنسى أبداً */
+function saveFromSync(){syncInternal=true;try{return save()}finally{syncInternal=false}}
 function save(){
   if(loadFailed){toast('بياناتك الأصلية محفوظة ولا تُمس: تعذر قراءتها، أغلق التطبيق وافتحه من جديد أو استرجع نسختك الاحتياطية');return false}
   dbVer++;saveDirty=true;planCountCache=null; /* v1.7.1: كاش الحقول/الحالة/الأيقونات يبقى؛ مفاتيحه تحمل updated فلا يقدُم */
-  if(!syncBusy&&DB.settings.sync&&DB.settings.sync.url&&DB.settings.sync.pass)DB.settings.sync.pending=true; /* تعديل لم يُزامن بعد: علامة حمراء حتى تنجح */
-  scheduleFlush();scheduleAutoSync();return true}
+  if(!syncInternal){syncEditGen++;if(DB.settings.sync&&DB.settings.sync.url&&DB.settings.sync.pass)DB.settings.sync.pending=true} /* تعديل لم يُزامن بعد حتى لو المزامنة جارية */
+  scheduleFlush();if(!syncInternal)scheduleAutoSync();return true}
 function flushSave(){clearTimeout(saveT);saveT=null;
   if(loadFailed||!saveDirty)return !loadFailed;
   saveDirty=false;
@@ -3255,7 +3256,7 @@ function restoreFocus(){
   setTimeout(()=>removeEventListener('resize',onResize),1400);
 }
 let hiddenAt=0;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){freezeFocus();hiddenAt=Date.now();flushSave()}else{autoArchive();advanceReminders();const need=()=>{applyPendingNotif();if(!window.__picking&&!modal&&cur().s!=='settings'&&!isTextField(document.activeElement)&&!(focusSave&&(focusHidden||(focusSave.el&&document.activeElement===focusSave.el))))render();restoreFocus()};const bg=bridgeCall('backgroundElapsedMs');const elapsed=hiddenAt?Date.now()-hiddenAt:(typeof bg==='number'&&bg>=0?bg:0);hiddenAt=0;if(elapsed>lockMins()*60000)lock(need);else{if(unlocked&&$('#lock').style.display!=='flex')bridgeCall('markUnlocked');need()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){freezeFocus();hiddenAt=Date.now();flushSave()}else{autoArchive();advanceReminders();if(DB.settings.sync&&DB.settings.sync.pending)scheduleAutoSync();const need=()=>{applyPendingNotif();if(!window.__picking&&!modal&&cur().s!=='settings'&&!isTextField(document.activeElement)&&!(focusSave&&(focusHidden||(focusSave.el&&document.activeElement===focusSave.el))))render();restoreFocus()};const bg=bridgeCall('backgroundElapsedMs');const elapsed=hiddenAt?Date.now()-hiddenAt:(typeof bg==='number'&&bg>=0?bg:0);hiddenAt=0;if(elapsed>lockMins()*60000)lock(need);else{if(unlocked&&$('#lock').style.display!=='flex')bridgeCall('markUnlocked');need()}}});
 
 
 /* تأكيد مسح كل البيانات: إن كان للجهاز قفل فالتأكيد ببصمة الجهاز
@@ -3359,8 +3360,9 @@ async function syncNow(opts={}){
   const c=syncCfg(),url=c.url,pass=c.pass;
   if(!url||!pass){if(!auto)toast('رتّب رابط المزامنة وكلمة المرور أولاً، ثم زامن');return false}
   syncBusy=true;paintSyncDot();
+  const startGen=syncEditGen;let snapGen=startGen,needResync=false;
   const cfgChanged=!DB.settings.sync||DB.settings.sync.url!==url||DB.settings.sync.pass!==pass||DB.settings.sync.auto!==c.auto;
-  DB.settings.sync={...(DB.settings.sync||{}),url,pass,auto:c.auto};if(cfgChanged)save();
+  DB.settings.sync={...(DB.settings.sync||{}),url,pass,auto:c.auto};if(cfgChanged)saveFromSync();
   const btn=$('#syncBtn');if(btn){btn.disabled=true;btn.textContent='جارٍ المزامنة…'}
   try{
     const secret=await syncSecret(pass);
@@ -3380,8 +3382,8 @@ async function syncNow(opts={}){
         if(remote&&remote.db&&validData(remote.db)){migrate(remote.db);merge(remote.db,true)}
         mergedChange=JSON.stringify(DB)!==beforeMerge;
       }
-      if(attempt===0&&remoteSame&&!(DB.settings.sync&&DB.settings.sync.pending)){pushed=true;skipped=true;break} /* لا تغيير: لا دفع ولا حفظ ولا رسم */
-      const clean=JSON.parse(JSON.stringify(DB));
+      if(attempt===0&&remoteSame&&!(DB.settings.sync&&DB.settings.sync.pending)){pushed=true;skipped=true;snapGen=syncEditGen;break} /* لا تغيير: لا دفع ولا حفظ ولا رسم */
+      snapGen=syncEditGen;const clean=JSON.parse(JSON.stringify(DB));
       clean.settings.pin='';clean.settings.bioLock=false;clean.settings.sync={last:'',rev:0,auto:c.auto};
       const payload=await syncEncrypt(pass,{rev:rev+1,updatedAt:Date.now(),db:clean});
       try{await syncCall(url,{action:'push',secret,rev:rev+1,baseRev:rev,payload});pushed=true;rev+=1}
@@ -3390,7 +3392,8 @@ async function syncNow(opts={}){
     /* v2.0.15 تاريخ آخر مزامنة يتحدث عند كل نجاح حتى بلا تغيير
        (skipped)؛ قبلها كان يبقى التاريخ القديم رغم نجاح المزامنة.
        التحديث موضعي بسطر التاريخ بلا رسم يقطع مسودة الإعدادات. */
-    DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev,failed:false,pending:false};save();
+    needResync=syncEditGen>snapGen;
+    DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev,failed:false,pending:needResync};saveFromSync();
     const sl=$('#syncLast');if(sl)sl.textContent='آخر مزامنة: '+DB.settings.sync.last;
     /* التلقائية لا تقاطع الكتابة ولا الإعدادات ولا النوافذ؛ اليدوية ترسم كالمعتاد */
     /* لا رسم بعد مزامنة لم تغير شيئاً على الشاشة، ولا مقاطعة للاستعمال النشط */
@@ -3398,11 +3401,12 @@ async function syncNow(opts={}){
     if(!auto)toast('تمت المزامنة');
     return true;
   }catch(e){
-    DB.settings.sync={...(DB.settings.sync||{}),url,pass,auto:c.auto,failed:true,pending:true};save();
+    needResync=syncEditGen>snapGen;
+    DB.settings.sync={...(DB.settings.sync||{}),url,pass,auto:c.auto,failed:true,pending:true};saveFromSync();
     if(!auto)toast('تعذرت المزامنة: '+syncErrText(e));
     if(btn){btn.disabled=false;btn.textContent='مزامنة الآن'}
     return false;
-  }finally{syncBusy=false;paintSyncDot();const b=$('#syncBtn');if(b){b.disabled=false;b.textContent='مزامنة الآن'}}
+  }finally{syncBusy=false;paintSyncDot();const b=$('#syncBtn');if(b){b.disabled=false;b.textContent='مزامنة الآن'}if(needResync||autoSyncQueued){autoSyncQueued=false;scheduleAutoSync()}}
 }
 /* v1.7.5 تلقائية: عند الفتح وبعد التعديل بمهلة قصيرة تجمع التعديلات
    المتتالية بمزامنة واحدة، بلا ثقل ولا مقاطعة، وتتوقف إن عطّلها */
@@ -3410,20 +3414,24 @@ let lastInteract=0;
 addEventListener('pointerdown',()=>{lastInteract=Date.now()},{passive:true});
 addEventListener('keydown',()=>{lastInteract=Date.now()});
 function scheduleAutoSync(){
-  clearTimeout(autoSyncT);autoSyncT=null;
-  if(syncBusy||loadFailed)return;
+  /* v2.0.16: لا تموت الجدولة أبداً — أثناء مزامنة جارية تُحجز وتُعاد بعدها،
+     وعند الإخفاء/الانشغال يعاد ضبط المؤقت بدل إسقاطه، والتأجيل للمس/كتابة
+     حديثة فقط (لا مجرد نافذة مفتوحة أو حقل مركّز إلى ما لا نهاية؛
+     الرسم بعد المزامنة محمي أصلاً من مقاطعة النوافذ والكتابة) */
+  if(loadFailed)return;
   const sy=DB.settings.sync||{};
   if(sy.auto===false||!sy.url||!sy.pass)return;
+  if(syncBusy){autoSyncQueued=true;return}
+  clearTimeout(autoSyncT);autoSyncT=null;
   autoSyncT=setTimeout(()=>{autoSyncT=null;
-    if(document.hidden||syncBusy)return;
-    /* v2.0.6 لا تقاطع الاستعمال النشط: نافذة مفتوحة أو كتابة أو لمس حديث يؤجلها */
-    if(modal||isTextField(document.activeElement)||Date.now()-lastInteract<4000){scheduleAutoSync();return}
+    if(document.hidden||syncBusy){scheduleAutoSync();return}
+    if(Date.now()-lastInteract<4000){scheduleAutoSync();return}
     const c=DB.settings.sync||{};
     if(c.auto!==false&&c.url&&c.pass)syncNow({auto:true})},8000)}
 function autoSyncOnOpen(){
   const sy=DB.settings.sync||{};
   if(sy.auto===false||!sy.url||!sy.pass)return;
-  setTimeout(()=>{if(!document.hidden)syncNow({auto:true})},1500)}
+  setTimeout(()=>{if(document.hidden||syncBusy)scheduleAutoSync();else syncNow({auto:true})},1500)}
 /* مسح بيانات السحابة: دفع فارغ بنفس البروتوكول فيعمل مع السكربت المنشور
    الحالي بلا تحديثه؛ بيانات الجهاز تبقى كما هي */
 async function syncClear(){
@@ -3440,9 +3448,9 @@ async function syncClear(){
     const rev=+pulled.rev||0;
     await syncCall(c.url,{action:'push',secret,rev:rev+1,baseRev:rev,payload:''});
     DB.settings.sync={url:c.url,pass:c.pass,auto:c.auto,last:'',rev:rev+1,failed:false,pending:true};
-    save();render();toast('مُسحت بيانات السحابة');
+    saveFromSync();render();toast('مُسحت بيانات السحابة');
   }catch(e){toast('تعذر مسح بيانات السحابة: '+syncErrText(e))}
-  finally{syncBusy=false;paintSyncDot();const b=$('#syncBtn');if(b){b.disabled=false;b.textContent='مزامنة الآن'}}
+  finally{syncBusy=false;paintSyncDot();const b=$('#syncBtn');if(b){b.disabled=false;b.textContent='مزامنة الآن'}if(autoSyncQueued){autoSyncQueued=false;scheduleAutoSync()}}
 }
 
 /* تعليمات المزامنة للمستخدم: كود السكربت جاهز للنسخ، متوافق مع البروتوكول أعلاه.
