@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.4', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.5', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -649,16 +649,16 @@ function autoArchive(){
 let saveT=null,saveDirty=false;
 const fieldsCache=new Map(),statusCache=new Map();
 let IDX=null;
-let idxSig='';
+let idxSig='',dbVer=0,idxVer=-1;
 function rebuildIdx(){if(!DB)return;
   const sig=[DB.sections.length,DB.folders.length,DB.accounts.length,DB.reminders.length,DB.notes.length,DB.noteFolders.length].join('|');
-  if(IDX&&sig===idxSig&&!saveDirty)return;idxSig=sig;
+  if(IDX&&sig===idxSig&&idxVer===dbVer)return;idxSig=sig;idxVer=dbVer;
   IDX={sec:new Map(DB.sections.map(x=>[x.id,x])),
   fol:new Map(DB.folders.map(x=>[x.id,x])),acc:new Map(DB.accounts.map(x=>[x.id,x])),
   rem:new Map(DB.reminders.map(x=>[x.id,x])),note:new Map(DB.notes.map(x=>[x.id,x])),
   nfol:new Map(DB.noteFolders.map(x=>[x.id,x]))}}
 /* v2.0.4: saveSoon تعلّم البيانات متسخة فعلاً؛ كانت تفرّغ بلا dirty فلا يُكتب شيء */
-function saveSoon(ms){saveDirty=true;clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;flushSave()},ms||250)}
+function saveSoon(ms){dbVer++;saveDirty=true;clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;flushSave()},ms||250)}
 /* v1.7.1 سرعة: الحفظ الثقيل (تشفير كل البيانات) ينتظر خمول الواجهة حتى
    لا يجمد الضغطة التالية، ويُفرَّغ فوراً عند إخفاء التطبيق/إغلاقه */
 function scheduleFlush(){clearTimeout(saveT);
@@ -668,7 +668,7 @@ function scheduleFlush(){clearTimeout(saveT);
 let syncBusy=false; /* v1.8.5 يُعلن قبل save حتى تعلّم التعديلات غير المزامنة */
 function save(){
   if(loadFailed){toast('بياناتك الأصلية محفوظة ولا تُمس: تعذر قراءتها، أغلق التطبيق وافتحه من جديد أو استرجع نسختك الاحتياطية');return false}
-  saveDirty=true;planCountCache=null; /* v1.7.1: كاش الحقول/الحالة/الأيقونات يبقى؛ مفاتيحه تحمل updated فلا يقدُم */
+  dbVer++;saveDirty=true;planCountCache=null; /* v1.7.1: كاش الحقول/الحالة/الأيقونات يبقى؛ مفاتيحه تحمل updated فلا يقدُم */
   if(!syncBusy&&DB.settings.sync&&DB.settings.sync.url&&DB.settings.sync.pass)DB.settings.sync.pending=true; /* تعديل لم يُزامن بعد: علامة حمراء حتى تنجح */
   scheduleFlush();scheduleAutoSync();return true}
 function flushSave(){clearTimeout(saveT);saveT=null;
@@ -738,6 +738,18 @@ const noteOf=id=>IDX?IDX.note.get(id):DB.notes.find(x=>x.id===id);const nfolOf=i
 const sysFolOf=secId=>DB.folders.find(f=>f.system&&f.sec===secId);
 const cloneObj=o=>JSON.parse(JSON.stringify(o));
 const copyName=n=>String(n||'بدون اسم').trim()+' (نسخة)';
+/* v2.0.5 تسمية النسخ مثل مدير الملفات: بنفس المكان «(نسخة)» وإن تكررت
+   «(نسخة 2)» فصاعداً، ولمكان آخر الاسم نفسه بلا «نسخة»، وإن وُجد بنفس
+   الاسم هناك يُسأل: استبدال أم إعادة تسمية برقم. المقارنة بالتطبيع العربي
+   نفسه حتى لا يفلت اختلاف همزة/تشكيل. */
+const nameKey=n=>norm(String(n||'بدون اسم').trim());
+const takenKeys=(list,get)=>new Set(list.map(x=>nameKey(get(x))));
+function uniqueCopyName(name,taken){const base=String(name||'بدون اسم').trim()||'بدون اسم';
+  let cand=base+' (نسخة)';if(!taken.has(nameKey(cand)))return cand;
+  for(let i=2;;i++){cand=base+' (نسخة '+i+')';if(!taken.has(nameKey(cand)))return cand}}
+function numberedName(name,taken){const base=String(name||'بدون اسم').trim()||'بدون اسم';
+  if(!taken.has(nameKey(base)))return base;
+  for(let i=2;;i++){const cand=base+' '+i;if(!taken.has(nameKey(cand)))return cand}}
 /* v1.8.0 رقم الهاتف: زر فتح بصف النسخ مثل الرابط، يخيّر اتصال/واتساب/واتساب أعمال/تليجرام */
 const phoneDigits=p=>{let d=String(p||'').replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('07')&&d.length===11)d='964'+d.slice(1);return d};
 const isPhoneField=x=>!x.secret&&x.kind!=='link'&&x.kind!=='note'&&(/هاتف|جوال|واتساب|موبايل|phone|mobile/i.test(x.label||'')||x.id==='ownerPhone')&&/^\+?[\d\s\-()٠-٩]+$/.test(String(x.value||'').trim())&&phoneDigits(x.value).length>=7&&phoneDigits(x.value).length<=15;
@@ -1790,7 +1802,7 @@ function remForm(id,draftIn){
   };
   $('#rx').onclick=async()=>{await tryClose();if(!modal)remDraft=null};
   if(old)$('#rdel').onclick=async()=>{if(!await yes('حذف هذا التذكير؟','حذف'))return;tomb(old.id,'rem');DB.reminders=DB.reminders.filter(x=>x.id!==old.id);remDraft=null;save();closeModal();render()};
-  if(old)$('#rclone').onclick=()=>{const c=cloneObj(old);c.id=uid();c.title=copyName(c.title);c.done=false;c.doneAt=0;c.doneLog=[];c.order=nextOrder(DB.reminders);c.created=Date.now();c.updated=Date.now();DB.reminders.push(c);remDraft=null;save();closeModal();render();toast('استُنسخ التذكير')};
+  if(old)$('#rclone').onclick=()=>{const c=cloneObj(old);c.id=uid();c.title=uniqueCopyName(c.title,takenKeys(DB.reminders.filter(x=>(x.list||'')===(old.list||'')),x=>x.title));c.done=false;c.doneAt=0;c.doneLog=[];c.order=nextOrder(DB.reminders);c.created=Date.now();c.updated=Date.now();DB.reminders.push(c);remDraft=null;save();closeModal();render();toast('استُنسخ التذكير')};
   $('#rok').onclick=()=>{
     const{at,kind,endType,endCount}=capture();
     const title=remDraft.title.trim();if(!title)return toast('اكتب العنوان');
@@ -3408,13 +3420,14 @@ function syncHelp(){
 }
 
 /* الاستنساخ والنقل بكل المكانات */
-function cloneFolderStruct(f,secId){
-  const c=cloneObj(f);c.id=uid();delete c.bwId;c.sec=secId||f.sec;c.name=copyName(f.name);c.system=false;
-  c.order=nextOrder(DB.folders.filter(x=>x.sec===c.sec&&x.id!==c.id));c.updated=Date.now();delete c.demo;c.sortUpdated=c.updated;
+function cloneFolderStruct(f,secId,nameOverride,orderOverride){
+  const c=cloneObj(f);c.id=uid();delete c.bwId;c.sec=secId||f.sec;
+  c.name=nameOverride||(c.sec!==f.sec?f.name:uniqueCopyName(f.name,takenKeys(DB.folders.filter(x=>x.sec===c.sec),x=>x.name)));c.system=false;
+  c.order=orderOverride!==undefined?orderOverride:nextOrder(DB.folders.filter(x=>x.sec===c.sec&&x.id!==c.id));c.updated=Date.now();delete c.demo;c.sortUpdated=c.updated;
   ensureTpls(c);DB.folders.push(c);return c;
 }
 function cloneSection(s,skipSave){
-  const c={id:uid(),name:copyName(s.name),hidden:false};
+  const c={id:uid(),name:uniqueCopyName(s.name,takenKeys(DB.sections,x=>x.name)),hidden:false};
   if(s.icon)c.icon=s.icon;if(s.folSort){c.folSort=s.folSort;c.folSortUpdated=Date.now()}c.updated=Date.now();
   DB.sections.push(c);
   DB.folders.filter(f=>f.sec===s.id&&!f.system).slice().sort((a,b)=>(a.order??0)-(b.order??0))
@@ -3502,34 +3515,105 @@ async function selDel(){const g=selGroups();if(!selIds.size)return;
   const remSet=new Set(g.rem);remSet.forEach(id=>tomb(id,'rem'));
   DB.reminders=DB.reminders.filter(x=>!remSet.has(x.id));
   selFinish('حُذف المحدد: '+selSummary(g))}
-function selClone(){const g=selGroups();const types=Object.keys(g).filter(x=>g[x].length);
+async function selClone(){const g=selGroups();const types=Object.keys(g).filter(x=>g[x].length);
   if(!types.length)return;
   /* v2.0.4 النسخ بالتحديد يختار المكان: الحالي أو غيره؛ والنسخ الفردي
      من خيارات البطاقة يبقى بنفس مكانه كما اتفقنا. أنواع مختلطة تنسخ
-     كل وحدة بمكانها كما كانت حتى لا تضيع وظيفة. */
-  const doClone=destId=>{let n=0;const now=Date.now();
-    g.acc.forEach(id=>{const a=accOf(id);if(!a)return;const c=cloneObj(a);
-      c.id=uid();delete c.bwId;c.values=c.values||{};c.values.name=copyName(c.values.name);
-      c.favOrder=(a.favOrder||0)+0.5;c.pinOrder=(a.pinOrder||0)+0.5;c.updated=now;
-      DB.accounts.push(c);
-      if(destId&&destId!==a.folder){const dest=folOf(destId);
-        if(dest){moveAccountTo(c,dest,true);
-          c.manOrder=DB.accounts.filter(x=>x.folder===destId&&x.id!==c.id)
-            .reduce((m,x)=>Math.max(m,Number.isFinite(x.manOrder)?x.manOrder:-1),-1)+1}}
+     كل وحدة بمكانها كما كانت حتى لا تضيع وظيفة.
+     v2.0.5 التسمية مثل مدير الملفات: بنفس المكان «(نسخة)» (وإن تكررت
+     «(نسخة 2)» فصاعداً)، ولمكان آخر الاسم نفسه بلا «نسخة». وإن وُجد
+     بالمكان الجديد عنصر بنفس الاسم يُسأل مرة واحدة للكل: استبدال
+     الموجود أم إعادة تسمية النسخ برقم (2، 3…) أم إلغاء. الاستبدال
+     يحذف الموجود هناك (بسجل حذف للمزامنة)، وبالمجلد تنتقل بطاقات
+     المجلد المستبدَل للمجلد الجديد حتى لا تضيع بيانات. حساب الأسماء
+     والترتيب بمرور واحد بمجموعات، فالنسخ الجماعي الكبير يبقى سريعاً. */
+  const doClone=async destId=>{
+    const type=types.length===1?types[0]:null;
+    /* خطة النسخ قبل أي تعديل: العنصر ومكانه الأصلي والجديد واسمه */
+    const plan=[];
+    const add=(t,obj,name,src,dest)=>{if(obj)plan.push({t,obj,name:String(name||'بدون اسم').trim()||'بدون اسم',src,dest,same:src===dest})};
+    g.acc.forEach(id=>{const a=accOf(id);add('acc',a,a&&accName(a),a&&a.folder,destId&&type==='acc'?destId:a&&a.folder)});
+    g.note.forEach(id=>{const x=noteOf(id);add('note',x,x&&(x.title||(x.body||'').split('\n')[0]||'ملاحظة'),x&&(x.folder||''),type==='note'&&destId!==null&&destId!==undefined?destId:x&&(x.folder||''))});
+    g.rem.forEach(id=>{const x=remOf(id);add('rem',x,x&&x.title,x&&(x.list||''),type==='rem'&&destId!==null&&destId!==undefined?destId:x&&(x.list||''))});
+    g.fol.forEach(id=>{const f=folOf(id);if(f&&!f.system)add('fol',f,f.name,f.sec,type==='fol'&&destId?destId:f.sec)});
+    if(!plan.length&&!g.sec.length)return;
+    /* أسماء المكان الجديد الحالية (للكشف عن التعارض) بمرور واحد */
+    const destOf=plan.length?plan[0].dest:null;
+    const existing=new Map(); /* nameKey -> [عناصر موجودة بالمكان الجديد] */
+    if(type&&plan.length){
+      const put=(name,obj)=>{const k=nameKey(name);if(!existing.has(k))existing.set(k,[]);existing.get(k).push(obj)};
+      if(type==='acc')DB.accounts.forEach(a=>{if(a.folder===destOf)put(accName(a),a)});
+      else if(type==='note')DB.notes.forEach(x=>{if((x.folder||'')===destOf)put(x.title||(x.body||'').split('\n')[0]||'ملاحظة',x)});
+      else if(type==='rem')DB.reminders.forEach(x=>{if((x.list||'')===destOf)put(x.title,x)});
+      else if(type==='fol')DB.folders.forEach(f=>{if(f.sec===destOf&&!f.system)put(f.name,f)});
+    }
+    const takenMap=new Map();
+    const takenFor=e=>{const k=e.t+'|'+e.dest;
+      if(!takenMap.has(k)){let set;
+        if(type)set=new Set(existing.keys());
+        else if(e.t==='acc')set=takenKeys(DB.accounts.filter(a=>a.folder===e.dest),a=>accName(a));
+        else if(e.t==='note')set=takenKeys(DB.notes.filter(x=>(x.folder||'')===e.dest),x=>x.title||(x.body||'').split('\n')[0]||'ملاحظة');
+        else if(e.t==='rem')set=takenKeys(DB.reminders.filter(x=>(x.list||'')===e.dest),x=>x.title);
+        else set=takenKeys(DB.folders.filter(f=>f.sec===e.dest&&!f.system),f=>f.name);
+        takenMap.set(k,set)}
+      return takenMap.get(k)};
+    const conflicts=[];
+    plan.forEach(e=>{const taken=takenFor(e);
+      if(e.same){e.chosen=uniqueCopyName(e.name,taken)}
+      else if(existing.has(nameKey(e.name))){e.conflict=true;conflicts.push(e);e.chosen=e.name;return}
+      else e.chosen=numberedName(e.name,taken); /* تكرار داخل الدفعة نفسها يترقم حتى لا يضيع عنصر */
+      taken.add(nameKey(e.chosen));
+    });
+    let mode=null;
+    if(conflicts.length){
+      const names=[...new Set(conflicts.map(e=>e.name))];
+      mode=await ask(`يوجد بالمكان الجديد ${conflicts.length===1?'عنصر':'عناصر'} بنفس الاسم: ${names.slice(0,3).join('، ')}${names.length>3?'…':''}. استبدال الموجود أم إعادة تسمية النسخ برقم؟`,
+        [['استبدال','replace','d'],['إعادة تسمية برقم','rename','p'],['إلغاء',null]]);
+      if(!mode)return; /* إلغاء: لا شيء تغير والتحديد باقٍ */
+      if(mode==='rename')conflicts.forEach(e=>{const taken=takenFor(e);e.chosen=numberedName(e.name,taken);taken.add(nameKey(e.chosen))});
+    }
+    /* الاستبدال: حذف الموجود المتعارض بالمكان الجديد قبل إدخال النسخ */
+    const replacedFol=new Map(); /* مجلد قديم مستبدل -> مجلد جديد (تنتقل بطاقاته) */
+    if(mode==='replace'){
+      const kill=new Set(),selSet=new Set(g[type]);
+      conflicts.forEach(e=>(existing.get(nameKey(e.name))||[]).forEach(o=>{if(!selSet.has(o.id))kill.add(o.id)}));
+      if(type==='acc'){kill.forEach(id=>tomb(id,'acc'));DB.accounts=DB.accounts.filter(a=>!kill.has(a.id))}
+      else if(type==='note'){kill.forEach(id=>{pendingTasks.delete(id);tomb(id,'note')});DB.notes=DB.notes.filter(x=>!kill.has(x.id))}
+      else if(type==='rem'){kill.forEach(id=>tomb(id,'rem'));DB.reminders=DB.reminders.filter(x=>!kill.has(x.id))}
+      else if(type==='fol'){kill.forEach(id=>{const old=folOf(id);replacedFol.set(id,{key:nameKey(old&&old.name),newId:null});tomb(id,'fol')});DB.folders=DB.folders.filter(f=>!kill.has(f.id))}
+    }
+    let n=0;const now=Date.now();
+    /* ترتيب الوجهة ينحسب مرة واحدة ويتزايد، لا مسح كامل مع كل عنصر */
+    let accMan=type==='acc'?DB.accounts.filter(x=>x.folder===destOf).reduce((m,x)=>Math.max(m,Number.isFinite(x.manOrder)?x.manOrder:-1),-1)+1:0;
+    let noteOrd=type==='note'?nextOrder(DB.notes.filter(q=>(q.folder||'')===destOf)):0;
+    let remOrd=nextOrder(DB.reminders);
+    let folOrd=type==='fol'?nextOrder(DB.folders.filter(x=>x.sec===destOf&&!x.system)):0;
+    plan.forEach(e=>{
+      if(e.t==='acc'){const a=e.obj,c=cloneObj(a);
+        c.id=uid();delete c.bwId;c.values=c.values||{};c.values.name=e.chosen;
+        c.favOrder=(a.favOrder||0)+0.5;c.pinOrder=(a.pinOrder||0)+0.5;c.updated=now;
+        DB.accounts.push(c);
+        if(!e.same){const dest=folOf(e.dest);
+          if(dest){moveAccountTo(c,dest,true);c.manOrder=accMan++}}
+      }else if(e.t==='note'){const x=e.obj,c=cloneObj(x);
+        c.id=uid();c.title=e.chosen;
+        c.tasks=(c.tasks||[]).map(q=>({...q,id:uid()}));
+        if(!e.same||type==='note'){c.folder=e.dest;c.order=noteOrd++}
+        else c.order=(x.order??0)+0.5;
+        c.created=now;c.updated=now;DB.notes.push(c);
+      }else if(e.t==='rem'){const x=e.obj,c=cloneObj(x);
+        c.id=uid();c.title=e.chosen;c.done=false;c.doneAt=0;c.doneLog=[];
+        if(type==='rem')c.list=e.dest;
+        c.order=remOrd++;c.created=now;c.updated=now;DB.reminders.push(c);
+      }else if(e.t==='fol'){const f=e.obj;
+        const c=cloneFolderStruct(f,e.dest,e.chosen,type==='fol'?folOrd++:undefined);
+        if(mode==='replace'&&e.conflict)replacedFol.forEach(v=>{
+          if(!v.newId&&v.key===nameKey(e.name))v.newId=c.id});
+      }
       n++});
-    g.note.forEach(id=>{const x=noteOf(id);if(!x)return;const c=cloneObj(x);
-      c.id=uid();c.title=copyName(c.title||(c.body||'').split('\n')[0]||'ملاحظة');
-      c.tasks=(c.tasks||[]).map(q=>({...q,id:uid()}));
-      if(destId!==null&&destId!==undefined){c.folder=destId;c.order=nextOrder(DB.notes.filter(q=>(q.folder||'')===destId))}
-      else c.order=(x.order??0)+0.5;
-      c.created=now;c.updated=now;DB.notes.push(c);n++});
-    g.rem.forEach(id=>{const x=remOf(id);if(!x)return;const c=cloneObj(x);
-      c.id=uid();c.title=copyName(c.title);c.done=false;c.doneAt=0;c.doneLog=[];
-      if(destId!==null&&destId!==undefined)c.list=destId;
-      c.order=nextOrder(DB.reminders);c.created=now;c.updated=now;
-      DB.reminders.push(c);n++});
-    g.fol.forEach(id=>{const f=folOf(id);if(!f||f.system)return;
-      cloneFolderStruct(f,destId||undefined);n++});
+    /* بطاقات المجلدات المستبدلة تنتقل للمجلد الجديد، لا تضيع */
+    if(replacedFol.size)DB.accounts.forEach(a=>{
+      const r=replacedFol.get(a.folder);if(r&&r.newId){a.folder=r.newId;a.updated=now}});
     g.sec.forEach(id=>{const x=secOf(id);if(!x||isFixedSec(x)||isBwSec(x))return;cloneSection(x,true);n++});
     selFinish(`نُسخ المحدد (${n})`)};
   if(types.length>1||types[0]==='sec')return doClone(null);
@@ -3549,7 +3633,7 @@ function selClone(){const g=selGroups();const types=Object.keys(g).filter(x=>g[x
     if(curSec&&!dests.some(d=>d[0]===curSec))dests.unshift([curSec,(secOf(curSec)||{}).name||'المكان الحالي']);
   }
   if(!dests.length)return doClone(null);
-  openModal(`<h3>نسخ المحدد (${g[type].length}) إلى</h3><small>النسخ تبقى كاملة ببياناتها، والأصلية لا تُمس. اختر المكان الحالي أو غيره.</small><div class="menu">${dests.map(([id,x])=>`<button data-seldest="${esc(id)}">${esc(x)}</button>`).join('')}</div>`,{pos:'top'});
+  openModal(`<h3>نسخ المحدد (${g[type].length}) إلى</h3><small>النسخ تبقى كاملة ببياناتها، والأصلية لا تُمس. اختر المكان الحالي أو غيره. بنفس المكان تنكتب «نسخة»، وبغيره يبقى الاسم نفسه.</small><div class="menu">${dests.map(([id,x])=>`<button data-seldest="${esc(id)}">${esc(x)}</button>`).join('')}</div>`,{pos:'top'});
   $('#box').onclick=e=>{const b=e.target.closest('[data-seldest]');if(!b)return;
     closeModal();doClone(b.dataset.seldest)}}
 function selArchive(){const g=selGroups(),restore=selAllArchived(g),now=Date.now();
@@ -3775,17 +3859,17 @@ const A={
   shareNote:async id=>{const n=noteOf(id||cur().id);if(!n)return;const text=noteText(n);
     try{await navigator.share({title:n.title||'ملاحظة',text})}catch(e){if(e.name!=='AbortError')copy(text)}},
   cloneNote:id=>{const n=noteOf(id||cur().id);if(!n)return;const c=cloneObj(n);
-    c.id=uid();c.title=copyName(c.title||(c.body||'').split('\n')[0]||'ملاحظة');
+    c.id=uid();c.title=uniqueCopyName(c.title||(c.body||'').split('\n')[0]||'ملاحظة',takenKeys(DB.notes.filter(x=>(x.folder||'')===(n.folder||'')),x=>x.title||(x.body||'').split('\n')[0]||'ملاحظة'));
     c.tasks=(c.tasks||[]).map(t=>({...t,id:uid()}));c.order=(n.order??0)+0.5;
     c.created=Date.now();c.updated=Date.now();DB.notes.push(c);save();go('note',c.id);toast('استُنسخت الملاحظة')},
   cloneAcc:id=>{const a=accOf(id||cur().id);if(!a)return;const c=cloneObj(a);
-    c.id=uid();delete c.bwId;c.values=c.values||{};c.values.name=copyName(c.values.name);
+    c.id=uid();delete c.bwId;c.values=c.values||{};c.values.name=uniqueCopyName(c.values.name,takenKeys(DB.accounts.filter(x=>x.folder===a.folder),x=>accName(x)));
     c.favOrder=(a.favOrder||0)+0.5;c.updated=Date.now();DB.accounts.push(c);save();go('acc',c.id);toast('استُنسخت البطاقة')},
   moveAcc:id=>moveAccModal(id),
   cloneFol:id=>{const f=folOf(id||cur().id);if(!f||f.system)return;const c=cloneFolderStruct(f);save();go('fol',c.id);toast('استُنسخ المجلد قالباً بلا بيانات')},
   moveFol:()=>moveFolModal(),
   cloneSec:()=>{const s=secOf(cur().id);if(!s||isFixedSec(s))return;const c=cloneSection(s);go('sec',c.id);toast('استُنسخ القسم هيكلاً وقوالب بلا بيانات')},
-  cloneNFol:()=>{const f=nfolOf(cur().id);if(!f)return;const c={id:uid(),name:copyName(f.name),order:nextOrder(DB.noteFolders),sort:f.sort,sortUpdated:Date.now(),updated:Date.now()};
+  cloneNFol:()=>{const f=nfolOf(cur().id);if(!f)return;const c={id:uid(),name:uniqueCopyName(f.name,takenKeys(DB.noteFolders,x=>x.name)),order:nextOrder(DB.noteFolders),sort:f.sort,sortUpdated:Date.now(),updated:Date.now()};
     DB.noteFolders.push(c);save();go('nfol',c.id);toast('استُنسخ المجلد فارغاً')},
   folType:id=>{folType=id;render()},
   archive:()=>{archQ='';go('archive')},
