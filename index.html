@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.17', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.18', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -2121,7 +2121,12 @@ const V={
     if(a.archived)h+='<div class="card banner">هذه البطاقة مؤرشفة، لا تظهر في الرئيسية ولا تصلها تنبيهات. مكانها الأصلي: '+esc(placeAcc(a))+'</div>';
     /* ترتيب العرض هو ترتيب النموذج: الحقول وURI وTOTP وقسم الانتهاء والتفاصيل، كلها قابلة للنقل */
     const blocks={};
-    const accFields=fieldsOf(a);accFields.filter(x=>x.value&&x.id!=='name').forEach(x=>{const hide=x.secret&&!shown.has(x.id);
+    /* v2.0.18 حقل Bitwarden المستورد الفارغ يظهر بالعرض مثل الأصل
+       (اسمه ومربعه فارغاً، بلا نسخ ولا عين) ولا يُخفى لمجرد فراغه؛
+       البيانات موجودة أصلاً فتظهر بعد التحديث بلا إعادة استيراد.
+       باقي الحقول الفارغة (قالب/خاصة) تبقى مخفية بالعرض كما كانت */
+    const accFields=fieldsOf(a);accFields.filter(x=>x.id!=='name'&&(x.value||x.bw)).forEach(x=>{const hide=x.secret&&!shown.has(x.id);
+      if(!x.value){blocks[x.id]=`<div class="card field"><div><small>${esc(x.label)}</small><span class="val"></span></div></div>`;return}
       blocks[x.id]=`<div class="card field"><div><small>${esc(x.label)}</small><span class="val" ${x.kind==='link'?'dir="ltr"':''}>${hide?'••••••••':esc(x.kind==='link'?uriLabel(normUri(x.value)):x.value)}</span></div>${x.kind==='link'?`<button class="i" data-a="openLink" data-id="${x.id}" aria-label="فتح الرابط">${ic('share')}</button>`:isPhoneField(x)?`<button class="i" data-a="openPhone" data-id="${x.id}" aria-label="فتح الرقم">${ic('phone')}</button>`:''}${x.secret?`<button class="i eyebtn${hide?' off':''}" data-a="eye" data-id="${x.id}" aria-label="${hide?'إظهار':'إخفاء'}">${ic(hide?'eyeOff':'eye')}</button>`:''}<button class="i" data-a="copy" data-id="${x.id}" aria-label="نسخ">${ic('copy')}</button></div>`});
     if(a.uri)blocks['__uri']=`<div class="card field"><div><small>الموقع (URI)</small><span class="val" dir="ltr">${esc(uriLabel(a.uri))}</span></div><button class="i" data-a="openUri" aria-label="فتح">${ic('share')}</button><button class="i" data-a="copyv" data-v="${esc(a.uri)}" aria-label="نسخ">${ic('copy')}</button></div>`;
     if(a.totp)blocks['__totp']=`<div class="card field"><div><small>رمز التحقق TOTP</small><span class="val" id="totpVal" dir="ltr">------</span></div><button class="i" data-a="copyTotp" aria-label="نسخ الرمز">${ic('copy')}</button></div>`;
