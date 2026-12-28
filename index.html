@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.13', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.14', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -1033,11 +1033,14 @@ function siteDomain(a){
   return d==='osn.com'?'osnplus.com':(d==='iq.oodi.com'||d==='oodi.com')?'oodi.iq':d} /* OSN+ أيقونتها من موقعها الحالي كاملة، وبلا رابط لا تقدير */
 /* v1.7.0 أيقونات: المصدر الناجح ينحفظ لكل نطاق فتظهر فوراً بعد أول مرة،
    والفاشل لا يعيد المحاولة كل رسم؛ وبطاقات الدفع تتحسس من النوع أو الرقم */
-/* v2.0.13 أيقونات: الجلب رجع بالضبط للمستقر أمس (v2.0.5/v2.0.6):
-   رسمي مؤكد أو favicon.ico من نطاق الموقع نفسه/جذره فقط، بلا مرشحات
-   إضافية وبلا قراءة صفحة الموقع. الحفظ ببيانات الهاتف يبقى كما هو:
-   الأيقونة الناجحة تنحفظ خفيفة مصغرة فتظهر فوراً بلا جلب كل دخول
-   وبلا مربعات فارغة، ولا يمس الحفظ المزامنة ولا بيانات البطاقات. */
+/* v2.0.14 أيقونات كبيرة واضحة بأحسن ما يمكن: مرشحات رسمية من نطاق
+   الموقع نفسه/جذره فقط (apple-touch وicon-192/512 وsvg/png وico)،
+   والناتيف يجربها كلها ويختار الأكبر مقاساً لا أول ناجح، وإن بقي
+   الأكبر صغيراً يقرأ أيقونات صفحة الموقع وmanifest كملاذ أخير.
+   الناجحة تنحفظ ببيانات الهاتف بمقاسها (s) فتظهر فوراً وكبيرة تملأ
+   المربع بلا حشوة بيضاء تصغرها، والمحفوظة الصغيرة من قبل يعاد جلبها
+   مرة للترقية للأكبر ثم لا تتكرر إلا بعد أسبوع إن لم يوجد أكبر.
+   لا يمس الحفظ المزامنة ولا بيانات البطاقات، وبلا رابط حرف عادي. */
 try{localStorage.removeItem('subskeeper.icons2');localStorage.removeItem('subskeeper.icons3')}catch(e){}
 let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons')||'{}')||{}}catch(e){iconCache={}}
 let iconData={};try{iconData=JSON.parse(localStorage.getItem('subskeeper.icondata')||'{}')||{}}catch(e){iconData={}}
@@ -1058,17 +1061,21 @@ function persistIconData(){clearTimeout(iconDataT);iconDataT=setTimeout(()=>{try
     ks.slice(0,Math.ceil(ks.length/2)).forEach(k=>delete iconData[k]);
     try{localStorage.setItem('subskeeper.icondata',JSON.stringify(iconData))}catch(_){}}},800)}
 const iconQueue=[],iconQueued=new Set();let iconActive=0;
-function iconCandidates(d){ /* بالضبط مصادر المستقر v2.0.6 */
+function iconCandidates(d){ /* v2.0.14 الأكبر أولاً، وكلها من نطاق الموقع/جذره */
   const out=[];const push=u=>{if(u&&!out.includes(u))out.push(u)};
-  const root=rootDomain(d);
+  const root=rootDomain(d),hosts=[d];if(root!==d)hosts.push(root);
   push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
-  push('https://'+d+'/favicon.ico');
-  if(root!==d)push('https://'+root+'/favicon.ico');
+  for(const h of hosts)for(const f of['apple-touch-icon.png','apple-touch-icon-precomposed.png','icon-192.png','icon-512.png','favicon.svg','favicon.png','favicon.ico'])
+    push('https://'+h+'/'+f);
+  if(!hosts.some(h=>h.startsWith('www.')))push('https://www.'+root+'/apple-touch-icon.png');
   return out}
 function queueIconFetch(d){
-  if(!d||iconData[d]||iconQueued.has(d))return;
+  if(!d||iconQueued.has(d))return;
+  const have=iconData[d];
+  /* محفوظة كبيرة أو جُربت ترقيتها قريباً: لا جلب؛ صغيرة قديمة: ترقية مرة */
+  if(have&&have.v>=2&&((have.s||0)>=96||Date.now()-(have.t||0)<7*864e5))return;
   const c=iconCache[d];
-  if(c&&c.f&&Date.now()-c.f<3*864e5)return;
+  if(!have&&c&&c.f&&Date.now()-c.f<864e5)return;
   iconQueued.add(d);iconQueue.push(d);pumpIconQueue()}
 function pumpIconQueue(){
   while(iconActive<4&&iconQueue.length){
@@ -1081,12 +1088,15 @@ function pumpIconQueue(){
        الجهاز عبر canvas إن سمح الموقع، وإلا ينحفظ رابطها الناجح */
     done()}}
 const iconPending={};
-window.__iconData=(d,data,url)=>{
+window.__iconData=(d,data,url,size)=>{
   const done=iconPending[d];delete iconPending[d];
-  if(data&&/^data:image\//.test(data)&&data.length<=220000){
-    iconData[d]={d:data,t:Date.now(),u:url||''};delete iconCache[d];
+  const have=iconData[d];
+  if(data&&/^data:image\//.test(data)&&data.length<=220000&&(!have||(size||0)>=(have.s||0))){
+    iconData[d]={d:data,t:Date.now(),u:url||'',s:size||0,v:2};delete iconCache[d];
     persistIconData();persistIconCache();chipCache.clear();
     document.querySelectorAll('img[data-dom="'+CSS.escape(d)+'"]').forEach(img=>{img.src=data;img.classList.add('ok')});
+  }else if(have){ /* لم يوجد أكبر: تبقى المحفوظة، ولا إعادة جلب إلا بعد أسبوع */
+    have.v=2;have.t=Date.now();persistIconData();
   }else if(!iconData[d]){
     iconCache[d]={f:Date.now()};persistIconCache();chipCache.clear();
     document.querySelectorAll('img[data-dom="'+CSS.escape(d)+'"]').forEach(img=>img.remove());
@@ -1098,10 +1108,13 @@ window.__iconOk=img=>{img.classList.add('ok');const d=img.dataset.dom;
   if(d&&!iconData[d]){queueIconFetch(d);
     /* محاولة حفظ خفيفة بالمتصفح إن لم يكن التطبيق */
     if(!(window.AndroidBridge&&AndroidBridge.fetchIcon)){try{
-      const cv=document.createElement('canvas'),sz=96;cv.width=sz;cv.height=sz;
+      const nw=img.naturalWidth||0,nh=img.naturalHeight||0,sz=Math.max(16,Math.min(192,Math.max(nw,nh)));
+      const cv=document.createElement('canvas');cv.width=sz;cv.height=sz;
       const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,sz,sz);
-      cx.drawImage(img,0,0,sz,sz);const data=cv.toDataURL('image/png');
-      if(data.length<=220000){iconData[d]={d:data,t:Date.now(),u:img.src};persistIconData();chipCache.clear()}
+      const sc=Math.min(sz/(nw||sz),sz/(nh||sz)),w=(nw||sz)*sc,h=(nh||sz)*sc;
+      cx.drawImage(img,(sz-w)/2,(sz-h)/2,w,h);const data=cv.toDataURL('image/png');
+      const have=iconData[d];
+      if(data.length<=220000&&(!have||Math.min(nw,nh)>=(have.s||0))){iconData[d]={d:data,t:Date.now(),u:img.src,s:Math.min(nw,nh),v:2};persistIconData();chipCache.clear()}
     }catch(e){}}}};
 window.__iconErr=img=>{const f=img.dataset.fb?img.dataset.fb.split('|'):[];
   if(f.length){img.src=f.shift();img.dataset.fb=f.join('|')}
@@ -1113,12 +1126,12 @@ function iconSrcs(a){
   if(a.iconUrl)push(a.iconUrl);
   const d=siteDomain(a);
   if(d){
-    if(iconData[d]&&!a.iconUrl)return[iconData[d].d]; /* محفوظة بالهاتف: فوراً بلا جلب */
+    if(iconData[d]&&!a.iconUrl){queueIconFetch(d);return[iconData[d].d]} /* محفوظة: فوراً، وترقية للأكبر إن كانت صغيرة قديمة */
     const c=iconCache[d];
     if(c&&c.u&&!a.iconUrl){queueIconFetch(d); /* لحفظها بالهاتف إن لم تنحفظ بعد */
       return[c.u]} /* الناجح وحده، بلا سلسلة بدائل كل رسم */
     if(c&&c.u)push(c.u);
-    else if(c&&c.f&&Date.now()-c.f<3*864e5&&!a.iconUrl)return out;
+    else if(c&&c.f&&Date.now()-c.f<864e5&&!a.iconUrl)return out;
     queueIconFetch(d);
     /* v2.0.1 رسمي مؤكد أو أيقونة النطاق نفسه فقط، بلا مجمعات قد ترجع
        أيقونة عامة أو غلطاً؛ الفشل يبقي الحرف الأول العادي */
@@ -3378,7 +3391,7 @@ async function syncNow(opts={}){
     if(!auto)toast('تعذرت المزامنة: '+syncErrText(e));
     if(btn){btn.disabled=false;btn.textContent='مزامنة الآن'}
     return false;
-  }finally{syncBusy=false;paintSyncDot()}
+  }finally{syncBusy=false;paintSyncDot();const b=$('#syncBtn');if(b){b.disabled=false;b.textContent='مزامنة الآن'}}
 }
 /* v1.7.5 تلقائية: عند الفتح وبعد التعديل بمهلة قصيرة تجمع التعديلات
    المتتالية بمزامنة واحدة، بلا ثقل ولا مقاطعة، وتتوقف إن عطّلها */
@@ -3417,9 +3430,8 @@ async function syncClear(){
     await syncCall(c.url,{action:'push',secret,rev:rev+1,baseRev:rev,payload:''});
     DB.settings.sync={url:c.url,pass:c.pass,auto:c.auto,last:'',rev:rev+1,failed:false,pending:true};
     save();render();toast('مُسحت بيانات السحابة');
-  }catch(e){toast('تعذر مسح بيانات السحابة: '+syncErrText(e));
-    if(btn)btn.disabled=false}
-  finally{syncBusy=false}
+  }catch(e){toast('تعذر مسح بيانات السحابة: '+syncErrText(e))}
+  finally{syncBusy=false;paintSyncDot();const b=$('#syncBtn');if(b){b.disabled=false;b.textContent='مزامنة الآن'}}
 }
 
 /* تعليمات المزامنة للمستخدم: كود السكربت جاهز للنسخ، متوافق مع البروتوكول أعلاه.
