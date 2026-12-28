@@ -82,7 +82,7 @@ button.i.eyebtn svg{width:23px;height:23px;stroke-width:2.2}
 .secgap::before,.secgap::after{content:'';flex:1;border-top:1px dashed var(--line)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chips button{flex:none;border-radius:20px;min-height:40px;padding:4px 14px}
+.chips button{flex:none;border-radius:20px;min-height:40px;padding:4px 14px;touch-action:pan-x}
 .chips button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent;color:var(--onac);font-weight:700}
 .noterow{display:flex;align-items:center;gap:10px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:7px 0;text-align:start;box-shadow:var(--shadow)}
 .noterow .grow{flex:1;min-width:0}.noterow b{display:block;overflow-wrap:anywhere}
@@ -94,7 +94,7 @@ details.bwsec summary{cursor:pointer;font-weight:700;padding:10px 0 4px;color:va
 .seg button{font-size:14px}
 textarea.note{font-size:19px;line-height:1.9;min-height:55dvh}.notepage{font-size:21px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;padding:18px 4px;min-height:60dvh}.menu button{width:100%;justify-content:flex-start;margin:4px 0}
 .fab{position:fixed;bottom:calc(22px + var(--sab));inset-inline-end:calc(20px + var(--sal));width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--onac);border:0;box-shadow:var(--shadow);z-index:6}.fab svg{width:28px;height:28px}
-.accchip{position:relative;overflow:hidden}.accchip img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:9px;object-fit:contain;background:#fff}.letterchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1;color:#fff}.brandchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#fff}.planbtn{display:flex;align-items:center;gap:10px}.planbtn .grow{flex:1;min-width:0;text-align:start}.planbtn .todaytag{flex:none;background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
+.accchip{position:relative;overflow:hidden}.accchip img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:9px;object-fit:contain;background:#fff;opacity:0;transition:opacity .15s}.accchip img.ok{opacity:1}.letterchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1;color:#fff}.brandchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#fff}.planbtn{display:flex;align-items:center;gap:10px}.planbtn .grow{flex:1;min-width:0;text-align:start}.planbtn .todaytag{flex:none;background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
 .iconpick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.iconpick button{min-height:56px}.iconpick button.on{outline:2px solid var(--ac)}
 .noterow{padding:14px}.noterow b{font-size:17px}
 .dragrow{cursor:grab}.dragrow.dragging{opacity:.9;box-shadow:0 10px 26px #0004}
@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.11', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.12', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -921,7 +921,7 @@ function listObserve(){const els=document.querySelectorAll('.listsentinel');
   listObs.disconnect();els.forEach(el=>listObs.observe(el))}
 /* تحديث موضعي: يرسم حاوية القائمة فقط لا الشاشة كلها، ويبقي موضع التمرير */
 function refreshList(){
-  const map=[['#folres',()=>folBody(folOf(cur().id)||sysFolOf(cur().id))],['#noteres',notesBody],
+  const map=[['#folres',()=>folBody(folOf(cur().id)||sysFolOf(cur().id))],['#noteres',()=>{const ch=$('#notechips');if(ch)noteChipsX=ch.scrollLeft;const h=notesBody();setTimeout(restoreNoteChips,0);return h}],
     ['#remres',remindersBody],['#archres',archiveBody],['#res',homeBody],
     ['#planres',()=>{const h=plannerBody();setTimeout(planObserve,0);return h}]];
   for(const [sel,fn] of map){const el=$(sel);if(el){el.innerHTML=fn();listObserve();
@@ -1033,39 +1033,94 @@ function siteDomain(a){
   return d==='osn.com'?'osnplus.com':(d==='iq.oodi.com'||d==='oodi.com')?'oodi.iq':d} /* OSN+ أيقونتها من موقعها الحالي كاملة، وبلا رابط لا تقدير */
 /* v1.7.0 أيقونات: المصدر الناجح ينحفظ لكل نطاق فتظهر فوراً بعد أول مرة،
    والفاشل لا يعيد المحاولة كل رسم؛ وبطاقات الدفع تتحسس من النوع أو الرقم */
-/* v2.0.11 رجوع الأيقونات بالضبط للمستقر v2.0.6 بلا أي تحسين،
-   وكاش v2.0.7/2.0.8 ينمسح حتى يعاد الجلب بسرعة بالمفتاح القديم */
+/* v2.0.12 أيقونات: جلب واسع مثل المستقر القديم وأكثر (رسمي مؤكد،
+   favicon بأنواعه، apple-touch، وأيقونة صفحة الموقع نفسها عند الحاجة)
+   من الرابط الرئيسي ونطاقه فقط، والأيقونة الناجحة تنحفظ ببيانات الهاتف
+   نفسها (data خفيفة مصغرة) فتظهر فوراً بلا جلب وبلا مربعات فارغة،
+   ولا تنجلب مرة ثانية كل دخول. الفشل لا يحجب إلا يوماً واحداً،
+   وفشل النسخ السابقة انمسح حتى ترجع الأيقونات المفقودة. */
 try{localStorage.removeItem('subskeeper.icons2');localStorage.removeItem('subskeeper.icons3')}catch(e){}
 let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons')||'{}')||{}}catch(e){iconCache={}}
-/* أيقونة Google العامة المخزنة من قبل قد تكون كرة عامة أو غلطاً، تنمسح */
-/* v2.0.1 تنظيف كاش الأيقونات: يبقى فقط مصدر رسمي مؤكد أو من نطاق
-   البطاقة نفسه/جذره، وكل ما عداه (مجمعات/روابط غريبة) ينمسح */
-for(const k of Object.keys(iconCache)){const u=iconCache[k]&&iconCache[k].u;if(!u)continue;
+let iconData={};try{iconData=JSON.parse(localStorage.getItem('subskeeper.icondata')||'{}')||{}}catch(e){iconData={}}
+for(const k of Object.keys(iconCache)){const c=iconCache[k]||{};
+  if(c.f&&!c.u){delete iconCache[k];continue} /* فشل قديم لا يحجب بعد */
+  const u=c.u;if(!u)continue;
   let ok=false;try{const h=new URL(u).hostname.replace(/^www\./,'');
-    ok=u===OFFICIAL_ICONS[k]||u===OFFICIAL_ICONS[rootDomain(k)]||h===k||h===rootDomain(k)}catch(e){}
+    ok=u===OFFICIAL_ICONS[k]||u===OFFICIAL_ICONS[rootDomain(k)]||h===k||h===rootDomain(k)||h==='www.'+k||h==='www.'+rootDomain(k)}catch(e){}
   if(!ok)delete iconCache[k]}
-let iconCacheT=null;
+for(const k of Object.keys(iconData)){const d=iconData[k]&&iconData[k].d;
+  if(!d||!/^data:image\//.test(d)||d.length>220000)delete iconData[k]}
+let iconCacheT=null,iconDataT=null;
 function persistIconCache(){clearTimeout(iconCacheT);iconCacheT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icons',JSON.stringify(iconCache))}catch(e){}},800)}
-window.__iconOk=img=>{const d=img.dataset.dom;if(d&&!(iconCache[d]&&iconCache[d].u===img.src)){iconCache[d]={u:img.src,t:Date.now()};persistIconCache()}};
+function persistIconData(){clearTimeout(iconDataT);iconDataT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icondata',JSON.stringify(iconData))}
+  catch(e){/* امتلأت المساحة: احذف الأقدم نصفاً وأعد المحاولة مرة */
+    const ks=Object.keys(iconData).sort((a,b)=>(iconData[a].t||0)-(iconData[b].t||0));
+    ks.slice(0,Math.ceil(ks.length/2)).forEach(k=>delete iconData[k]);
+    try{localStorage.setItem('subskeeper.icondata',JSON.stringify(iconData))}catch(_){}}},800)}
+const iconQueue=[],iconQueued=new Set();let iconActive=0;
+function iconCandidates(d){
+  const out=[];const push=u=>{if(u&&!out.includes(u))out.push(u)};
+  const root=rootDomain(d);
+  push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
+  for(const h of [d,root]){if(!h)continue;
+    push('https://'+h+'/favicon.ico');push('https://'+h+'/favicon.png');
+    push('https://'+h+'/apple-touch-icon.png');push('https://'+h+'/apple-touch-icon-precomposed.png');
+    push('https://'+h+'/icon-192.png');push('https://'+h+'/favicon.svg')}
+  return out}
+function queueIconFetch(d){
+  if(!d||iconData[d]||iconQueued.has(d))return;
+  const c=iconCache[d];
+  if(c&&c.f&&Date.now()-c.f<864e5)return;
+  iconQueued.add(d);iconQueue.push(d);pumpIconQueue()}
+function pumpIconQueue(){
+  while(iconActive<4&&iconQueue.length){
+    const d=iconQueue.shift();iconActive++;
+    const done=()=>{iconActive--;iconQueued.delete(d);pumpIconQueue()};
+    if(window.AndroidBridge&&AndroidBridge.fetchIcon){
+      try{AndroidBridge.fetchIcon(d,JSON.stringify(iconCandidates(d)));iconPending[d]=done;continue}catch(e){}
+    }
+    /* موقع/متصفح: الصورة نفسها تجلب، وعند النجاح نحاول حفظها ببيانات
+       الجهاز عبر canvas إن سمح الموقع، وإلا ينحفظ رابطها الناجح */
+    done()}}
+const iconPending={};
+window.__iconData=(d,data,url)=>{
+  const done=iconPending[d];delete iconPending[d];
+  if(data&&/^data:image\//.test(data)&&data.length<=220000){
+    iconData[d]={d:data,t:Date.now(),u:url||''};delete iconCache[d];
+    persistIconData();persistIconCache();chipCache.clear();
+    document.querySelectorAll('img[data-dom="'+CSS.escape(d)+'"]').forEach(img=>{img.src=data;img.classList.add('ok')});
+  }else if(!iconData[d]){
+    iconCache[d]={f:Date.now()};persistIconCache();chipCache.clear();
+    document.querySelectorAll('img[data-dom="'+CSS.escape(d)+'"]').forEach(img=>img.remove());
+  }
+  if(done)done()};
+window.__iconOk=img=>{img.classList.add('ok');const d=img.dataset.dom;
+  if(d&&img.src.startsWith('data:'))return;
+  if(d&&!(iconCache[d]&&iconCache[d].u===img.src)){iconCache[d]={u:img.src,t:Date.now()};persistIconCache()}
+  if(d&&!iconData[d]){queueIconFetch(d);
+    /* محاولة حفظ خفيفة بالمتصفح إن لم يكن التطبيق */
+    if(!(window.AndroidBridge&&AndroidBridge.fetchIcon)){try{
+      const cv=document.createElement('canvas'),sz=96;cv.width=sz;cv.height=sz;
+      const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,sz,sz);
+      cx.drawImage(img,0,0,sz,sz);const data=cv.toDataURL('image/png');
+      if(data.length<=220000){iconData[d]={d:data,t:Date.now(),u:img.src};persistIconData();chipCache.clear()}
+    }catch(e){}}}};
 window.__iconErr=img=>{const f=img.dataset.fb?img.dataset.fb.split('|'):[];
   if(f.length){img.src=f.shift();img.dataset.fb=f.join('|')}
-  else{const d=img.dataset.dom;if(d){iconCache[d]={f:Date.now()};persistIconCache()}img.remove()}};
+  else{const d=img.dataset.dom;
+    if(d&&!(window.AndroidBridge&&AndroidBridge.fetchIcon)){iconCache[d]={f:Date.now()};persistIconCache();chipCache.clear()}
+    img.remove()}};
 function iconSrcs(a){
   const out=[];const push=u=>{if(u&&!out.includes(u))out.push(u)};
-  if(a.iconUrl)push(a.iconUrl);
+  if(a.iconUrl){push(a.iconUrl);return out}
   const d=siteDomain(a);
-  if(d){const c=iconCache[d];
-    if(c&&c.u&&!a.iconUrl)
-      return[c.u]; /* الناجح وحده، بلا سلسلة بدائل كل رسم */
+  if(d){
+    if(iconData[d])return[iconData[d].d]; /* محفوظة بالهاتف: فوراً بلا جلب */
+    queueIconFetch(d);
+    const c=iconCache[d];
     if(c&&c.u)push(c.u);
-    else if(c&&c.f&&Date.now()-c.f<3*864e5&&!a.iconUrl)return out;
-    const root=rootDomain(d);
-    /* v2.0.1 رسمي مؤكد أو أيقونة النطاق نفسه فقط، بلا مجمعات قد ترجع
-       أيقونة عامة أو غلطاً؛ الفشل يبقي الحرف الأول العادي */
-    push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
-    push('https://'+d+'/favicon.ico');
-    if(root!==d)push('https://'+root+'/favicon.ico')}
-  /* بلا بديل Google: يرجع كرة عامة بنجاح للنطاق المجهول فتصير أيقونة غلط */
+    if(c&&c.f&&Date.now()-c.f<864e5)return out;
+    iconCandidates(d).forEach(push)}
   return out}
 const LETTER_COLORS=[['#0e7490','#155e75'],['#6d28d9','#4c1d95'],['#b45309','#92400e'],['#047857','#065f46'],['#1d4ed8','#1e3a8a'],['#be185d','#831843'],['#334155','#0f172a'],['#a16207','#713f12']];
 function letterChip(name){const t=String(name||'?').trim();const ch=(t.match(/[\p{L}\p{N}]/u)||['؟'])[0].toUpperCase();
@@ -1294,7 +1349,7 @@ function folBody(f){
 function folSeg(f){return ''}
 
 /* ---------- الملاحظات ومميزات الخزنة ---------- */
-let noteQ='',noteFolFilter='all';
+let noteQ='',noteFolFilter='all',noteChipsX=0;
 /* v2.0.4 فرز الملاحظات لكل مجلد على حدة: مجلد بفرزه، و«كل الملاحظات»
    بفرزها العام settings.noteSort، والمجلد بلا فرز خاص يرث العام */
 const noteSortOf=fid=>{if(!fid||fid==='all')return DB.settings.noteSort||'manual';
@@ -1318,6 +1373,12 @@ function noteCard(n){const f=n.folder?nfolOf(n.folder):null;
     if(noteDateCache.size>2000)noteDateCache.clear();
     noteDateCache.set(ts,dateHtml)}
   return `<div class="noterow${n.archived?' is-arch':''}${selCls('note',n.id)}" data-dragitem="note" data-id="${n.id}" data-group="${n.pinned?2:(n.fav?1:0)}"${selAttr('note',n.id)}>${selBox()}<button data-a="note" data-id="${n.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:flex-start;text-align:start"><span class="grow"><b class="val">${n.pinned?markPin():''}${n.fav?markFav():''}${esc(n.title||(n.body||'').split('\n')[0]||'بدون عنوان')}</b></span><time>${dateHtml}</time></button></div>`}
+function restoreNoteChips(){const ch=$('#notechips');if(!ch)return;
+  ch.scrollLeft=noteChipsX;
+  const on=ch.querySelector('button.on');
+  if(on){const r=on.getBoundingClientRect(),cr=ch.getBoundingClientRect();
+    if(r.left<cr.left||r.right>cr.right)on.scrollIntoView({inline:'nearest',block:'nearest'})}
+  noteChipsX=ch.scrollLeft}
 function notesBody(){
   const all=notesList(undefined,noteFolFilter);
   const nCounts={};for(const n of all)if(n.folder)nCounts[n.folder]=(nCounts[n.folder]||0)+1;
@@ -1326,7 +1387,7 @@ function notesBody(){
   const list=noteFolFilter==='all'?all:all.filter(n=>(n.folder||'')===noteFolFilter);
   /* v2.0.11 مجلدات الملاحظات ترتب بالسحب والإفلات: ضغط مطوّل وحركة أفقية،
      وبلا حركة تفتح القائمة كما هي، والنقرة العادية تصفي كما هي */
-  return `<div class="chips">${chips.map(([v,t,f])=>`<button data-a="noteFilter" data-id="${esc(v)}" class="${noteFolFilter===v?'on':''}"${f?` data-dragitem="nfol" data-group="${f.pinned?2:(f.fav?1:0)}"`:''}>${esc(t)}</button>`).join('')}<button data-a="addNFol">${ic('plus')}مجلد</button></div>`+
+  return `<div class="chips" id="notechips">${chips.map(([v,t,f])=>`<button data-a="noteFilter" data-id="${esc(v)}" class="${noteFolFilter===v?'on':''}"${f?` data-dragitem="nfol" data-group="${f.pinned?2:(f.fav?1:0)}"`:''}>${esc(t)}</button>`).join('')}<button data-a="addNFol">${ic('plus')}مجلد</button></div>`+
     (batchOf('notes',list,noteCard)||'<small>لا توجد ملاحظات</small>');
 }
 function notesList(folderId,sortPlace){
@@ -4042,7 +4103,9 @@ const A={
   export:()=>{exportData();render();toast('تم تنزيل النسخة')},
   import:()=>{window.__picking=true;const i=$('#file');i.value='';i.click()},
   bwImport:()=>{window.__picking=true;const i=$('#bwFile');i.value='';i.click()},
-  noteFilter:id=>{noteFolFilter=id;listShown={};const el=$('#noteres');if(el){el.innerHTML=notesBody();listObserve()}else render()},
+  noteFilter:id=>{const ch=$('#notechips');if(ch)noteChipsX=ch.scrollLeft;
+    noteFolFilter=id;listShown={};const el=$('#noteres');
+    if(el){el.innerHTML=notesBody();listObserve();restoreNoteChips()}else render()},
   addNote:()=>newNotePrompt(''),
   addNoteFol:()=>newNotePrompt(cur().id),
   editNote:id=>{const nid=id||cur().id;if((pendingTasks.get(nid)||new Set()).size)return toast('توجد مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');noteForm(nid)},
@@ -4153,6 +4216,8 @@ function saveDragOrder(item,parent){
     const now=Date.now();
     [...parent.querySelectorAll('[data-dragitem="nfol"]')].forEach((el,i)=>{const f=nfolOf(el.dataset.id);if(f&&f.order!==i){f.order=i;f.orderUpdated=now;f.updated=now}});
     save();toast('حُفظ ترتيب المجلدات');
+    const ch=$('#notechips');if(ch)noteChipsX=ch.scrollLeft;
+    const nr=$('#noteres');if(nr){nr.innerHTML=notesBody();listObserve();restoreNoteChips()}
   }else if(kind==='fol'){
     {const els=[...parent.querySelectorAll('[data-dragitem="fol"]')],seen=new Set(els.map(el=>el.dataset.id));
      els.forEach((el,i)=>{const f=folOf(el.dataset.id);if(f)f.order=i});
@@ -4246,7 +4311,7 @@ function dragMove(item,parent,startY,clientY,startX,clientX){
   return startY;
 }
 /* v1.9.8 لا سحب لحقول البطاقة: أزرار فوق/تحت فقط، والسحب للقوائم الخارجية */
-let lpT=null,lpFired=false,lpX=0,lpY=0,lpItem=null,lpBtn=null,lpArmed=false,lpDragging=false,lpStartY=0,lpStartX=0,lpMoved=false,dragLock=false,lpSuppressUntil=0;
+let lpT=null,lpFired=false,lpX=0,lpY=0,lpItem=null,lpBtn=null,lpArmed=false,lpDragging=false,lpStartY=0,lpStartX=0,lpMoved=false,dragLock=false,lpSuppressUntil=0,lpSuppressKey='',lpDownAt=0;
 const dragEligible=item=>{if(!item)return false;const k=item.dataset.dragitem,g=item.dataset.group,c=cur();
   /* السحب شغال بأي قائمة بنفس المميزات وبأي فرز حالي؛ عند الحفظ يصير الفرز ترتيبياً
      ويبقى محفوظاً إن بدّل الفرز ورجع له. المكتمل لا يترتب.
@@ -4271,7 +4336,7 @@ $('#app').addEventListener('pointerdown',e=>{
     ||(lpBtn.dataset.a==='planFilter'&&!String(lpBtn.dataset.id).startsWith('list:'))))lpBtn=null;
   if(!lpBtn&&!lpItem)return;
   if(e.target.closest('button.i,.remcheck,.taskcheck')){lpBtn=null;lpItem=null;return}
-  lpFired=false;lpArmed=false;lpDragging=false;lpMoved=false;lpX=e.clientX;lpY=e.clientY;lpStartY=e.clientY;lpStartX=e.clientX;
+  lpFired=false;lpArmed=false;lpDragging=false;lpMoved=false;lpDownAt=Date.now();lpX=e.clientX;lpY=e.clientY;lpStartY=e.clientY;lpStartX=e.clientX;
   clearTimeout(lpT);
   lpT=setTimeout(()=>{lpFired=true;lpArmed=dragEligible(lpItem);
     if(lpArmed){dragLock=true;lpItem.classList.add('dragging');lpItem.style.touchAction='none';
@@ -4289,8 +4354,13 @@ $('#app').addEventListener('pointermove',e=>{
    الإلغاء من النظام لا يفتح خيارات ولا يحفظ ترتيباً نصف مكتمل. */
 function lpEnd(cancelled){
   clearTimeout(lpT);dragLock=false;
+  /* v2.0.12 نقرة مجلد الملاحظات تبدّل فوراً عند الرفع، فلا تحجبها نقرة
+     ملغاة ولا منع ضغط مطوّل، و«كل الملاحظات» لا تصير الباب الوحيد */
+  const tapFol=!cancelled&&!lpFired&&!lpDragging&&lpBtn&&lpBtn.dataset.a==='noteFilter'
+    &&Date.now()-lpDownAt<650&&!lpMoved?lpBtn.dataset.id:null;
   if(lpItem){lpItem.classList.remove('dragging');dragClearLine(lpItem.parentNode)}
-  if(lpFired||lpDragging)lpSuppressUntil=Date.now()+600; /* نقرة نفس اللمسة فقط، لا النقرة التالية */
+  if(lpFired||lpDragging||tapFol!==null){lpSuppressUntil=Date.now()+600;
+    lpSuppressKey=lpBtn?(lpBtn.dataset.a+'|'+(lpBtn.dataset.id||'')):''} /* نفس الزر فقط، لا نقرة مجلد آخر */
   if(!cancelled&&lpDragging&&lpItem){lpItem.style.transform='';lpItem.style.touchAction='';saveDragOrder(lpItem,lpItem.parentNode)}
   else if(lpItem){lpItem.style.transform='';lpItem.style.touchAction=''}
   if(!cancelled&&!lpDragging&&lpFired&&lpBtn){
@@ -4303,6 +4373,7 @@ function lpEnd(cancelled){
     else if(lpBtn.dataset.a==='remEdit')remForm(lpBtn.dataset.id);
   }
   lpBtn=null;lpItem=null;lpArmed=false;lpDragging=false;lpFired=false;lpMoved=false;
+  if(tapFol!==null)A.noteFilter(tapFol);
 }
 $('#app').addEventListener('pointerup',()=>lpEnd(false));
 $('#app').addEventListener('pointercancel',()=>lpEnd(true));
@@ -4312,7 +4383,9 @@ $('#app').addEventListener('contextmenu',e=>{if(selMode||e.target.closest('[data
 /* بعد الضغط المتواصل اللمس للسحب لا للتمرير: منع التمرير من سرقته وإلغاء المؤشر */
 document.addEventListener('touchmove',e=>{if(dragLock)e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
-$('#app').addEventListener('click',e=>{if(Date.now()<sortGuardUntil)return;if(Date.now()<lpSuppressUntil)return;
+$('#app').addEventListener('click',e=>{if(Date.now()<sortGuardUntil)return;
+  if(Date.now()<lpSuppressUntil){const sb=e.target.closest('[data-a]');
+    if(sb&&(sb.dataset.a+'|'+(sb.dataset.id||''))===lpSuppressKey)return}
   if(selMode){const b=e.target.closest('[data-a]');
     if(b&&['selCancel','selAll','selMenu'].includes(b.dataset.a)){A[b.dataset.a]();return}
     const it=e.target.closest('[data-sel]');
@@ -4343,7 +4416,7 @@ $('#app').addEventListener('input',e=>{if(cur().s==='settings'){const d=draft(),
   if(id==='fq'){folQ=val;
     if(cur().s==='sec'&&!sysFolOf(cur().id)){listShown={};const inp0=$('#fq'),pos=inp0?inp0.selectionStart:val.length;render();const inp=$('#fq');if(inp){inp.focus();inp.setSelectionRange(pos,pos)}}
     else{const f=folOf(cur().id)||sysFolOf(cur().id);listShown={};const r=$('#folres');if(r&&f){r.innerHTML=folBody(f);listObserve()}}}
-  if(id==='nq'){noteQ=val;listShown={};const r=$('#noteres');if(r){r.innerHTML=notesBody();listObserve()}}
+  if(id==='nq'){noteQ=val;listShown={};const ch=$('#notechips');if(ch)noteChipsX=ch.scrollLeft;const r=$('#noteres');if(r){r.innerHTML=notesBody();listObserve();restoreNoteChips()}}
   if(id==='rq'){remQ=val;listShown={};const r=$('#remres');if(r){r.innerHTML=remindersBody();listObserve()}}
   if(id==='archq'){archQ=val;listShown={};const r=$('#archres');if(r){r.innerHTML=archiveBody();listObserve()}}
   if(id==='pq'){planQ=val;planShown=PLAN_BATCH;const r=$('#planres');if(r){r.innerHTML=plannerBody();planObserve()}}},120)});
