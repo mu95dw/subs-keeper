@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.8', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.9', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -3549,8 +3549,8 @@ function moveAccModal(id){
   $('#box').onclick=e=>{const b=e.target.closest('[data-mvfol]');if(!b)return;const dest=folOf(b.dataset.mvfol);
     if(moveAccountTo(a,dest)){closeModal();render();toast(dest.id==='f-mysubs'&&!a.end?'نُقل إلى الإشتراكات، أضف تاريخ انتهائه من التعديل':'نُقل إلى '+placeAcc(a))}};
 }
-function moveFolModal(){
-  const f=folOf(cur().id);if(!f||f.system)return;
+function moveFolModal(id0){
+  const f=folOf(id0||cur().id);if(!f||f.system)return;
   if(isBwSec(secOf(f.sec)))return toast('مجلدات MD Bitwarden تبقى داخل قسمها');
   const secs=DB.sections.filter(x=>!isFixedSec(x)&&!isBwSec(x)&&x.id!==f.sec);
   if(!secs.length)return toast('لا يوجد قسم ثانٍ، سوِّ قسماً جديداً أولاً');
@@ -3795,19 +3795,21 @@ function noteMenu(id){const n=noteOf(id);if(!n)return;
     ['حجم خط هذه الملاحظة','noteFontOne','','font','أدوات'],
     ['حذف','delNote','d','trash','تنظيم']],
     menuHead(`<span class="chip" style="background:#fef3c7;color:#b45309">${ic('note')}</span>`,n.title||'ملاحظة',sub),id)}
-function secMenu(){const s=secOf(cur().id);if(!s||isFixedSec(s))return;
+function secMenu(id0){const s=secOf(id0||cur().id);if(!s||isFixedSec(s))return;
   const n=DB.folders.filter(f=>f.sec===s.id&&!f.system).length;
   if(isBwSec(s))return menuModal(s.name,[['استيراد ملف Bitwarden','bwImport','','lock','q'],['مجلد جديد','addFol','','plus','q']],
-    menuHead(`<span class="chip" style="background:#ede9fe;color:#6d28d9">${ic('lock')}</span>`,s.name,`أقسامي · ثابت · ${n} مجلد`));
+    menuHead(`<span class="chip" style="background:#ede9fe;color:#6d28d9">${ic('lock')}</span>`,s.name,`أقسامي · ثابت · ${n} مجلد`),s.id);
   menuModal(s.name,[['تعديل الاسم','renSec','','edit','q'],['الأيقونة','secIcon','','star','q'],['استنساخ القسم','cloneSec','','clone','q'],
     ['حذف القسم','delSec','d','trash','تنظيم']],
-    menuHead(`<span class="chip">${ic(secIcon(s))}</span>`,s.name,`أقسامي · ${n} مجلد`))}
-function nfolMenu(){const f=nfolOf(cur().id);if(!f)return;
+    menuHead(`<span class="chip">${ic(secIcon(s))}</span>`,s.name,`أقسامي · ${n} مجلد`),s.id)}
+/* v2.0.9 مجلدات الملاحظات أزرار تصفية لا شاشة مجلد، فالضغط المطوّل على زرها
+   يفتح قائمتها (حذف/تسمية/استنساخ/تثبيت/مفضلة)؛ القائمة تعمل بالمعرف لا بالشاشة */
+function nfolMenu(id0){const f=nfolOf(id0||cur().id);if(!f)return;
   const n=DB.notes.filter(x=>x.folder===f.id&&!x.archived).length;
   menuModal(f.name,[['تعديل الاسم','renNFol','','edit','q'],['استنساخ المجلد','cloneNFol','','clone','q'],
     [f.pinned?'إلغاء التثبيت':'تثبيت فوق','pinNFol','','pin','تنظيم'],[f.fav?'إلغاء المفضلة':'مفضلة','favNFol','','star','تنظيم'],
     ['حذف المجلد','delNFol','d','trash','تنظيم']],
-    menuHead(`<span class="chip" style="background:#fef3c7;color:#b45309">${ic('folder')}</span>`,f.name,`الملاحظات · ${n} ملاحظة`))}
+    menuHead(`<span class="chip" style="background:#fef3c7;color:#b45309">${ic('folder')}</span>`,f.name,`الملاحظات · ${n} ملاحظة`),f.id)}
 function folMenu(id){const f=folOf(id||cur().id)||sysFolOf(cur().id);if(!f)return;
   const sec=secOf(f.sec),n=DB.accounts.filter(a=>a.folder===f.id&&!a.archived).length;
   const bwFol=isBwSec(sec);
@@ -3931,15 +3933,15 @@ const A={
     try{await navigator.share({title:'MD SubNest',text,url:APK_URL})}catch(e){copy(text)}},
   sitePage:()=>window.open(SITE,'_blank'),
   checkUpd:()=>checkUpdates(true),
-  secIcon:()=>pickSecIcon(secOf(cur().id)),
-  renSec:()=>{const s=secOf(cur().id);if(isFixedSec(s)||isBwSec(s))return toast('هذا القسم ثابت');prompt2('اسم القسم',s.name,n=>{s.name=n;save();render()})},
-  delSec:async()=>{const id=cur().id;if(isFixedSec(secOf(id))||isBwSec(secOf(id)))return toast('هذا القسم ثابت لا يُحذف');const cards=inSec(id);if(!await yes(`حذف القسم ومجلداته؟ بطاقاته (${cards.length}) تنتقل للأرشيف ولا تنحذف.`,'حذف'))return;cards.forEach(a=>{a.folder=a.end?'f-mysubs':'f-accounts';a.archived=true;a.updated=Date.now()});DB.folders.filter(f=>f.sec===id).forEach(f=>tomb(f.id,'fol'));tomb(id,'sec');DB.folders=DB.folders.filter(f=>f.sec!==id);DB.sections=DB.sections.filter(s=>s.id!==id);save();back();toast('حُذف القسم وبطاقاته بالأرشيف')},
-  addFol:()=>{const sec=cur().id;prompt2('اسم المجلد','',n=>{const bw=isBwSec(secOf(sec));const f={id:uid(),sec,name:n,tpls:{sub:null,account:null,item:minimalTpl()},tpl:null,order:nextOrder(DB.folders.filter(x=>x.sec===sec&&!x.system)),updated:Date.now()};DB.folders.push(f);save();go('fol',f.id)})},
+  secIcon:id=>pickSecIcon(secOf(id||cur().id)),
+  renSec:id=>{const s=secOf(id||cur().id);if(!s||isFixedSec(s)||isBwSec(s))return toast('هذا القسم ثابت');prompt2('اسم القسم',s.name,n=>{s.name=n;s.updated=Date.now();save();render()})},
+  delSec:async id0=>{const id=id0||cur().id;if(isFixedSec(secOf(id))||isBwSec(secOf(id)))return toast('هذا القسم ثابت لا يُحذف');const cards=inSec(id);if(!await yes(`حذف القسم ومجلداته؟ بطاقاته (${cards.length}) تنتقل للأرشيف ولا تنحذف.`,'حذف'))return;cards.forEach(a=>{a.folder=a.end?'f-mysubs':'f-accounts';a.archived=true;a.updated=Date.now()});DB.folders.filter(f=>f.sec===id).forEach(f=>tomb(f.id,'fol'));tomb(id,'sec');DB.folders=DB.folders.filter(f=>f.sec!==id);DB.sections=DB.sections.filter(s=>s.id!==id);save();if(cur().s==='sec'&&cur().id===id)back();else render();toast('حُذف القسم وبطاقاته بالأرشيف')},
+  addFol:id=>{const sec=id||cur().id;prompt2('اسم المجلد','',n=>{const bw=isBwSec(secOf(sec));const f={id:uid(),sec,name:n,tpls:{sub:null,account:null,item:minimalTpl()},tpl:null,order:nextOrder(DB.folders.filter(x=>x.sec===sec&&!x.system)),updated:Date.now()};DB.folders.push(f);save();go('fol',f.id)})},
   renFol:id=>{const f=folOf(id||cur().id);if(f.system)return toast('ثابت');prompt2('اسم المجلد',f.name,n=>{f.name=n;delete f.demo;save();render()})},
   delFol:async id0=>{const id=id0||cur().id;if(folOf(id).system)return toast('ثابت لا يُحذف');const cards=DB.accounts.filter(a=>a.folder===id);if(!await yes(`حذف المجلد؟ بطاقاته (${cards.length}) تنتقل للأرشيف ولا تنحذف.`,'حذف'))return;cards.forEach(a=>{a.folder=a.end?'f-mysubs':'f-accounts';a.archived=true;a.updated=Date.now()});tomb(id,'fol');DB.folders=DB.folders.filter(f=>f.id!==id);save();if(cur().s==='fol'&&cur().id===id)back();else render();toast('حُذف المجلد وبطاقاته بالأرشيف')},
   addAcc:()=>{const f=folOf(cur().id)||sysFolOf(cur().id);if(f)accForm(f.id,null)},
   editAcc:id=>{const a=accOf(id||cur().id);if(a)accForm(a.folder,a.id)},
-  tpl:()=>{const f=folOf(cur().id)||sysFolOf(cur().id);if(f)tplForm(f)},
+  tpl:id=>{const f=folOf(id||cur().id)||sysFolOf(cur().id);if(f)tplForm(f)},
   secMgr:()=>secMgr(),
   theme:(id,b)=>{draft().theme=id;segPick(b);applyTheme()},
   noteFont:(id,b)=>{draft().noteFont=id;segPick(b)},
@@ -3972,9 +3974,9 @@ const A={
     c.favOrder=(a.favOrder||0)+0.5;c.updated=Date.now();DB.accounts.push(c);save();go('acc',c.id);toast('استُنسخت البطاقة')},
   moveAcc:id=>moveAccModal(id),
   cloneFol:id=>{const f=folOf(id||cur().id);if(!f||f.system)return;const c=cloneFolderStruct(f);save();go('fol',c.id);toast('استُنسخ المجلد قالباً بلا بيانات')},
-  moveFol:()=>moveFolModal(),
-  cloneSec:()=>{const s=secOf(cur().id);if(!s||isFixedSec(s))return;const c=cloneSection(s);go('sec',c.id);toast('استُنسخ القسم هيكلاً وقوالب بلا بيانات')},
-  cloneNFol:()=>{const f=nfolOf(cur().id);if(!f)return;const c={id:uid(),name:uniqueCopyName(f.name,takenKeys(DB.noteFolders,x=>x.name)),order:nextOrder(DB.noteFolders),sort:f.sort,sortUpdated:Date.now(),updated:Date.now()};
+  moveFol:id=>moveFolModal(id),
+  cloneSec:id=>{const s=secOf(id||cur().id);if(!s||isFixedSec(s))return;const c=cloneSection(s);go('sec',c.id);toast('استُنسخ القسم هيكلاً وقوالب بلا بيانات')},
+  cloneNFol:id=>{const f=nfolOf(id||cur().id);if(!f)return;const c={id:uid(),name:uniqueCopyName(f.name,takenKeys(DB.noteFolders,x=>x.name)),order:nextOrder(DB.noteFolders),sort:f.sort,sortUpdated:Date.now(),updated:Date.now()};
     DB.noteFolders.push(c);save();go('nfol',c.id);toast('استُنسخ المجلد فارغاً')},
   folType:id=>{folType=id;listShown={};refreshList()},
   archive:()=>go('archive'),
@@ -4070,8 +4072,8 @@ const A={
   remNoteEditBtn:()=>remNoteToEdit(),
   remNoteCancel:()=>remNoteCancelEdit(),
   addNFol:()=>prompt2('اسم المجلد','',n=>{DB.noteFolders.push({id:uid(),name:n,order:nextOrder(DB.noteFolders)});save();render()}),
-  renNFol:()=>prompt2('اسم المجلد',nfolOf(cur().id).name,n=>{nfolOf(cur().id).name=n;save();render()}),
-  delNFol:async()=>{const id=cur().id;if(!await yes('حذف المجلد؟ ملاحظاته تبقى في كل الملاحظات.','حذف'))return;DB.notes.forEach(n=>{if(n.folder===id)n.folder=''});tomb(id,'nfol');DB.noteFolders=DB.noteFolders.filter(f=>f.id!==id);save();back()},
+  renNFol:id=>{const f=nfolOf(id||cur().id);if(!f)return;prompt2('اسم المجلد',f.name,n=>{f.name=n;f.updated=Date.now();save();render()})},
+  delNFol:async id0=>{const id=id0||cur().id,f=nfolOf(id);if(!f)return;if(!await yes(`حذف مجلد «${f.name}»؟ ملاحظاته تبقى في كل الملاحظات ولا تنحذف.`,'حذف'))return;DB.notes.forEach(n=>{if(n.folder===id){n.folder='';n.updated=Date.now()}});tomb(id,'nfol');DB.noteFolders=DB.noteFolders.filter(x=>x.id!==id);if(noteFolFilter===id)noteFolFilter='all';save();if(cur().s==='nfol'&&cur().id===id)back();else render();toast('حُذف المجلد وملاحظاته في كل الملاحظات')},
   pinNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.pinned=!n.pinned;n.updated=Date.now();save();refreshList()},
   favNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.fav=!n.fav;n.updated=Date.now();save();refreshList()},
   archiveNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.archived=!n.archived;n.updated=Date.now();save();if(cur().s==='note')render();else refreshList();toast(n.archived?'تمت الأرشفة، تلقاها بالأرشيف المركزي':'رُجعت إلى '+placeNote(n))},
@@ -4084,8 +4086,8 @@ const A={
   pinAcc:id=>{const a=accOf(id||cur().id);if(!a)return;a.pinned=!a.pinned;a.updated=Date.now();save();if(cur().s==='acc')render();else refreshList()},
   pinFol:id=>{const f=folOf(id||cur().id);if(!f||f.system)return;f.pinned=!f.pinned;f.updated=Date.now();save();refreshList()},
   favFol:id=>{const f=folOf(id||cur().id);if(!f||f.system)return;f.fav=!f.fav;f.updated=Date.now();save();refreshList()},
-  pinNFol:()=>{const f=nfolOf(cur().id);if(!f)return;f.pinned=!f.pinned;save();render()},
-  favNFol:()=>{const f=nfolOf(cur().id);if(!f)return;f.fav=!f.fav;save();render()},
+  pinNFol:id=>{const f=nfolOf(id||cur().id);if(!f)return;f.pinned=!f.pinned;f.updated=Date.now();save();render()},
+  favNFol:id=>{const f=nfolOf(id||cur().id);if(!f)return;f.fav=!f.fav;f.updated=Date.now();save();render()},
   gen:()=>generatorForm(),
   health:()=>healthReport(),
   accIcon:id=>{const a=accOf(id||cur().id);if(!a)return;
@@ -4257,8 +4259,13 @@ const dragEligible=item=>{if(!item)return false;const k=item.dataset.dragitem,g=
   return false};
 $('#app').addEventListener('pointerdown',e=>{
   if(selMode){lpBtn=null;lpItem=null;return}
-  lpBtn=e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-a="remEdit"],[data-longnote]');
+  lpBtn=e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-a="remEdit"],[data-a="noteFilter"],[data-a="sec"],[data-a="planFilter"],[data-longnote]');
   lpItem=e.target.closest('[data-dragitem]');
+  /* v2.0.9 الضغط المطوّل للقوائم فقط: «كل الملاحظات» والأساسية الثابتة وفلاتر
+     المخطط العامة بلا قائمة، فلا تحجب نقرتها العادية */
+  if(lpBtn&&((lpBtn.dataset.a==='noteFilter'&&lpBtn.dataset.id==='all')
+    ||(lpBtn.dataset.a==='sec'&&isFixedSec(secOf(lpBtn.dataset.id)))
+    ||(lpBtn.dataset.a==='planFilter'&&!String(lpBtn.dataset.id).startsWith('list:'))))lpBtn=null;
   if(!lpBtn&&!lpItem)return;
   if(e.target.closest('button.i,.remcheck,.taskcheck')){lpBtn=null;lpItem=null;return}
   lpFired=false;lpArmed=false;lpDragging=false;lpMoved=false;lpX=e.clientX;lpY=e.clientY;lpStartY=e.clientY;
@@ -4285,6 +4292,9 @@ function lpEnd(cancelled){
     if(lpBtn.dataset.longnote||lpBtn.dataset.a==='note')noteMenu(lpBtn.dataset.longnote||lpBtn.dataset.id);
     else if(lpBtn.dataset.a==='acc')accMenu(lpBtn.dataset.id);
     else if(lpBtn.dataset.a==='fol')folMenu(lpBtn.dataset.id);
+    else if(lpBtn.dataset.a==='noteFilter')nfolMenu(lpBtn.dataset.id);
+    else if(lpBtn.dataset.a==='sec')secMenu(lpBtn.dataset.id);
+    else if(lpBtn.dataset.a==='planFilter')remListsModal();
     else if(lpBtn.dataset.a==='remEdit')remForm(lpBtn.dataset.id);
   }
   lpBtn=null;lpItem=null;lpArmed=false;lpDragging=false;lpFired=false;lpMoved=false;
@@ -4293,7 +4303,7 @@ $('#app').addEventListener('pointerup',()=>lpEnd(false));
 $('#app').addEventListener('pointercancel',()=>lpEnd(true));
 addEventListener('pointerup',()=>{if(lpArmed||lpDragging)lpEnd(false)});
 addEventListener('pointercancel',()=>{if(lpArmed||lpDragging)lpEnd(true)});
-$('#app').addEventListener('contextmenu',e=>{if(selMode||e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-a="remEdit"],[data-longnote]'))e.preventDefault()});
+$('#app').addEventListener('contextmenu',e=>{if(selMode||e.target.closest('[data-a="note"],[data-a="acc"],[data-a="fol"],[data-a="remEdit"],[data-a="noteFilter"],[data-a="sec"],[data-a="planFilter"],[data-longnote]'))e.preventDefault()});
 /* بعد الضغط المتواصل اللمس للسحب لا للتمرير: منع التمرير من سرقته وإلغاء المؤشر */
 document.addEventListener('touchmove',e=>{if(dragLock)e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
