@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.18', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.19', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -362,7 +362,7 @@ function repeatEnd(from,r){if(!from||!r)return'';
    مخفي بدلالة «السجل N»، والتراجع من آخر سجل، وحذف أي سجل وحده */
 async function renewRepeat(a){const r=repeatOf(a);if(!r||!a.end)return toast('لا يوجد تكرار مفعّل');
   const base=a.end>today()?a.end:today(),en=repeatEnd(base,r);
-  if(!await yes(`تجديد «${accName(a)}»؟ الانتهاء الحالي ${a.end} ويصير ${en}.`,'تجديد'))return;
+  if(!await yes(`تجديد «${accName(a)}»؟ الانتهاء الحالي ${a.end} ويصبح ${en}.`,'تجديد'))return;
   a.history=a.history||[];a.history.push({date:today(),start:base,end:en,prevEnd:a.end,prevStart:a.start||'',prevStopped:!!a.stopped,prevArchived:!!a.archived,price:a.price||'',days:toN(en)-toN(base)});
   Object.assign(a,{start:base,end:en,stopped:false,archived:false,updated:Date.now()});
   histOpen.add(a.id);save();render();toast('تم التجديد إلى '+en+' — التراجع من السجل')}
@@ -719,9 +719,9 @@ function statusCalc(a){
   if(a.stopped)return{k:'stopped',t:'متوقف'};
   if(!a.end)return{k:'account',t:''}; /* بلا انتهاء لا تُكتب، واللي بيها تنبيه انتهاء توضح */
   const n=toN(a.end)-toN(today());
-  if(n<0)return{k:'expired',t:`منتهي منذ ${-n} يوم`,n};
+  if(n<0)return{k:'expired',t:`منتهٍ منذ ${-n} يوم`,n};
   if(n<=Math.max(...remindOf(a)))return{k:'soon',t:n?`باقي ${n} يوم`:'ينتهي اليوم',n};
-  return{k:'active',t:`فعال، باقي ${n} يوم`,n};
+  return{k:'active',t:`فعّال، المتبقي ${n} يوم`,n};
 }
 /* الحقول الظاهرة لحساب: قالب نوعه + حقوله الخاصة، عدا المحذوف نهائياً من هذه البطاقة */
 function fieldsOf(a){
@@ -815,7 +815,7 @@ async function leaveNoteGuard(stayAfter){
   const c=cur();if(!c||c.s!=='note')return true;
   const pend=pendingTasks.get(c.id);if(!pend||!pend.size)return true;
   const n=noteOf(c.id);
-  const r=await ask(`أنجزت ${pend.size} مهمة بملاحظة «${n?n.title||'ملاحظة':''}» وهي مخفية مؤقتاً. حفظ الإنجاز يحذفها نهائياً ويعيد ترقيم الباقيات، والإلغاء يرجعها كما كانت.`,[['حفظ الإنجاز','apply','p'],['إلغاء وترجيعها','cancel'],['البقاء هنا',null]]);
+  const r=await ask(`أنجزت ${pend.size} مهمة بملاحظة «${n?n.title||'ملاحظة':''}» وهي مخفية مؤقتاً. حفظ الإنجاز يحذفها نهائياً ويعيد ترقيم الباقيات، والإلغاء يعيدها كما كانت.`,[['حفظ الإنجاز','apply','p'],['إلغاء وإعادتها','cancel'],['البقاء هنا',null]]);
   if(!r)return false;
   if(r==='apply'&&n){n.tasks=(n.tasks||[]).filter(t=>!pend.has(t.id));syncNoteBody(n);n.updated=Date.now();save()}
   pendingTasks.delete(c.id);
@@ -1336,7 +1336,7 @@ function filtersHTML(){
   return `<div class="grid">
   <select data-f="sec">${opts(DB.sections.map(s=>[s.id,s.name]),filt.sec,'كل الأقسام')}</select>
   <select data-f="fol">${opts(DB.folders.filter(f=>!f.system&&(!filt.sec||f.sec===filt.sec)).map(f=>[f.id,f.name]),filt.fol,'كل المجلدات')}</select>
-  <select data-f="st">${opts([['active','فعال'],['soon','على وشك الانتهاء'],['expired','منتهي'],['stopped','متوقف'],['account','بلا تاريخ انتهاء']],filt.st,'كل الحالات')}</select>
+  <select data-f="st">${opts([['active','فعّال'],['soon','على وشك الانتهاء'],['expired','منتهٍ'],['stopped','متوقف'],['account','بلا تاريخ انتهاء']],filt.st,'كل الحالات')}</select>
   <select data-f="days">${opts([['3','ينتهي خلال 3 أيام'],['7','خلال 7 أيام'],['30','خلال 30 يوماً']],filt.days,'أي موعد')}</select>
   ${owners.length?`<select data-f="owner">${opts(owners.map(o=>[o,o]),filt.owner,'كل المشتركين')}</select>`:''}
   <button data-a="clearF">مسح الفلاتر</button></div>`;
@@ -1476,7 +1476,7 @@ function healthReport(){
   openModal(`<h3>تقارير صحة الخزنة</h3>
   <div class="card">كلمات سرية مفحوصة: ${secrets.length}<small>ضعيفة: ${weak.length} • مكررة: ${reused.reduce((n,g)=>n+g.length,0)}</small></div>
   ${weak.length?`<h2>ضعيفة</h2>${weak.map(x=>`<div class="card"><b>${esc(x.name)}</b><small>${esc(x.label)}: أقل من 8 أو بلا أرقام وحروف</small></div>`).join('')}`:'<small>لا توجد كلمات ضعيفة</small>'}
-  ${reused.length?`<h2>مكررة</h2>${reused.map(g=>`<div class="card"><b>${g.map(x=>esc(x.name)).join('، ')}</b><small>تستعمل نفس القيمة السرية</small></div>`).join('')}`:'<small>لا توجد قيم مكررة</small>'}
+  ${reused.length?`<h2>مكررة</h2>${reused.map(g=>`<div class="card"><b>${g.map(x=>esc(x.name)).join('، ')}</b><small>تستخدم القيمة السرية نفسها</small></div>`).join('')}`:'<small>لا توجد قيم مكررة</small>'}
   <div class="grid"><button class="p" id="hx">إغلاق</button></div>`);
   $('#hx').onclick=closeModal;
 }
@@ -1554,7 +1554,7 @@ function archiveBody(){
   accs.sort((a,b)=>(b.updated||0)-(a.updated||0));notes.sort((a,b)=>(b.updated||0)-(a.updated||0));
   const accCards=batchOf('archAcc',accs,a=>`<div class="card${selCls('acc',a.id)}"${selAttr('acc',a.id)}>${selBox()}<b class="val">${a.fav?markFav():''}${esc(accName(a))}</b><small class="archplace">مكانه: ${esc(placeAcc(a))}</small>${a.end?`<small>ينتهي ${a.end}</small>`:''}<div class="grid4"><button data-a="acc" data-id="${a.id}">فتح</button><button data-a="editArchAcc" data-id="${a.id}">تعديل</button><button class="p" data-a="restoreAcc" data-id="${a.id}">استعادة</button><button class="d" data-a="delAcc" data-id="${a.id}">حذف</button></div></div>`);
   const noteCards=batchOf('archNote',notes,n=>`<div class="card${selCls('note',n.id)}"${selAttr('note',n.id)}>${selBox()}<b class="val">${n.pinned?markPin():''}${n.fav?markFav():''}${esc(n.title||(n.body||'').split('\n')[0]||'بدون عنوان')}</b><small class="archplace">مكانها: ${esc(placeNote(n))}</small><div class="grid4"><button data-a="note" data-id="${n.id}">فتح</button><button data-a="editArchNote" data-id="${n.id}">تعديل</button><button class="p" data-a="restoreNote" data-id="${n.id}">استعادة</button><button class="d" data-a="delNote" data-id="${n.id}">حذف</button></div></div>`);
-  if(!accs.length&&!notes.length)return '<small>الأرشيف فارغ. البطاقة أو الملاحظة المؤرشفة تظهر هنا بمكانها الأصلي مكتوباً، وتقدر تعدلها هنا وترجعها لمكانها بالضبط.</small>';
+  if(!accs.length&&!notes.length)return '<small>الأرشيف فارغ. البطاقة أو الملاحظة المؤرشفة تظهر هنا ومكانها الأصلي مكتوب بجانبها، ويمكنك تعديلها هنا وإعادتها إلى مكانها تماماً.</small>';
   return (accs.length?`<h2>بطاقات مؤرشفة (${accs.length})</h2>${accCards}`:'')+(notes.length?`<h2>ملاحظات مؤرشفة (${notes.length})</h2>${noteCards}`:'');
 }
 
@@ -1713,7 +1713,7 @@ function remindersBody(){
     `<div class="grid"><button class="d" data-a="remClearLog">مسح سجل المكتملة (${logRows.length})</button></div>`:'';
   const lst=remListFilter!=='all'?remListOf(remListFilter):null;
   return `<div class="grid"><button class="p" data-a="planner">${ic('cal')}المخطط — كل التذكيرات والانتهاء بمكان واحد</button></div>`+
-    (lst?`<small>قائمة: ${esc(lst.name)} — من زر القوائم فوق تبدل أو ترجع للكل</small>`:'')+
+    (lst?`<small>قائمة: ${esc(lst.name)} — من زر القوائم في الأعلى تبدّل أو تعود إلى الكل</small>`:'')+
     (batchOf('rems',list,r=>remCard(r,true))||'<small>لا توجد تذكيرات</small>')+
     (doneTotal?`<div class="grid"><button data-a="togDoneRem">${showDoneRem?'إخفاء المكتملة':'المكتملة ('+doneTotal+')'}</button></div>`:'')+logHtml;
 }
@@ -1803,7 +1803,7 @@ function plannerBody(){
     ...DB.sections.filter(x=>!['notes','reminders'].includes(x.kind)).map(x=>['sec:'+x.id,x.name])];
   let h=`<div class="chips">${chips.map(([v,t])=>`<button data-a="planFilter" data-id="${esc(v)}" class="${planFilter===v?'on':''}">${esc(t)}</button>`).join('')}</div>`;
   const list=planItems();
-  if(!list.length)return h+'<small>لا شيء بالمخطط هنا</small>';
+  if(!list.length)return h+'<small>لا شيء في المخطط هنا</small>';
   const order=['متأخرة','اليوم','غداً','هذا الأسبوع','لاحقاً','بدون موعد'];
   const byBucket=new Map(order.map(g=>[g,[]]));
   for(const x of list)byBucket.get(planBucket(x)).push(x);
@@ -1837,7 +1837,7 @@ function snoozeModal(kind,id){
     if(e.target.id==='snx'){closeModal();return}
     if(!b)return;const v=+b.dataset.sn;
     if(r){r.snoozeUntil=v;r.updated=Date.now()}else{a.notifSnoozeUntil=v;a.updated=Date.now()}
-    save();closeModal();refreshRemList();toast(v?'أُجّل، ويرجع يذكرك بوقته الجديد':'أُلغي التأجيل')};
+    save();closeModal();refreshRemList();toast(v?'أُجّل، وسيذكّرك مجدداً في وقته الجديد':'أُلغي التأجيل')};
 }
 /* v1.8.1 مسودة التذكير: ملاحظاته ومرفقاته بمسودة لا تنحفظ إلا بحفظ
    التذكير، فالإلغاء يرجع كل شيء كما كان */
@@ -1883,7 +1883,7 @@ function remForm(id,draftIn){
   <div class="grid"><button type="button" id="rnoteAdd">${ic('plus')}${remDraft.notes.length?'إضافة ملاحظة أخرى':'إضافة ملاحظة'}</button></div>
   <label>المرفقات</label>
   <div class="grid"><button type="button" id="ratt">${ic('clip')}المرفقات (${remDraft.attachments.length}) — صورة أو ملف أو أي شيء</button></div>
-  <label class="ck"><input type="checkbox" id="rpin" ${remDraft.pinned?'checked':''}> تثبيت فوق</label>
+  <label class="ck"><input type="checkbox" id="rpin" ${remDraft.pinned?'checked':''}> تثبيت في الأعلى</label>
   <div class="grid"><button class="p" id="rok">حفظ</button><button id="rx">إلغاء</button></div>
   ${old?'<div class="grid"><button id="rclone">استنساخ التذكير</button><button class="d" id="rdel">حذف التذكير</button></div>':''}`);
   if(modal)modal.dirty=!!remDraft.dirty;
@@ -2084,14 +2084,14 @@ const V={
     `<button class="fab" data-a="addRem" aria-label="تذكير جديد">${ic('plus')}</button>`},
   expired(){
     const list=DB.accounts.filter(a=>!a.archived&&status(a).k==='expired').sort((a,b)=>(a.end<b.end?-1:a.end>b.end?1:0));
-    return head('المنتهية')+`<small>كل الاشتراكات المنتهية بمكان واحد، الأقدم انتهاءً أولاً.</small>`+(batchOf('expired',list,a=>accCard(a,true))||'<small>لا توجد اشتراكات منتهية</small>')},
+    return head('المنتهية')+`<small>كل الاشتراكات المنتهية في مكان واحد، الأقدم انتهاءً أولاً.</small>`+(batchOf('expired',list,a=>accCard(a,true))||'<small>لا توجد اشتراكات منتهية</small>')},
   planner(){
     return head('المخطط',searchBtn()+sortBtn())+
     searchRow('pq','بحث في المخطط',planQ)+`<div id="planres">${plannerBody()}</div>`+
     `<button class="fab" data-a="addRem" aria-label="تذكير جديد">${ic('plus')}</button>`},
   archive(){
     return head('الأرشيف',searchBtn()+((DB.accounts.some(a=>a.archived)||DB.notes.some(n=>n.archived))?selBtn():''))+searchRow('archq','بحث في الأرشيف',archQ)+selBar()+
-    `<small>كل المؤرشف في مكان واحد، ومكان كل بطاقة الأصلي مكتوب بجانبها. الاستعادة تعيدها إلى مكانها بالضبط، والتعديل أو الحذف النهائي هنا في أي وقت، وطوال أرشفتها لا تنبيهات.</small><div id="archres">${archiveBody()}</div>`},
+    `<small>كل المؤرشف في مكان واحد، ومكان كل بطاقة الأصلي مكتوب بجانبها. الاستعادة تعيدها إلى مكانها تماماً، والتعديل أو الحذف النهائي هنا في أي وقت، وطوال أرشفتها لا تنبيهات.</small><div id="archres">${archiveBody()}</div>`},
   nfol({id}){const f=nfolOf(id);if(!f)return V.notes();
     noteFolFilter=id;
     return head(f.name,searchBtn()+sortBtn()+(DB.notes.some(n=>n.folder===id&&!n.archived)?selBtn():'')+(selMode?'':`<button class="i c-dots" data-a="nfolMenu" aria-label="خيارات">${ic('dots')}</button>`))+
@@ -2165,8 +2165,8 @@ const V={
     <label>وقت إشعار الانتهاء باليوم</label><input id="setExpTime" type="time" value="${esc(nt.expiryTime||'09:00')}">
     <label>إشعار قبل يوم «غداً مهمة»</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="planTomorrow:${v}" class="${(nt.planTomorrow!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>وقت إشعار قبل يوم</label><input id="setPlanTime" type="time" value="${esc(nt.planTime||'20:00')}">
-    <label>نص رسالة تذكير التجديد</label><textarea id="setRenewMsg" rows="3">${esc(d.renewMsg||RENEW_DEF)}</textarea><small>تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء}. تطلع بزر الإرسال بالمخطط لبطاقات أقسامك فقط.</small>
-    <label>تكرار التذكير حتى تأخذ إجراء</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="repeat:${v}" class="${(nt.repeat?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
+    <label>نص رسالة تذكير التجديد</label><textarea id="setRenewMsg" rows="3">${esc(d.renewMsg||RENEW_DEF)}</textarea><small>تُستبدل تلقائياً عند الإرسال: {الاسم} و{القسم} و{تاريخ الانتهاء}. تظهر بزر الإرسال في المخطط لبطاقات أقسامك فقط.</small>
+    <label>تكرار التذكير حتى تتخذ إجراءً</label><div class="seg">${[[1,'مفعّل'],[0,'معطّل']].map(([v,t])=>`<button data-a="notifSet" data-id="repeat:${v}" class="${(nt.repeat?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>فترة التكرار</label><div class="seg">${[[15,'ربع ساعة'],[30,'نصف ساعة'],[60,'ساعة'],[180,'3 ساعات']].map(([v,t])=>`<button data-a="notifSet" data-id="repeatMins:${v}" class="${(+nt.repeatMins||60)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>مدة التأجيل السريع من الإشعار</label><div class="seg">${[[30,'نصف ساعة'],[60,'ساعة'],[180,'3 ساعات'],[1440,'يوم']].map(([v,t])=>`<button data-a="notifSet" data-id="snoozeMins:${v}" class="${(+nt.snoozeMins||60)===v?'on':''}">${t}</button>`).join('')}</div>
     <label>صوت التذكير</label><div class="seg">${[['special','خاص مميز'],['device','صوت الجهاز'],['silent','صامت']].map(([v,t])=>`<button data-a="notifSet" data-id="reminderSound:${v}" class="${(nt.reminderSound||'special')===v?'on':''}">${t}</button>`).join('')}</div>
@@ -2177,9 +2177,9 @@ const V={
     ${!exactOk?'<div class="grid"><button data-a="exactAlarm">السماح بالمنبهات الدقيقة حتى لا تتأخر الإشعارات</button></div>':''}
     ${!battOk?'<div class="grid"><button data-a="batteryOpt">استثناء التطبيق من توفير البطارية</button></div>':''}
     <h2>أقسامي</h2><div class="grid"><button data-a="secMgr">ترتيب الأقسام بالسحب والإفلات</button></div>
-    <h2>النسخ الاحتياطي</h2><small>مجموع حجم المرفقات: ${attSizeText()}. آخر تصدير: ${DB.settings.lastBackup||'لم يتم بعد'}. الملف غير مشفر ويحتوي كلمات المرور، احفظه بمكان آمن.</small><div class="grid"><button class="p" data-a="export">تصدير</button><button data-a="import">استيراد</button></div>
+    <h2>النسخ الاحتياطي</h2><small>مجموع حجم المرفقات: ${attSizeText()}. آخر تصدير: ${DB.settings.lastBackup||'لم يتم بعد'}. الملف غير مشفر ويحتوي كلمات المرور، احفظه في مكان آمن.</small><div class="grid"><button class="p" data-a="export">تصدير</button><button data-a="import">استيراد</button></div>
     <h2>أدوات الخزنة</h2><div class="grid"><button data-a="gen">مولّد كلمات المرور</button><button data-a="health">تقارير صحة الخزنة</button></div><small>البيانات مشفرة على الجهاز داخل التطبيق بمفتاح نظام أندرويد.</small>
-    <h2>المزامنة السحابية</h2><small>مزامنة سحابية مشفرة بكلمة المرور قبل الرفع، على حسابك أنت؛ كل مستخدم يربط حسابه هو.</small>
+    <h2>المزامنة السحابية</h2><small>مزامنة سحابية مشفرة بكلمة المرور قبل الرفع، على حسابك أنت؛ كل مستخدم يربط حسابه الخاص.</small>
     <div class="grid"><button data-a="syncHelp">تعليمات المزامنة</button><button data-a="syncEdit">${ic('edit')}${syncEdit?'إخفاء التعديل':'تعديل المزامنة'}</button></div>
     ${syncEdit?`<label>رابط المزامنة</label><input id="syncUrl" name="mdsubnest-sync-endpoint-7f3a" type="text" inputmode="url" dir="ltr" value="${esc(sy.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true">
     <label>كلمة مرور المزامنة</label><div class="row"><input id="syncPass" name="mdsubnest-sync-secret-9c1e" type="password" dir="ltr" value="${esc(sy.pass||'')}" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore="true" readonly onfocus="this.readOnly=false" onblur="this.readOnly=true"><button type="button" class="i eyebtn off" data-a="syncEye" aria-label="إظهار">${ic('eyeOff')}</button></div>
@@ -2188,7 +2188,7 @@ const V={
     <label>المزامنة التلقائية عند الفتح وبعد التعديل</label><div class="seg">${[[1,'مفعّلة'],[0,'معطّلة']].map(([v,t])=>`<button data-a="syncAuto" data-id="${v}" class="${(d.syncAuto!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <div class="grid"><button class="p" data-a="syncNow" id="syncBtn">مزامنة الآن</button><button class="d" data-a="syncClear">مسح بيانات السحابة</button></div>
     <small id="syncLast">آخر مزامنة: ${sy.last?esc(sy.last):'لم تتم بعد'}</small>
-    <h2>حول</h2><div class="card">MD SubNest ${VER}<small>MD SubNest يجمع ملاحظاتك وتذكيراتك وإشتراكاتك وحساباتك في مكان واحد، مع أقسام ترتبها على راحتك. بياناتك مشفرة على جهازك، وتعمل دون إنترنت، والمزامنة السحابية على حسابك إن أردتها.</small><small>تصميم وتطوير <b>مصطفى داود (MD)</b></small><small>للتواصل: <a href="mailto:mustafa74269@gmail.com" dir="ltr" style="color:inherit">mustafa74269@gmail.com</a></small></div>
+    <h2>حول</h2><div class="card">MD SubNest ${VER}<small>MD SubNest يجمع ملاحظاتك وتذكيراتك واشتراكاتك وحساباتك في مكان واحد، مع أقسام ترتّبها كما تشاء. بياناتك مشفرة على جهازك، وتعمل دون إنترنت، والمزامنة السحابية على حسابك إن أردتها.</small><small>تصميم وتطوير <b>مصطفى داود (MD)</b></small><small>للتواصل: <a href="mailto:mustafa74269@gmail.com" dir="ltr" style="color:inherit">mustafa74269@gmail.com</a></small></div>
     <div class="aboutgrid"><button data-a="shareApp">${ic('share')}مشاركة البرنامج</button><button data-a="checkUpd" id="updBtn">التحقق من التحديثات</button><button data-a="sitePage">رابط موقع البرنامج</button></div>
     <div class="grid"><button class="p" id="setSave" data-a="saveSettings">${setDirty?'حفظ الإعدادات (توجد تعديلات)':'حفظ الإعدادات'}</button></div>
     <div class="grid"><button class="d" data-a="reset">مسح كل البيانات</button></div>`}
@@ -2267,7 +2267,7 @@ function renewSendModal(a){
   <label>الرقم</label>
   <div class="chips" id="renewNums">${nums.map((n,i)=>`<button type="button" data-digits="${n.digits}" class="${i===0?'on':''}">${esc(n.label)}: ${esc(n.value)}</button>`).join('')}<button type="button" data-other="1">رقم آخر</button></div>
   <div id="renewOtherWrap" style="display:none"><input id="renewOther" type="tel" inputmode="tel" dir="ltr" placeholder="اكتب الرقم لهذا الإرسال فقط"></div>
-  <label>الرسالة — تقدر تعدّلها قبل الإرسال</label>
+  <label>الرسالة — يمكنك تعديلها قبل الإرسال</label>
   <textarea id="renewText" rows="4">${esc(buildRenewMsg(a))}</textarea>
   <div class="grid3"><button type="button" data-send="wa">واتساب</button><button type="button" data-send="w4b">واتساب أعمال</button><button type="button" data-send="tg">تليجرام</button></div>
   <div class="grid3"><button type="button" data-send="share">مشاركة عامة</button><button type="button" data-send="copy">نسخ الرسالة</button><button type="button" data-send="close">إغلاق</button></div>`);
@@ -2358,7 +2358,7 @@ function accForm(folderId,accId){
   const folOpts=DB.folders.filter(x=>x.sec===f.sec).map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.system?sec.name:x.name)}</option>`).join('');
   openModal(`<h3>${old?'تعديل':'إضافة'} ${sec.kind==='mysubs'?'اشتراك':sec.kind==='accounts'?'حساب':'بطاقة'}</h3>
   <div class="bwsec"><h4>تفاصيل البطاقة</h4>
-  ${building?`<small>أول بطاقة ${f.system?'هنا':'في هذا المجلد'}: سمِّ الحقول وأضف ما تريد، وستصير قالباً لما بعده. لا حقول مفروضة عليك.</small>`:''}
+  ${building?`<small>أول بطاقة ${f.system?'هنا':'في هذا المجلد'}: سمِّ الحقول وأضف ما تريد، وستصبح قالباً لما بعده. لا حقول مفروضة عليك.</small>`:''}
   <div class="titlefav">${building?`<div id="brows">${buildRow({id:'name',label:'عنوان البطاقة',secret:false},a.values.name||'')}</div>`
   :tpl.fields.filter(x=>x.id==='name').map(tplRow).join('')}
   <label class="ck"><input type="checkbox" id="afav" ${a.fav?'checked':''}> مفضلة ★</label></div>
@@ -2366,7 +2366,7 @@ function accForm(folderId,accId){
   <div class="bwsec"><h4>الحقول</h4>
   <div id="fields">${fieldRows()}</div>
   <div class="grid"><button type="button" data-m="addMenu">${ic('plus')}إضافة</button></div>
-  <small>المولّد بجانب كل حقل: يولّد كلمة مرور ويملؤها فيه. رتّب أي حقل أو قسم بأزرار فوق/تحت، ويُحفظ ترتيبه لهذه البطاقة ويظهر في العرض. القالب يُعدَّل من إعدادات المجلد فقط، وإضافاتك هنا لهذه البطاقة وحدها.</small></div>
+  <small>المولّد بجانب كل حقل: يولّد كلمة مرور ويملؤها فيه. رتّب أي حقل أو قسم بأزرار الأعلى/الأسفل، ويُحفظ ترتيبه لهذه البطاقة ويظهر في العرض. القالب يُعدَّل من إعدادات المجلد فقط، وإضافاتك هنا لهذه البطاقة وحدها.</small></div>
   <div class="grid"><button class="p" type="button" data-m="save">حفظ</button><button type="button" data-m="cancel">إلغاء</button></div>`);
   const box=$('#box');
   /* إضافة حقل: حوار واحد يتذكر آخر اختيار، والجديد آخر شيء دائماً (v1.9.9)،
@@ -2534,9 +2534,9 @@ function tplForm(f){
     const x=fld(id);if(!x)return'';
     return `<div class="card"><div class="row"><input data-l="${id}" value="${esc(x.label)}" placeholder="اسم الحقل">${btns}<button class="i d" data-t="del" data-id="${id}" aria-label="حذف من القالب">${ic('trash')}</button></div><label class="ck"><input type="checkbox" data-s="${id}" ${x.hidden?'':'checked'}>ظاهر</label><label class="ck"><input type="checkbox" data-sec="${id}" ${x.secret?'checked':''}>سري (مخفي)</label>${x.kind?`<small>${x.kind==='link'?'رابط':'ملاحظة'}</small>`:''}</div>`};
   const draw=()=>{const _y=$('#box').scrollTop;
-    $('#box').innerHTML=`<h3>قالب البطاقات: ${esc(f.name)}</h3><small>القالب من هنا فقط، ويسري على البطاقات الجديدة. رتّب كل الحقول والرابط الرئيسي بأزرار فوق/تحت، والإضافة الجديدة تأتي آخر شيء دائماً. حذف حقل من القالب أو إضافته لا يمس البطاقات الموجودة: تبقى بحقولها وبياناتها، وتعديلات كل بطاقة خاصة بها وحدها.</small>
+    $('#box').innerHTML=`<h3>قالب البطاقات: ${esc(f.name)}</h3><small>يُعدَّل القالب من هنا فقط، ويسري على البطاقات الجديدة. رتّب كل الحقول والرابط الرئيسي بأزرار الأعلى/الأسفل، والإضافة الجديدة تأتي في النهاية دائماً. حذف حقل من القالب أو إضافته لا يمس البطاقات الموجودة: تبقى بحقولها وبياناتها، وتعديلات كل بطاقة خاصة بها وحدها.</small>
     <label>طريقة حساب المدة</label><div class="row"><select id="tmode"><option value="d30">الشهر 30 يوماً</option><option value="cal">حسب التقويم</option><option value="custom">أيام مخصصة</option></select><input id="tdays" type="number" min="1" value="${t.dur.days||30}"></div>
-    <h2>الحقول</h2><div class="card"><div class="row"><span class="flab" style="flex:1">عنوان البطاقة (مطلوب، ثابت فوق)</span></div></div>${t.layout.map(row).join('')}
+    <h2>الحقول</h2><div class="card"><div class="row"><span class="flab" style="flex:1">عنوان البطاقة (مطلوب، ثابت في الأعلى)</span></div></div>${t.layout.map(row).join('')}
     <div class="grid"><button data-t="add">${ic('plus')}حقل نصي</button><button data-t="addS">${ic('plus')}حقل سري</button><button data-t="addL">${ic('plus')}رابط</button><button data-t="addN">${ic('plus')}ملاحظة</button><button class="p" data-t="save">حفظ القالب</button><button data-t="cancel">إلغاء</button></div>`;
     {$('#tmode').value=t.dur.mode;$('#tdays').style.display=t.dur.mode==='custom'?'':'none'}
     $('#box').scrollTop=_y; /* v2.0.1 إعادة الرسم لا تقفز بالشاشة */
@@ -2966,7 +2966,7 @@ async function importFile(file){
   let d;try{d=JSON.parse(await file.text())}catch(e){}
   let ok=false;try{ok=validData(d)}catch(e){}
   if(!ok)return toast('الملف ليس نسخة صالحة من MD SubNest');
-  const r=await ask('طريقة الاستيراد؟ ستنزل نسخة من بياناتك الحالية أولاً.',[['دمج','merge','p'],['استبدال','replace','d'],['إلغاء',null]]);
+  const r=await ask('طريقة الاستيراد؟ ستُنزَّل نسخة من بياناتك الحالية أولاً.',[['دمج','merge','p'],['استبدال','replace','d'],['إلغاء',null]]);
   if(!r)return;
   exportData(false);
   migrate(d);
@@ -3050,14 +3050,14 @@ async function wlBioUnlock(){
   }catch(e){return false}}
 function webLockSettingsHTML(){
   const c=wlCfg();
-  if(!c)return `<small>قفل هذا الجهاز بالموقع: رمز PIN، وفوقه بصمة وجه/إصبع إن دعمها الجهاز. ينحفظ على هذا الجهاز فقط ولا يتزامن.</small>
+  if(!c)return `<small>قفل هذا الجهاز بالموقع: رمز PIN، مع بصمة وجه/إصبع إن دعمها الجهاز. يُحفظ على هذا الجهاز فقط ولا يتزامن.</small>
     <div class="grid"><button data-a="webLockOn">تفعيل قفل الموقع برمز PIN</button></div>`;
   return `<small>قفل الموقع مفعّل على هذا الجهاز${c.credId?' وبصمة الوجه/الإصبع مسجلة':''}. الرمز احتياط دائماً، ولا يتزامن لأي جهاز ثانٍ.</small>
     <div class="grid"><button data-a="webLockPin">تغيير رمز PIN</button><button data-a="webLockBio">${c.credId?'إلغاء بصمة الوجه/الإصبع':'تسجيل بصمة وجه/إصبع'}</button></div>
     <div class="grid"><button class="d" data-a="webLockOff">إلغاء قفل الموقع</button></div>`}
 function pinModal(title,fields,okLabel,onOk){
   openModal(`<h3>${esc(title)}</h3>${fields.map(f=>`<label>${esc(f[1])}</label><input id="${f[0]}" type="password" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="10" placeholder="••••">`).join('')}
-    <small>الرمز من 4 إلى 10 أرقام، ينحفظ على هذا الجهاز فقط ولا يتزامن. احفظه بمكان آمن.</small>
+    <small>الرمز من 4 إلى 10 أرقام، يُحفظ على هذا الجهاز فقط ولا يتزامن. احفظه في مكان آمن.</small>
     <div class="grid"><button class="p" id="wlOk">${esc(okLabel)}</button><button id="wlX">إلغاء</button></div>`,{pos:'center'});
   $('#wlX').onclick=closeModal;
   $('#wlOk').onclick=async()=>{const v={};for(const f of fields)v[f[0]]=$('#'+f[0]).value.trim();
@@ -3092,7 +3092,7 @@ function webLock(after){
   const err=m=>{const e=$('#wlErr');if(e)e.textContent=m};
   const tryBio=async auto=>{if(lockBusy)return;lockBusy=true;
     const ok=await wlBioUnlock();lockBusy=false;
-    if(ok)done();else if(!auto)err('ما تم التأكيد بالبصمة، جرّب الرمز')};
+    if(ok)done();else if(!auto)err('لم يتم التأكيد بالبصمة، جرّب الرمز')};
   const bioBtn=$('#wlBio');if(bioBtn){bioBtn.onclick=()=>tryBio(false);setTimeout(()=>tryBio(true),350)}
   const tryPin=async()=>{
     const w=wlWaitSec();if(w)return err('محاولات كثيرة، انتظر '+w+' ثانية');
@@ -3105,7 +3105,7 @@ function webLock(after){
   $('#wlPin').addEventListener('keydown',e=>{if(e.key==='Enter')tryPin()});
   $('#wlForgot').onclick=()=>{
     const sy=DB.settings.sync||{};
-    if(!sy.url||!sy.pass){err('بلا مزامنة لا استرجاع للرمز: مسح بيانات هذا الموقع من المتصفح يزيل القفل والبيانات المحلية معاً، ثم تسترجع من نسختك الاحتياطية');return}
+    if(!sy.url||!sy.pass){err('من دون مزامنة لا يمكن استرجاع الرمز: مسح بيانات هذا الموقع من المتصفح يزيل القفل والبيانات المحلية معاً، ثم يمكنك الاسترجاع من نسختك الاحتياطية');return}
     l.innerHTML=`<div class="lockbox"><h2>MD SubNest</h2><small>اكتب كلمة مرور المزامنة لتعيين رمز PIN جديد، بلا مساس ببياناتك</small>
       <input id="wlSyncPass" type="password" autocomplete="off" dir="ltr" placeholder="كلمة مرور المزامنة" style="letter-spacing:normal;font-size:16px">
       <div class="lockerr" id="wlErr"></div>
@@ -3326,12 +3326,12 @@ async function syncDecrypt(pass,text){
 }
 function syncErrText(e){
   const m=String((e&&e.message)||e||'');
-  if(/secret/.test(m))return 'كلمة مرور المزامنة ما تطابق المرتبطة بالسكربت';
-  if(/conflict/.test(m))return 'تعارض نسختين، جرّب المزامنة مرة ثانية';
-  if(/storage limit|Argument too large|9 ?KB/i.test(m))return 'السكربت القديم وصل حدّ تخزينه، حدّث كود السكربت من تعليمات المزامنة وانشر إصداراً جديداً من نفس النشر';
+  if(/secret/.test(m))return 'كلمة مرور المزامنة لا تطابق المرتبطة بالسكربت';
+  if(/conflict/.test(m))return 'تعارضت نسختان، حاول المزامنة مجدداً';
+  if(/storage limit|Argument too large|9 ?KB/i.test(m))return 'السكربت القديم بلغ حدّ تخزينه، حدّث كود السكربت من تعليمات المزامنة وانشر إصداراً جديداً من عملية النشر نفسها';
   if(/http 401|http 403/.test(m))return 'السكربت رفض الوصول، تأكد من نشر تطبيق الويب وصلاحياته';
   if(/http /.test(m))return 'ردّ السكربت بخطأ '+m.replace(/[^0-9 ]/g,'').trim();
-  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'ما وصل للسكربت، تأكد من الإنترنت والرابط';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'تعذّر الوصول إلى السكربت، تأكد من الإنترنت والرابط';
   const clean=m.replace(/[^\w \u0600-\u06FF.:-]/g,'').slice(0,90).trim();
   return clean?('السبب: '+clean):'تأكد من الرابط وكلمة المرور والإنترنت';
 }
@@ -3365,7 +3365,7 @@ function syncCfg(){const sy=DB.settings.sync||{};
   return{url,pass,auto,last:sy.last||'',rev:sy.rev||0}}
 function saveSync(){
   const c=syncCfg();
-  if(!c.url||!c.pass)return toast('حط رابط المزامنة وكلمة المرور أولاً');
+  if(!c.url||!c.pass)return toast('ضع رابط المزامنة وكلمة المرور أولاً');
   if(!/^https:\/\//.test(c.url))return toast('رابط المزامنة لازم يبدأ بـ https');
   DB.settings.sync={...(DB.settings.sync||{}),url:c.url,pass:c.pass,auto:c.auto};
   if(setDraft){setDraft.syncUrl=c.url;setDraft.syncPass=c.pass;setDraft.syncAuto=c.auto}
@@ -3374,7 +3374,7 @@ async function syncNow(opts={}){
   const auto=!!opts.auto;
   if(syncBusy)return false;
   const c=syncCfg(),url=c.url,pass=c.pass;
-  if(!url||!pass){if(!auto)toast('رتّب رابط المزامنة وكلمة المرور أولاً، ثم زامن');return false}
+  if(!url||!pass){if(!auto)toast('اضبط رابط المزامنة وكلمة المرور أولاً، ثم زامن');return false}
   syncBusy=true;paintSyncDot();
   const startGen=syncEditGen;let snapGen=startGen,needResync=false;
   const cfgChanged=!DB.settings.sync||DB.settings.sync.url!==url||DB.settings.sync.pass!==pass||DB.settings.sync.auto!==c.auto;
@@ -3453,7 +3453,7 @@ function autoSyncOnOpen(){
 async function syncClear(){
   if(syncBusy)return;
   const c=syncCfg();
-  if(!c.url||!c.pass)return toast('رتّب رابط المزامنة وكلمة المرور أولاً');
+  if(!c.url||!c.pass)return toast('اضبط رابط المزامنة وكلمة المرور أولاً');
   const warn=c.auto?' المزامنة التلقائية مفعّلة، فسترفع بيانات جهازك من جديد عند الفتح أو التعديل؛ عطّلها إن أردت بقاء السحابة فارغة.':'';
   if(!await yes('مسح بيانات السحابة نهائياً؟ بيانات هذا الجهاز تبقى كما هي.'+warn,'مسح بيانات السحابة'))return;
   syncBusy=true;
@@ -3475,9 +3475,9 @@ async function syncClear(){
    السكربت ثم زامن من جديد بالكلمة الجديدة. */
 const SYNC_SCRIPT=[
 "// MD SubNest Sync — الصق هذا الكود في مشروع Apps Script على حسابك",
-"// البيانات المشفرة تُخزن بملف على Drive حسابك، لا بخصائص السكربت",
-"// (حدّها 9KB للقيمة الوحدة). نفس الرابط وكلمة المرور يبقيان كما هما:",
-"// حدّث الكود ثم انشر إصداراً جديداً من نفس النشر حتى لا يتغير الرابط.",
+"// البيانات المشفرة تُخزن في ملف على Drive في حسابك، لا في خصائص السكربت",
+"// (حدّها 9KB للقيمة الواحدة). يبقى الرابط وكلمة المرور كما هما:",
+"// حدّث الكود ثم انشر إصداراً جديداً من عملية النشر نفسها حتى لا يتغير الرابط.",
 "var FILE_NAME = 'MD-SubNest-sync-data.txt';",
 "function doPost(e) {",
 "  var lock = LockService.getScriptLock();",
@@ -3564,7 +3564,7 @@ const SYNC_SCRIPT=[
 "  return ContentService.createTextOutput(JSON.stringify(obj))",
 "    .setMimeType(ContentService.MimeType.JSON);",
 "}",
-"// لتغيير كلمة مرور المزامنة: شغّل هذه الدالة مرة من المحرر،",
+"// لتغيير كلمة مرور المزامنة: شغّل هذه الدالة مرة واحدة من المحرر،",
 "// ثم زامن من التطبيق بالكلمة الجديدة (ستُحذف النسخة السحابية القديمة).",
 "function resetSync() {",
 "  var props = PropertiesService.getScriptProperties();",
@@ -3575,18 +3575,18 @@ const SYNC_SCRIPT=[
 ].join('\n');
 function syncHelp(){
   openModal(`<h3>تعليمات المزامنة</h3>
-  <small>المزامنة على حساب Google مالتك أنت، وبياناتك تنرفع مشفرة بكلمة مرورك قبل الرفع وتُخزن بملف على Drive حسابك، فلا يقرأها أحد غيرك. سوِّ هاي الخطوات مرة وحدة:</small>
+  <small>المزامنة على حساب Google الخاص بك، وبياناتك تُرفع مشفرة بكلمة مرورك قبل الرفع وتُخزن في ملف على Drive في حسابك، فلا يقرأها أحد غيرك. اتبع هذه الخطوات مرة واحدة:</small>
   <ol class="syncsteps">
-  <li>افتح موقع <b dir="ltr">script.google.com</b> وسجّل دخولك بحساب Google مالتك، واضغط «مشروع جديد».</li>
-  <li>امسح الكود الموجود بالمشروع، والصق كود المزامنة الجاهز جوة (زر النسخ)، واحفظ المشروع وسمِّه «MD SubNest Sync».</li>
+  <li>افتح موقع <b dir="ltr">script.google.com</b> وسجّل دخولك بحساب Google الخاص بك، واضغط «مشروع جديد».</li>
+  <li>امسح الكود الموجود في المشروع، والصق كود المزامنة الجاهز في الأسفل (زر النسخ)، واحفظ المشروع وسمِّه «MD SubNest Sync».</li>
   <li>اضغط «نشر» ثم «نشر جديد»، واختر النوع «تطبيق ويب».</li>
-  <li>خلِّ «التنفيذ باسم» على حسابك أنت، و«من لديه حق الوصول» على «أي شخص»، واضغط «نشر» ووافق على الصلاحيات.</li>
-  <li>انسخ رابط تطبيق الويب، وهو ينتهي بـ <b dir="ltr">/exec</b>، والصقه هنا بحقل «رابط المزامنة». لا تشارك هذا الرابط مع أحد.</li>
-  <li>اختر كلمة مرور قوية خاصة بالمزامنة، واحفظها بـBitwarden أو مكان آمن، وحطها بحقل «كلمة مرور المزامنة». إذا نسيتها ما تقدر تسترجع النسخة السحابية.</li>
-  <li>اضغط «حفظ المزامنة» ثم «مزامنة الآن» مباشرة، حتى ترتبط المزامنة بكلمة مرورك من أول مرة. بعدها المزامنة التلقائية عند الفتح وبعد التعديل إن بقيت مفعّلة.</li>
-  <li>على أي جهاز ثانٍ: حط نفس الرابط ونفس كلمة المرور، واضغط «مزامنة الآن»، فتنزل بياناتك.</li>
+  <li>اجعل «التنفيذ باسم» على حسابك، و«من لديه حق الوصول» على «أي شخص»، واضغط «نشر» ووافق على الصلاحيات.</li>
+  <li>انسخ رابط تطبيق الويب، وهو ينتهي بـ <b dir="ltr">/exec</b>، والصقه هنا في حقل «رابط المزامنة». لا تشارك هذا الرابط مع أحد.</li>
+  <li>اختر كلمة مرور قوية خاصة بالمزامنة، واحفظها في Bitwarden أو مكان آمن، وضعها في حقل «كلمة مرور المزامنة». إذا نسيتها فلن تتمكن من استرجاع النسخة السحابية.</li>
+  <li>اضغط «حفظ المزامنة» ثم «مزامنة الآن» مباشرة، حتى ترتبط المزامنة بكلمة مرورك من المرة الأولى. بعد ذلك تعمل المزامنة التلقائية عند الفتح وبعد التعديل إن بقيت مفعّلة.</li>
+  <li>على أي جهاز آخر: ضع الرابط نفسه وكلمة المرور نفسها، واضغط «مزامنة الآن»، فتُنزَّل بياناتك.</li>
   </ol>
-  <small>إن كان لديك سكربت قديم أصلاً: الصق الكود الجديد فوق القديم بمشروعه، ثم «نشر» ← «إدارة عمليات النشر» ← تعديل ← إصدار جديد ← نشر، فيبقى نفس الرابط ونفس كلمة المرور وتُهاجر النسخة القديمة لملف Drive. كل مستخدم يربط حسابه هو بنفس الخطوات. لتغيير كلمة المرور لاحقاً: شغّل دالة resetSync من محرر السكربت، ثم زامن بالكلمة الجديدة.</small>
+  <small>إن كان لديك سكربت قديم: الصق الكود الجديد مكان القديم في مشروعه، ثم «نشر» ← «إدارة عمليات النشر» ← تعديل ← إصدار جديد ← نشر، فيبقى الرابط نفسه وكلمة المرور نفسها وتُهاجر النسخة القديمة إلى ملف Drive. كل مستخدم يربط حسابه الخاص بالخطوات نفسها. لتغيير كلمة المرور لاحقاً: شغّل دالة resetSync من محرر السكربت، ثم زامن بالكلمة الجديدة.</small>
   <label>كود المزامنة (Apps Script)</label>
   <div class="synccode">${esc(SYNC_SCRIPT)}</div>
   <div class="grid"><button class="p" id="syncCopy">نسخ الكود</button><button id="syncX">إغلاق</button></div>`);
@@ -3644,7 +3644,7 @@ function moveFolModal(id0){
   const f=folOf(id0||cur().id);if(!f||f.system)return;
   if(isBwSec(secOf(f.sec)))return toast('مجلدات MD Bitwarden تبقى داخل قسمها');
   const secs=DB.sections.filter(x=>!isFixedSec(x)&&!isBwSec(x)&&x.id!==f.sec);
-  if(!secs.length)return toast('لا يوجد قسم ثانٍ، سوِّ قسماً جديداً أولاً');
+  if(!secs.length)return toast('لا يوجد قسم آخر، أنشئ قسماً جديداً أولاً');
   openModal(`<h3>نقل مجلد «${esc(f.name)}» إلى قسم</h3><small>ينتقل بقالبته وبطاقاته ومرفقاتها كلها.</small><div class="menu">${secs.map(x=>`<button data-mvsec="${x.id}">${esc(x.name)}</button>`).join('')}</div>`,{pos:'top'});
   $('#box').onclick=e=>{const b=e.target.closest('[data-mvsec]');if(!b)return;
     f.sec=b.dataset.mvsec;f.order=nextOrder(DB.folders.filter(x=>x.sec===f.sec&&x.id!==f.id));f.updated=Date.now();
@@ -3674,7 +3674,7 @@ function selMenu(){const g=selGroups(),n=selIds.size;
     ['حذف','selDel','d','trash','تنظيم']],
     menuHead(`<span class="chip" style="background:#cffafe;color:#0e7490">${ic('check')}</span>`,'خيارات التحديد',`المحدد ${n}: ${selSummary(g)}`))}
 async function selDel(){const g=selGroups();if(!selIds.size)return;
-  const extra=(g.fol.length||g.sec.length)?' بطاقات المجلدات والأقسام المحذوفة تنتقل للأرشيف ولا تنحذف.':'';
+  const extra=(g.fol.length||g.sec.length)?' بطاقات المجلدات والأقسام المحذوفة تنتقل إلى الأرشيف ولا تُحذف.':'';
   if(!await yes(`حذف المحدد (${selSummary(g)}) نهائياً؟${extra}`,'حذف'))return;
   g.sec.forEach(id=>{const x=secOf(id);if(!x||isFixedSec(x)||isBwSec(x))return;
     inSec(id).forEach(a=>{a.folder=a.end?'f-mysubs':'f-accounts';a.archived=true;a.updated=Date.now()});
@@ -3742,7 +3742,7 @@ async function selClone(){const g=selGroups();const types=Object.keys(g).filter(
     let mode=null;
     if(conflicts.length){
       const names=[...new Set(conflicts.map(e=>e.name))];
-      mode=await ask(`يوجد بالمكان الجديد ${conflicts.length===1?'عنصر':'عناصر'} بنفس الاسم: ${names.slice(0,3).join('، ')}${names.length>3?'…':''}. استبدال الموجود أم إعادة تسمية النسخ برقم؟`,
+      mode=await ask(`يوجد في المكان الجديد ${conflicts.length===1?'عنصر':'عناصر'} بالاسم نفسه: ${names.slice(0,3).join('، ')}${names.length>3?'…':''}. استبدال الموجود أم إعادة تسمية النسخ برقم؟`,
         [['استبدال','replace','d'],['إعادة تسمية برقم','rename','p'],['إلغاء',null]]);
       if(!mode)return; /* إلغاء: لا شيء تغير والتحديد باقٍ */
       if(mode==='rename')conflicts.forEach(e=>{const taken=takenFor(e);e.chosen=numberedName(e.name,taken);taken.add(nameKey(e.chosen))});
@@ -3808,7 +3808,7 @@ async function selClone(){const g=selGroups();const types=Object.keys(g).filter(
     if(curSec&&!dests.some(d=>d[0]===curSec))dests.unshift([curSec,(secOf(curSec)||{}).name||'المكان الحالي']);
   }
   if(!dests.length)return doClone(null);
-  openModal(`<h3>نسخ المحدد (${g[type].length}) إلى</h3><small>النسخ تبقى كاملة ببياناتها، والأصلية لا تُمس. اختر المكان الحالي أو غيره. بنفس المكان تنكتب «نسخة»، وبغيره يبقى الاسم نفسه.</small><div class="menu">${dests.map(([id,x])=>`<button data-seldest="${esc(id)}">${esc(x)}</button>`).join('')}</div>`,{pos:'top'});
+  openModal(`<h3>نسخ المحدد (${g[type].length}) إلى</h3><small>النسخ تبقى كاملة ببياناتها، والأصلية لا تُمس. اختر المكان الحالي أو غيره. في المكان نفسه تُكتب «نسخة»، وفي غيره يبقى الاسم نفسه.</small><div class="menu">${dests.map(([id,x])=>`<button data-seldest="${esc(id)}">${esc(x)}</button>`).join('')}</div>`,{pos:'top'});
   $('#box').onclick=e=>{const b=e.target.closest('[data-seldest]');if(!b)return;
     closeModal();doClone(b.dataset.seldest)}}
 function selArchive(){const g=selGroups(),restore=selAllArchived(g),now=Date.now();
@@ -3824,7 +3824,7 @@ function selMove(){const g=selGroups(),types=Object.keys(g).filter(t=>g[t].lengt
   if(!types.length)return;
   if(types.length>1)return toast('النقل لنوع واحد كل مرة: حدّد بطاقات وحدها أو ملاحظات وحدها أو تذكيرات أو مجلدات');
   const t=types[0],ids=g[t];
-  if(t==='sec')return toast('الأقسام تترتب بالسحب من ترتيب الأقسام، ما تنتقل لمكان ثانٍ');
+  if(t==='sec')return toast('تُرتَّب الأقسام بالسحب من ترتيب الأقسام، ولا تُنقل إلى مكان آخر');
   let dests=[],apply=null;
   if(t==='acc'){
     [['f-mysubs','الإشتراكات'],['f-accounts','الحسابات']].forEach(([id,x])=>{if(folOf(id))dests.push([id,x])});
@@ -3833,26 +3833,26 @@ function selMove(){const g=selGroups(),types=Object.keys(g).filter(t=>g[t].lengt
         .forEach(f=>dests.push([f.id,sec.name+' / '+f.name])));
     apply=destId=>{const dest=folOf(destId);let moved=0;
       ids.forEach(id=>{const a=accOf(id);if(a&&moveAccountTo(a,dest,true))moved++});
-      return moved?`نُقل ${moved} إلى ${placeAcc(accOf(ids.find(id=>accOf(id)&&accOf(id).folder===destId))||accOf(ids[0]))}`:'المحدد هناك أصلاً'};
+      return moved?`نُقل ${moved} إلى ${placeAcc(accOf(ids.find(id=>accOf(id)&&accOf(id).folder===destId))||accOf(ids[0]))}`:'العنصر المحدد موجود هناك بالفعل'};
   }else if(t==='note'){
     dests=[['','كل الملاحظات'],...DB.noteFolders.map(f=>[f.id,f.name])];
     apply=destId=>{let moved=0;ids.forEach(id=>{const x=noteOf(id);
       if(x&&(x.folder||'')!==destId){x.folder=destId;x.updated=Date.now();moved++}});
-      return moved?`نُقل ${moved} من الملاحظات`:'المحدد هناك أصلاً'};
+      return moved?`نُقل ${moved} من الملاحظات`:'العنصر المحدد موجود هناك بالفعل'};
   }else if(t==='rem'){
-    if(!DB.remLists.length)return toast('لا توجد قوائم تذكيرات، سوِّ قائمة من زر القوائم فوق أولاً');
+    if(!DB.remLists.length)return toast('لا توجد قوائم تذكيرات، أنشئ قائمة من زر القوائم في الأعلى أولاً');
     dests=[['','بدون قائمة'],...DB.remLists.map(l=>[l.id,l.name])];
     apply=destId=>{let moved=0;ids.forEach(id=>{const x=remOf(id);
       if(x&&(x.list||'')!==destId){x.list=destId;x.updated=Date.now();moved++}});
-      return moved?`نُقل ${moved} من التذكيرات`:'المحدد هناك أصلاً'};
+      return moved?`نُقل ${moved} من التذكيرات`:'العنصر المحدد موجود هناك بالفعل'};
   }else if(t==='fol'){
     const movable=ids.filter(id=>{const f=folOf(id);return f&&!f.system&&!isBwSec(secOf(f.sec))});
     if(!movable.length)return toast('مجلدات MD Bitwarden تبقى داخل قسمها');
     dests=DB.sections.filter(x=>!isFixedSec(x)&&!isBwSec(x)).map(x=>[x.id,x.name]);
-    if(!dests.length)return toast('لا يوجد قسم ثانٍ، سوِّ قسماً جديداً أولاً');
+    if(!dests.length)return toast('لا يوجد قسم آخر، أنشئ قسماً جديداً أولاً');
     apply=destId=>{let moved=0;movable.forEach(id=>{const f=folOf(id);
       if(f&&f.sec!==destId){f.sec=destId;f.order=nextOrder(DB.folders.filter(x=>x.sec===destId&&x.id!==id));f.updated=Date.now();moved++}});
-      return moved?`نُقل ${moved} من المجلدات`:'المحدد هناك أصلاً'};
+      return moved?`نُقل ${moved} من المجلدات`:'العنصر المحدد موجود هناك بالفعل'};
   }
   openModal(`<h3>نقل المحدد (${ids.length}) إلى</h3><div class="menu">${dests.map(([id,x])=>`<button data-seldest="${esc(id)}">${esc(x)}</button>`).join('')}</div>`,{pos:'top'});
   $('#box').onclick=e=>{const b=e.target.closest('[data-seldest]');if(!b)return;
@@ -3875,11 +3875,11 @@ function menuModal(title,items,headHtml,ctxId){
 }
 const menuHead=(chip,title,sub)=>`<div class="mhead">${chip}<div style="flex:1;min-width:0"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div></div>`;
 function noteMenu(id){const n=noteOf(id);if(!n)return;
-  const sub=[placeNote(n),n.archived?'مؤرشفة':n.pinned?'مثبتة فوق':'',n.checklist?'قائمة مهام':''].filter(Boolean).join(' · ');
+  const sub=[placeNote(n),n.archived?'مؤرشفة':n.pinned?'مثبتة في الأعلى':'',n.checklist?'قائمة مهام':''].filter(Boolean).join(' · ');
   menuModal(n.title||'ملاحظة',[
     ['تعديل','editNote','','edit','q'],['نسخ النص','copyNote','','copy','q'],['مشاركة','shareNote','','share','q'],
     ['استنساخ','cloneNote','','clone','تنظيم'],['نقل إلى مجلد','moveNote','','move','تنظيم'],
-    [n.pinned?'إلغاء التثبيت':'تثبيت فوق','pinNote','','pin','تنظيم'],[n.fav?'إلغاء المفضلة':'مفضلة','favNote','','star','تنظيم'],
+    [n.pinned?'إلغاء التثبيت':'تثبيت في الأعلى','pinNote','','pin','تنظيم'],[n.fav?'إلغاء المفضلة':'مفضلة','favNote','','star','تنظيم'],
     [n.archived?'استعادة من الأرشيف':'أرشفة','archiveNote','','archive','تنظيم'],
     [n.checklist?'إرجاعها نصاً عادياً':'تحويلها قائمة مهام','togChecklist','','list','أدوات'],
     ...(n.checklist?[[n.numbered?'إيقاف الترقيم':'تفعيل الترقيم','togNumbered','','hash','أدوات']]:[]),
@@ -3898,7 +3898,7 @@ function secMenu(id0){const s=secOf(id0||cur().id);if(!s||isFixedSec(s))return;
 function nfolMenu(id0){const f=nfolOf(id0||cur().id);if(!f)return;
   const n=DB.notes.filter(x=>x.folder===f.id&&!x.archived).length;
   menuModal(f.name,[['تعديل الاسم','renNFol','','edit','q'],['استنساخ المجلد','cloneNFol','','clone','q'],
-    [f.pinned?'إلغاء التثبيت':'تثبيت فوق','pinNFol','','pin','تنظيم'],[f.fav?'إلغاء المفضلة':'مفضلة','favNFol','','star','تنظيم'],
+    [f.pinned?'إلغاء التثبيت':'تثبيت في الأعلى','pinNFol','','pin','تنظيم'],[f.fav?'إلغاء المفضلة':'مفضلة','favNFol','','star','تنظيم'],
     ['حذف المجلد','delNFol','d','trash','تنظيم']],
     menuHead(`<span class="chip" style="background:#fef3c7;color:#b45309">${ic('folder')}</span>`,f.name,`الملاحظات · ${n} ملاحظة`),f.id)}
 function folMenu(id){const f=folOf(id||cur().id)||sysFolOf(cur().id);if(!f)return;
@@ -3906,17 +3906,17 @@ function folMenu(id){const f=folOf(id||cur().id)||sysFolOf(cur().id);if(!f)retur
   const bwFol=isBwSec(sec);
   menuModal(f.name,[...(bwFol?[]:[['تعديل القالب','tpl','','tpl','q']]),
     ...(f.system?[]:[['تعديل الاسم','renFol','','edit','q'],['استنساخ المجلد','cloneFol','','clone','q'],
-    [f.pinned?'إلغاء التثبيت':'تثبيت فوق','pinFol','','pin','تنظيم'],[f.fav?'إلغاء المفضلة':'مفضلة','favFol','','star','تنظيم'],
-    ...(bwFol?[]:[['نقل لقسم ثاني','moveFol','','move','تنظيم']]),
+    [f.pinned?'إلغاء التثبيت':'تثبيت في الأعلى','pinFol','','pin','تنظيم'],[f.fav?'إلغاء المفضلة':'مفضلة','favFol','','star','تنظيم'],
+    ...(bwFol?[]:[['نقل إلى قسم آخر','moveFol','','move','تنظيم']]),
     ['حذف المجلد','delFol','d','trash','تنظيم']])],
     menuHead(`<span class="chip">${ic('folder')}</span>`,f.name,`${sec?sec.name:''} · ${n} بطاقة`),f.id)}
 function accMenu(id){const a=accOf(id);if(!a)return;
   const st=status(a),f=folOf(a.folder),sec=f?secOf(f.sec):null;
-  const state=a.archived?'مؤرشف':a.stopped?'متوقف':st.k==='soon'?'على وشك الانتهاء':st.k==='expired'?'منتهي':a.end?st.t:'';
+  const state=a.archived?'مؤرشف':a.stopped?'متوقف':st.k==='soon'?'على وشك الانتهاء':st.k==='expired'?'منتهٍ':a.end?st.t:'';
   const sub=[sec?sec.name:'',f&&!f.system?f.name:'',state].filter(Boolean).join(' · ');
   menuModal(accName(a),[
     ['تعديل','editAcc','','edit','q'],['مشاركة','share','','share','q'],[a.fav?'إلغاء المفضلة':'مفضلة','favAcc','','star','q'],
-    [a.pinned?'إلغاء التثبيت':'تثبيت فوق','pinAcc','','pin','تنظيم'],['استنساخ','cloneAcc','','clone','تنظيم'],['نقل إلى…','moveAcc','','move','تنظيم'],
+    [a.pinned?'إلغاء التثبيت':'تثبيت في الأعلى','pinAcc','','pin','تنظيم'],['استنساخ','cloneAcc','','clone','تنظيم'],['نقل إلى…','moveAcc','','move','تنظيم'],
     ...(a.end?[['تجديد','renew','','renew','تنظيم']]:[]),
     [a.archived?'استعادة من الأرشيف':'أرشفة','archiveAcc','','archive','تنظيم'],
     [a.stopped?'إعادة التفعيل':'إيقاف','stop','',a.stopped?'play':'pause','تنظيم'],
@@ -4020,16 +4020,16 @@ const A={
       if(window.AndroidBridge&&AndroidBridge.openApp)AndroidBridge.openApp(pkg);
       else window.open('https://play.google.com/store/apps/details?id='+pkg,'_blank');}
     else window.open(a.uri,'_blank')},
-  shareApp:async()=>{const text='MD SubNest — ملاحظاتي وتذكيراتي وإشتراكاتي وحساباتي في عش واحد\nرابط التنزيل: '+APK_URL;
+  shareApp:async()=>{const text='MD SubNest — ملاحظاتي وتذكيراتي واشتراكاتي وحساباتي في عش واحد\nرابط التنزيل: '+APK_URL;
     try{await navigator.share({title:'MD SubNest',text,url:APK_URL})}catch(e){copy(text)}},
   sitePage:()=>window.open(SITE,'_blank'),
   checkUpd:()=>checkUpdates(true),
   secIcon:id=>pickSecIcon(secOf(id||cur().id)),
   renSec:id=>{const s=secOf(id||cur().id);if(!s||isFixedSec(s)||isBwSec(s))return toast('هذا القسم ثابت');prompt2('اسم القسم',s.name,n=>{s.name=n;s.updated=Date.now();save();render()})},
-  delSec:async id0=>{const id=id0||cur().id;if(isFixedSec(secOf(id))||isBwSec(secOf(id)))return toast('هذا القسم ثابت لا يُحذف');const cards=inSec(id);if(!await yes(`حذف القسم ومجلداته؟ بطاقاته (${cards.length}) تنتقل للأرشيف ولا تنحذف.`,'حذف'))return;cards.forEach(a=>{a.folder=a.end?'f-mysubs':'f-accounts';a.archived=true;a.updated=Date.now()});DB.folders.filter(f=>f.sec===id).forEach(f=>tomb(f.id,'fol'));tomb(id,'sec');DB.folders=DB.folders.filter(f=>f.sec!==id);DB.sections=DB.sections.filter(s=>s.id!==id);save();if(cur().s==='sec'&&cur().id===id)back();else render();toast('حُذف القسم وبطاقاته بالأرشيف')},
+  delSec:async id0=>{const id=id0||cur().id;if(isFixedSec(secOf(id))||isBwSec(secOf(id)))return toast('هذا القسم ثابت لا يُحذف');const cards=inSec(id);if(!await yes(`حذف القسم ومجلداته؟ بطاقاته (${cards.length}) تنتقل إلى الأرشيف ولا تُحذف.`,'حذف'))return;cards.forEach(a=>{a.folder=a.end?'f-mysubs':'f-accounts';a.archived=true;a.updated=Date.now()});DB.folders.filter(f=>f.sec===id).forEach(f=>tomb(f.id,'fol'));tomb(id,'sec');DB.folders=DB.folders.filter(f=>f.sec!==id);DB.sections=DB.sections.filter(s=>s.id!==id);save();if(cur().s==='sec'&&cur().id===id)back();else render();toast('حُذف القسم وبطاقاته بالأرشيف')},
   addFol:id=>{const sec=id||cur().id;prompt2('اسم المجلد','',n=>{const bw=isBwSec(secOf(sec));const f={id:uid(),sec,name:n,tpls:{sub:null,account:null,item:minimalTpl()},tpl:null,order:nextOrder(DB.folders.filter(x=>x.sec===sec&&!x.system)),updated:Date.now()};DB.folders.push(f);save();go('fol',f.id)})},
   renFol:id=>{const f=folOf(id||cur().id);if(f.system)return toast('ثابت');prompt2('اسم المجلد',f.name,n=>{f.name=n;delete f.demo;save();render()})},
-  delFol:async id0=>{const id=id0||cur().id;if(folOf(id).system)return toast('ثابت لا يُحذف');const cards=DB.accounts.filter(a=>a.folder===id);if(!await yes(`حذف المجلد؟ بطاقاته (${cards.length}) تنتقل للأرشيف ولا تنحذف.`,'حذف'))return;cards.forEach(a=>{a.folder=a.end?'f-mysubs':'f-accounts';a.archived=true;a.updated=Date.now()});tomb(id,'fol');DB.folders=DB.folders.filter(f=>f.id!==id);save();if(cur().s==='fol'&&cur().id===id)back();else render();toast('حُذف المجلد وبطاقاته بالأرشيف')},
+  delFol:async id0=>{const id=id0||cur().id;if(folOf(id).system)return toast('ثابت لا يُحذف');const cards=DB.accounts.filter(a=>a.folder===id);if(!await yes(`حذف المجلد؟ بطاقاته (${cards.length}) تنتقل إلى الأرشيف ولا تُحذف.`,'حذف'))return;cards.forEach(a=>{a.folder=a.end?'f-mysubs':'f-accounts';a.archived=true;a.updated=Date.now()});tomb(id,'fol');DB.folders=DB.folders.filter(f=>f.id!==id);save();if(cur().s==='fol'&&cur().id===id)back();else render();toast('حُذف المجلد وبطاقاته بالأرشيف')},
   addAcc:()=>{const f=folOf(cur().id)||sysFolOf(cur().id);if(f)accForm(f.id,null)},
   editAcc:id=>{const a=accOf(id||cur().id);if(a)accForm(a.folder,a.id)},
   tpl:id=>{const f=folOf(id||cur().id)||sysFolOf(cur().id);if(f)tplForm(f)},
@@ -4085,7 +4085,7 @@ const A={
   histUndo:async()=>{const a=accOf(cur().id);if(!a||!a.history.length)return;
     const x=a.history[a.history.length-1];
     if(a.end!==x.end)return toast('تغير تاريخ الانتهاء بعد هذا التجديد، فلا تراجع آمن');
-    if(!await yes(`التراجع عن آخر تجديد؟ يرجع الانتهاء إلى ${x.prevEnd||x.start}.`,'تراجع'))return;
+    if(!await yes(`التراجع عن آخر تجديد؟ يعود تاريخ الانتهاء إلى ${x.prevEnd||x.start}.`,'تراجع'))return;
     a.history.pop();a.end=x.prevEnd||x.start;if(x.prevStart!==undefined)a.start=x.prevStart;
     if(x.prevStopped!==undefined)a.stopped=x.prevStopped;
     if(x.prevArchived!==undefined)a.archived=x.prevArchived;
@@ -4131,7 +4131,7 @@ const A={
       setTimeout(async()=>{
         if(await wlBioSupported()&&await yes('تسجل بصمة وجه/إصبع هذا الجهاز للفتح السريع؟ الرمز يبقى احتياطاً دائماً.','تسجيل البصمة')){
           try{await wlBioRegister();render();toast('تم تسجيل بصمة الوجه/الإصبع')}
-          catch(e){toast('ما تم تسجيل البصمة، القفل بالرمز يعمل')}}},350);
+          catch(e){toast('لم يتم تسجيل البصمة، القفل بالرمز يعمل')}}},350);
       return true})},
   webLockPin:async()=>{
     if(!await wlConfirm('تأكيد قبل تغيير الرمز'))return;
@@ -4146,7 +4146,7 @@ const A={
       delete c.credId;wlSaveCfg(c);render();toast('أُلغيت بصمة الوجه/الإصبع، الفتح بالرمز');return}
     if(!await wlConfirm('تأكيد قبل تسجيل البصمة'))return;
     try{await wlBioRegister();render();toast('تم تسجيل بصمة الوجه/الإصبع')}
-    catch(e){toast('هذا الجهاز/المتصفح ما يدعم بصمة الوجه هنا، الفتح بالرمز يعمل')}},
+    catch(e){toast('هذا الجهاز/المتصفح لا يدعم بصمة الوجه هنا، الفتح بالرمز يعمل')}},
   webLockOff:async()=>{
     if(!await wlConfirm('تأكيد قبل إلغاء قفل الموقع'))return;
     wlSaveCfg(null);unlocked=true;render();toast('أُلغي قفل الموقع على هذا الجهاز')},
@@ -4166,7 +4166,7 @@ const A={
   remNoteCancel:()=>remNoteCancelEdit(),
   addNFol:()=>prompt2('اسم المجلد','',n=>{DB.noteFolders.push({id:uid(),name:n,order:nextOrder(DB.noteFolders)});save();render()}),
   renNFol:id=>{const f=nfolOf(id||cur().id);if(!f)return;prompt2('اسم المجلد',f.name,n=>{f.name=n;f.updated=Date.now();save();render()})},
-  delNFol:async id0=>{const id=id0||cur().id,f=nfolOf(id);if(!f)return;if(!await yes(`حذف مجلد «${f.name}»؟ ملاحظاته تبقى في كل الملاحظات ولا تنحذف.`,'حذف'))return;DB.notes.forEach(n=>{if(n.folder===id){n.folder='';n.updated=Date.now()}});tomb(id,'nfol');DB.noteFolders=DB.noteFolders.filter(x=>x.id!==id);if(noteFolFilter===id)noteFolFilter='all';save();if(cur().s==='nfol'&&cur().id===id)back();else render();toast('حُذف المجلد وملاحظاته في كل الملاحظات')},
+  delNFol:async id0=>{const id=id0||cur().id,f=nfolOf(id);if(!f)return;if(!await yes(`حذف مجلد «${f.name}»؟ ملاحظاته تبقى في كل الملاحظات ولا تُحذف.`,'حذف'))return;DB.notes.forEach(n=>{if(n.folder===id){n.folder='';n.updated=Date.now()}});tomb(id,'nfol');DB.noteFolders=DB.noteFolders.filter(x=>x.id!==id);if(noteFolFilter===id)noteFolFilter='all';save();if(cur().s==='nfol'&&cur().id===id)back();else render();toast('حُذف المجلد وملاحظاته في كل الملاحظات')},
   pinNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.pinned=!n.pinned;n.updated=Date.now();save();refreshList()},
   favNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.fav=!n.fav;n.updated=Date.now();save();refreshList()},
   archiveNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.archived=!n.archived;n.updated=Date.now();save();if(cur().s==='note')render();else refreshList();toast(n.archived?'تمت الأرشفة، تلقاها بالأرشيف المركزي':'رُجعت إلى '+placeNote(n))},
