@@ -1,5 +1,5 @@
-/* MD SubNest v2.0.3 — PWA service worker: installable site, network-first so updates arrive */
-const CACHE='md-subnest-v2.0.3';
+/* MD SubNest v2.0.4 — PWA service worker: installable site, network-first so updates arrive */
+const CACHE='md-subnest-v2.0.4';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon.png','./icon-192.png','./icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
