@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.7', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.8', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -1031,48 +1031,64 @@ function siteDomain(a){
   return d==='osn.com'?'osnplus.com':(d==='iq.oodi.com'||d==='oodi.com')?'oodi.iq':d} /* OSN+ أيقونتها من موقعها الحالي كاملة، وبلا رابط لا تقدير */
 /* v1.7.0 أيقونات: المصدر الناجح ينحفظ لكل نطاق فتظهر فوراً بعد أول مرة،
    والفاشل لا يعيد المحاولة كل رسم؛ وبطاقات الدفع تتحسس من النوع أو الرقم */
-/* v2.0.7 كاش جديد: القديم بيه أيقونات صغيرة مغوشة وغلط تنمسح كلها،
-   ولا يبقى إلا مصدر رسمي واضح عالي الدقة ثبت نجاحه */
-try{localStorage.removeItem('subskeeper.icons')}catch(e){}
-let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons2')||'{}')||{}}catch(e){iconCache={}}
+/* v2.0.8 توازن الأيقونات: كاش جديد حتى فشل v2.0.7 المحفوظ (رفض الصغير
+   الرسمي) لا يحجب الأيقونات الحلوة أياماً؛ القديم كله ينمسح وتبدأ
+   المحاولة من جديد بالأوضح أولاً */
+try{localStorage.removeItem('subskeeper.icons');localStorage.removeItem('subskeeper.icons2')}catch(e){}
+let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons3')||'{}')||{}}catch(e){iconCache={}}
 let iconCacheT=null;
-function persistIconCache(){clearTimeout(iconCacheT);iconCacheT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icons2',JSON.stringify(iconCache))}catch(e){}},800)}
+function persistIconCache(){clearTimeout(iconCacheT);iconCacheT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icons3',JSON.stringify(iconCache))}catch(e){}},800)}
 /* نطاقات استضافة مشتركة: أيقونة الجذر لغير صاحب البطاقة، فلا بديل جذري */
 const SHARED_HOST=['github.io','gitlab.io','bitbucket.io','wordpress.com','blogspot.com','netlify.app','vercel.app','web.app','firebaseapp.com','pages.dev','herokuapp.com','appspot.com','azurewebsites.net','cloudfront.net','s3.amazonaws.com'];
-/* مرشحات رسمية من نطاق الموقع نفسه، الأوضح أولاً: apple-touch غالباً
-   180px، ثم SVG المتجهي الواضح بأي حجم، ثم 192، وfavicon.ico أخيراً
-   ولا يقبل إلا إن كان كبيراً فعلاً — الصغير المغوش يرفض ويبقى الحرف */
+/* v2.0.8 مرشحات رسمية من نطاق الموقع نفسه، الأوضح أولاً: apple-touch
+   غالباً 180px، ثم SVG المتجهي، ثم 192 و96، وfavicon.ico أخيراً.
+   الرسمي الصغير لا يُرفض: يُحفظ احتياطاً ويُجرَّب الأوضح بعده، فإن لم
+   يوجد أوضح قُبل هو — فالأيقونة الرسمية الحلوة ترجع ولا يبقى إلا
+   الغلط فعلاً (مصدر غريب) مرفوضاً، وبلا أي مصدر يبقى الحرف العادي */
 function iconCandidates(d){
   const root=rootDomain(d),hosts=[d];
   if(root!==d&&!SHARED_HOST.some(h=>d===h||d.endsWith('.'+h)))hosts.push(root);
+  if(!d.startsWith('www.')&&!SHARED_HOST.some(h=>d===h||d.endsWith('.'+h)))hosts.push('www.'+d);
   const out=[],push=u=>{if(u&&!out.includes(u))out.push(u)};
   push(OFFICIAL_ICONS[d]&&/oodi-icon192|_128dp/.test(OFFICIAL_ICONS[d])?OFFICIAL_ICONS[d]:'');
-  for(const h of hosts)push('https://'+h+'/apple-touch-icon.png');
+  for(const h of hosts){push('https://'+h+'/apple-touch-icon.png');
+    push('https://'+h+'/apple-touch-icon-precomposed.png')}
   for(const h of hosts)push('https://'+h+'/favicon.svg');
   for(const h of hosts){push('https://'+h+'/favicon-192x192.png');
-    push('https://'+h+'/android-chrome-192x192.png')}
+    push('https://'+h+'/android-chrome-192x192.png');
+    push('https://'+h+'/favicon-96x96.png')}
   push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
-  for(const h of hosts)push('https://'+h+'/favicon.ico');
+  for(const h of hosts){push('https://'+h+'/favicon-32x32.png');
+    push('https://'+h+'/favicon.ico')}
   return out}
+function iconAccept(img){
+  const d=img.dataset.dom;if(!d)return;
+  if(!(iconCache[d]&&iconCache[d].u===img.src)){
+    iconCache[d]={u:img.src,t:Date.now()};persistIconCache();chipCache.clear()}}
 function iconAdvance(img){
   const d=img.dataset.dom,list=d?iconCandidates(d):[];
   const nx=list[(+img.dataset.ix||0)+1];
   if(nx){img.dataset.ix=(+img.dataset.ix||0)+1;img.src=nx;return}
+  /* نفدت المرشحات: الرسمي الصغير المحفوظ احتياطاً يُقبل كما هو */
+  if(img.dataset.fb){const fb=img.dataset.fb;delete img.dataset.fb;
+    img.dataset.ix=9999;img.src=fb;return}
   if(d){iconCache[d]={f:Date.now()};persistIconCache();chipCache.clear()}
   img.remove()}
 window.__iconOk=img=>{const d=img.dataset.dom;if(!d)return;
-  /* واضح فقط: SVG متجهي أو صورة 64px فأكثر؛ الأصغر مغوش على الشاشة
-     فيُرفض ويُجرَّب المرشح التالي، وإن نفدت يبقى الحرف الأول العادي */
-  if(!/\.svg(\?|$)/i.test(img.src)&&(img.naturalWidth||0)<64)return iconAdvance(img);
-  if(!(iconCache[d]&&iconCache[d].u===img.src)){
-    iconCache[d]={u:img.src,t:Date.now()};persistIconCache();chipCache.clear()}};
+  const w=img.naturalWidth||0;
+  /* واضح (SVG أو 64px فأكثر) يقبل فوراً؛ الرسمي الأصغر يحفظ احتياطاً
+     ويُجرَّب الأوضح التالي، فإن لم يوجد أوضح قبله iconAdvance */
+  if(/\.svg(\?|$)/i.test(img.src)||w>=64||(+img.dataset.ix||0)>=9999)
+    return iconAccept(img);
+  if(w>(+img.dataset.fbw||0)){img.dataset.fb=img.src;img.dataset.fbw=w}
+  iconAdvance(img)};
 window.__iconErr=img=>iconAdvance(img);
 function iconSrcs(a){
   if(a.iconUrl)return[a.iconUrl];
   const d=siteDomain(a);if(!d)return[];
   const c=iconCache[d];
-  if(c&&c.u)return[c.u]; /* الناجح الواضح وحده، بلا سلسلة بدائل كل رسم */
-  if(c&&c.f&&Date.now()-c.f<3*864e5)return[];
+  if(c&&c.u)return[c.u]; /* الناجح وحده، بلا سلسلة بدائل كل رسم */
+  if(c&&c.f&&Date.now()-c.f<864e5)return[]; /* الفشل يوم واحد لا ثلاثة */
   return iconCandidates(d).slice(0,1)}
 const LETTER_COLORS=[['#0e7490','#155e75'],['#6d28d9','#4c1d95'],['#b45309','#92400e'],['#047857','#065f46'],['#1d4ed8','#1e3a8a'],['#be185d','#831843'],['#334155','#0f172a'],['#a16207','#713f12']];
 function letterChip(name){const t=String(name||'?').trim();const ch=(t.match(/[\p{L}\p{N}]/u)||['؟'])[0].toUpperCase();
