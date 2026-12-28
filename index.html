@@ -46,7 +46,7 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--ac2)
 label{display:block;color:var(--mu);font-size:13px;margin:10px 0 3px}
 label.ck{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px}
 .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}.row>.i{flex:none}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.grid>:only-child,.grid>.wide{grid-column:1/-1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.grid>:only-child,.grid>.wide{grid-column:1/-1}.grid>.wide{justify-content:center;text-align:center;font-size:16px;font-weight:700} /* v2.0.10 مشابهات نوافذ السؤال: الزر الفردي الأخير كلمته بالنص وأكبر قليلاً، وحجم مربعه على حطته */
 .card{display:block;width:100%;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 0;text-align:start;box-shadow:var(--shadow)}
 button.card{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .card div{min-width:0;overflow-wrap:anywhere}
@@ -192,7 +192,7 @@ header.remnotehead{gap:5px}header.remnotehead .cancelbtn,header.remnotehead .sav
 .sheetmenu .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .sheetmenu .mgrid button{min-height:40px;padding:8px;border-radius:10px;font-size:13.5px;justify-content:flex-start;gap:7px;background:var(--card)}
 .sheetmenu .mgrid button svg{width:17px;height:17px;flex:none;color:var(--ac)}
-.sheetmenu .mgrid button.half{grid-column:1/-1;justify-self:center;width:calc(50% - 3.5px)} /* الحقول متساوية: الفردي الأخير بنفس عرض الباقيات موسطاً، لا يكبر */
+.sheetmenu .mgrid button.half{grid-column:1/-1;justify-self:center;width:calc(50% - 3.5px);justify-content:center;text-align:center;font-size:15px;font-weight:700} /* v2.0.10 المربع الفردي الأخير (مثل حذف) حجمه على حطته بنفس عرض الباقيات، والكلمة وأيقونتها بالنص تماماً وأكبر قليلاً؛ يسري على المشابهات بكل القوائم */
 .noteedit-title{width:100%;font-size:20px;font-weight:800;padding:10px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--tx)}
 textarea.noteedit{width:100%;border:0;background:transparent;color:var(--tx);padding:14px 4px;min-height:62dvh;resize:vertical;font-family:inherit}
 header .savebtn{min-height:42px;padding:8px 16px;border-radius:12px;font-weight:800}
@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.9', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.10', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
