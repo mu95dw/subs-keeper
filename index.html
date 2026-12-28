@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.14', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.15', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -1072,8 +1072,12 @@ function iconCandidates(d){ /* v2.0.14 الأكبر أولاً، وكلها من
 function queueIconFetch(d){
   if(!d||iconQueued.has(d))return;
   const have=iconData[d];
-  /* محفوظة كبيرة أو جُربت ترقيتها قريباً: لا جلب؛ صغيرة قديمة: ترقية مرة */
-  if(have&&have.v>=2&&((have.s||0)>=96||Date.now()-(have.t||0)<7*864e5))return;
+  /* v2.0.15 المحفوظة قبل v3 قد تكون صغيرة داخل لوحة بيضاء 96
+     بمقاس مسجل 96 فلا تُرقّى أبداً؛ كل محفوظة v<3 تُجلب مرة
+     واحدة للترقية للأكبر المقصوص الحواف، ثم v3 لا تتكرر إلا
+     بعد أسبوع إن بقيت صغيرة، وفشل الشبكة يعاد بعد يوم. */
+  if(have&&have.f&&Date.now()-have.f<864e5)return;
+  if(have&&have.v>=3&&((have.s||0)>=96||Date.now()-(have.t||0)<7*864e5))return;
   const c=iconCache[d];
   if(!have&&c&&c.f&&Date.now()-c.f<864e5)return;
   iconQueued.add(d);iconQueue.push(d);pumpIconQueue()}
@@ -1091,12 +1095,14 @@ const iconPending={};
 window.__iconData=(d,data,url,size)=>{
   const done=iconPending[d];delete iconPending[d];
   const have=iconData[d];
-  if(data&&/^data:image\//.test(data)&&data.length<=220000&&(!have||(size||0)>=(have.s||0))){
-    iconData[d]={d:data,t:Date.now(),u:url||'',s:size||0,v:2};delete iconCache[d];
+  if(data&&/^data:image\//.test(data)&&data.length<=220000&&(!have||have.v<3||(size||0)>=(have.s||0))){
+    iconData[d]={d:data,t:Date.now(),u:url||'',s:size||0,v:3};delete iconCache[d];
     persistIconData();persistIconCache();chipCache.clear();
     document.querySelectorAll('img[data-dom="'+CSS.escape(d)+'"]').forEach(img=>{img.src=data;img.classList.add('ok')});
-  }else if(have){ /* لم يوجد أكبر: تبقى المحفوظة، ولا إعادة جلب إلا بعد أسبوع */
-    have.v=2;have.t=Date.now();persistIconData();
+  }else if(have&&data){ /* الموقع رد ولم يوجد أكبر: تبقى المحفوظة، لا إعادة إلا بعد أسبوع */
+    have.v=3;have.t=Date.now();delete have.f;persistIconData();
+  }else if(have){ /* فشل شبكة: تبقى المحفوظة وتُعاد المحاولة بعد يوم لا أسبوع */
+    have.f=Date.now();persistIconData();
   }else if(!iconData[d]){
     iconCache[d]={f:Date.now()};persistIconCache();chipCache.clear();
     document.querySelectorAll('img[data-dom="'+CSS.escape(d)+'"]').forEach(img=>img.remove());
@@ -1108,13 +1114,14 @@ window.__iconOk=img=>{img.classList.add('ok');const d=img.dataset.dom;
   if(d&&!iconData[d]){queueIconFetch(d);
     /* محاولة حفظ خفيفة بالمتصفح إن لم يكن التطبيق */
     if(!(window.AndroidBridge&&AndroidBridge.fetchIcon)){try{
-      const nw=img.naturalWidth||0,nh=img.naturalHeight||0,sz=Math.max(16,Math.min(192,Math.max(nw,nh)));
-      const cv=document.createElement('canvas');cv.width=sz;cv.height=sz;
-      const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,sz,sz);
-      const sc=Math.min(sz/(nw||sz),sz/(nh||sz)),w=(nw||sz)*sc,h=(nh||sz)*sc;
-      cx.drawImage(img,(sz-w)/2,(sz-h)/2,w,h);const data=cv.toDataURL('image/png');
+      const nw=img.naturalWidth||0,nh=img.naturalHeight||0;
+      const sc=Math.min(1,192/Math.max(nw,nh,1));
+      const cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(nw*sc));cv.height=Math.max(1,Math.round(nh*sc));
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      const data=cv.toDataURL('image/png');
       const have=iconData[d];
-      if(data.length<=220000&&(!have||Math.min(nw,nh)>=(have.s||0))){iconData[d]={d:data,t:Date.now(),u:img.src,s:Math.min(nw,nh),v:2};persistIconData();chipCache.clear()}
+      if(data.length<=220000&&(!have||have.v<3||Math.min(nw,nh)>=(have.s||0))){iconData[d]={d:data,t:Date.now(),u:img.src,s:Math.min(nw,nh),v:3};persistIconData();chipCache.clear()}
     }catch(e){}}}};
 window.__iconErr=img=>{const f=img.dataset.fb?img.dataset.fb.split('|'):[];
   if(f.length){img.src=f.shift();img.dataset.fb=f.join('|')}
@@ -2175,7 +2182,7 @@ const V={
     :`<small>${sy.url&&sy.pass?'رابط المزامنة وكلمة المرور محفوظان ومخفيان. اضغط «تعديل المزامنة» لعرضهما وتغييرهما.':'لم تُربط المزامنة بعد. اضغط «تعديل المزامنة» لوضع الرابط وكلمة المرور.'}</small>`}
     <label>المزامنة التلقائية عند الفتح وبعد التعديل</label><div class="seg">${[[1,'مفعّلة'],[0,'معطّلة']].map(([v,t])=>`<button data-a="syncAuto" data-id="${v}" class="${(d.syncAuto!==false?1:0)===v?'on':''}">${t}</button>`).join('')}</div>
     <div class="grid"><button class="p" data-a="syncNow" id="syncBtn">مزامنة الآن</button><button class="d" data-a="syncClear">مسح بيانات السحابة</button></div>
-    <small>آخر مزامنة: ${sy.last?esc(sy.last):'لم تتم بعد'}</small>
+    <small id="syncLast">آخر مزامنة: ${sy.last?esc(sy.last):'لم تتم بعد'}</small>
     <h2>حول</h2><div class="card">MD SubNest ${VER}<small>MD SubNest يجمع ملاحظاتك وتذكيراتك وإشتراكاتك وحساباتك في مكان واحد، مع أقسام ترتبها على راحتك. بياناتك مشفرة على جهازك، وتعمل دون إنترنت، والمزامنة السحابية على حسابك إن أردتها.</small><small>تصميم وتطوير <b>مصطفى داود (MD)</b></small><small>للتواصل: <a href="mailto:mustafa74269@gmail.com" dir="ltr" style="color:inherit">mustafa74269@gmail.com</a></small></div>
     <div class="aboutgrid"><button data-a="shareApp">${ic('share')}مشاركة البرنامج</button><button data-a="checkUpd" id="updBtn">التحقق من التحديثات</button><button data-a="sitePage">رابط موقع البرنامج</button></div>
     <div class="grid"><button class="p" id="setSave" data-a="saveSettings">${setDirty?'حفظ الإعدادات (توجد تعديلات)':'حفظ الإعدادات'}</button></div>
@@ -3380,7 +3387,11 @@ async function syncNow(opts={}){
       try{await syncCall(url,{action:'push',secret,rev:rev+1,baseRev:rev,payload});pushed=true;rev+=1}
       catch(e){if(!/conflict/.test(e.message)||attempt===1)throw e}
     }
-    if(!skipped){DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev,failed:false,pending:false};save()}
+    /* v2.0.15 تاريخ آخر مزامنة يتحدث عند كل نجاح حتى بلا تغيير
+       (skipped)؛ قبلها كان يبقى التاريخ القديم رغم نجاح المزامنة.
+       التحديث موضعي بسطر التاريخ بلا رسم يقطع مسودة الإعدادات. */
+    DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev,failed:false,pending:false};save();
+    const sl=$('#syncLast');if(sl)sl.textContent='آخر مزامنة: '+DB.settings.sync.last;
     /* التلقائية لا تقاطع الكتابة ولا الإعدادات ولا النوافذ؛ اليدوية ترسم كالمعتاد */
     /* لا رسم بعد مزامنة لم تغير شيئاً على الشاشة، ولا مقاطعة للاستعمال النشط */
     if(mergedChange&&(!auto||(!modal&&cur().s!=='settings'&&cur().s!=='noteEdit'&&cur().s!=='remNoteEdit'&&!isTextField(document.activeElement)&&!focusHidden&&!focusFrozen)))render();
