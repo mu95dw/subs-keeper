@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.10', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.11', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -934,7 +934,7 @@ const secIcon=s=>s.icon&&I[s.icon]?s.icon:s.kind==='mysubs'?'nest':s.kind==='acc
 /* v1.7.3 أيقونات: بلا رابط حقيقي لا أيقونة تقديرية من الاسم أو المجلد
    أو البريد — حرف أول جميل فقط، حتى لا تظهر Google لبطاقة ليست Google */
 /* أيقونات رسمية مؤكدة المصدر للعلامات المعروفة؛ غيرها من نطاق الموقع نفسه */
-const OFFICIAL_ICONS={'zain.com':'https://www.zain.com/favicon.ico','netflix.com':'https://www.netflix.com/favicon.ico','tod.tv':'https://www.tod.tv/favicon.ico','google.com':'https://www.google.com/images/branding/googleg/1x/googleg_standard_color_128dp.png','youtube.com':'https://www.youtube.com/favicon.ico','facebook.com':'https://www.facebook.com/favicon.ico','instagram.com':'https://www.instagram.com/favicon.ico','whatsapp.com':'https://www.whatsapp.com/favicon.ico','telegram.org':'https://telegram.org/favicon.ico','spotify.com':'https://www.spotify.com/favicon.ico','microsoft.com':'https://www.microsoft.com/favicon.ico','apple.com':'https://www.apple.com/favicon.ico','bitwarden.com':'https://bitwarden.com/favicon.ico','github.com':'https://github.com/favicon.ico','osnplus.com':'https://www.osnplus.com/favicon.ico','osn.com':'https://www.osnplus.com/favicon.ico','oodi.iq':'https://www.oodi.iq/pwa/icons/oodi-icon192.png'};
+const OFFICIAL_ICONS={'asiacell.com':'https://mma.prnewswire.com/media/2832700/Asiacell_logo.jpg','zain.com':'https://www.zain.com/favicon.ico','netflix.com':'https://www.netflix.com/favicon.ico','tod.tv':'https://www.tod.tv/favicon.ico','google.com':'https://www.google.com/favicon.ico','youtube.com':'https://www.youtube.com/favicon.ico','facebook.com':'https://www.facebook.com/favicon.ico','instagram.com':'https://www.instagram.com/favicon.ico','whatsapp.com':'https://www.whatsapp.com/favicon.ico','telegram.org':'https://telegram.org/favicon.ico','spotify.com':'https://www.spotify.com/favicon.ico','microsoft.com':'https://www.microsoft.com/favicon.ico','apple.com':'https://www.apple.com/favicon.ico','bitwarden.com':'https://bitwarden.com/favicon.ico','github.com':'https://github.com/favicon.ico','osnplus.com':'https://www.osnplus.com/favicon.ico','osn.com':'https://www.osnplus.com/favicon.ico','oodi.iq':'https://www.oodi.iq/pwa/icons/oodi-icon192.png'};
 /* v1.6.9 أيقونات: يتحسس الرابط وين ما كان (الموقع URI أو أي حقل رابط أو نص
    يشبه رابطاً)، والأيقونة من أول رابط إذا أكثر من رابط، مثل Bitwarden */
 const TLD_RE=/\.(com|net|org|io|co|tv|me|app|dev|iq|gov|edu|info|biz|online|site|store|live|xyz|sa|ae|eg|jo|kw|qa|bh|om|lb|sy|ps|ye|uk|de|fr|es|it|nl|ru|cn|jp|in|pk|tr|ir|fm|gg|so|us|nz|za|ng|ke|ma|dz|tn|ly|sd|af|bd|lk|np|mm|kh|vn|th|id|my|sg|hk|tw|kr|au|ca|br|mx|ar|cl|pe|ve|se|no|dk|fi|pl|cz|hu|gr|pt|be|ch|at|ie|club|world|today|life|media|network|systems|technology|digital|agency|company|group|services|solutions|support|email|cloud|chat|video|games|game|play|fun|vip|pro|mobi|asia|global|center|zone|website|press|news|blog|shop|market|money|finance|bank|health|care|clinic|school|academy|university|education|training|tools|software|computer)$/i;
@@ -1014,9 +1014,11 @@ function domainOfLink(v){
   if(!v)return'';
   if(v.startsWith('androidapp://')){const pkg=v.slice(13).toLowerCase();
     if(PKG_DOMAINS[pkg])return PKG_DOMAINS[pkg];
-    /* v2.0.7 معرّف التطبيق ليس نطاق موقع ولا يُخمَّن منه نطاق أبداً:
-       التخمين جلب أيقونات غلط لشركات أخرى؛ المعروف المؤكد بالخريطة
-       أعلاه فقط، والمجهول حرف أول عادي */
+    /* v2.0.3 معرّف التطبيق ليس نطاق موقع: iq.oodi.com مثلاً موقعها الرسمي
+       oodi.iq، ومعاملته نطاقاً جلبت أيقونة غلط؛ المجهول حرف أول عادي */
+    const seg=pkg.split('.');
+    if(seg.length>=2&&/^(com|org|net|io|tv|co|me|app|dev)$/ /* بلا iq: معرّف عراقي مجهول لا يُخمَّن نطاقه */.test(seg[0])&&seg[1]&&seg[1]!=='android')
+      return seg[1]+'.'+seg[0];
     return''}
   const m=v.match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?:[\/:?#\s]|$)/i);
   if(m&&TLD_RE.test(m[1]))return m[1].toLowerCase().replace(/^www\./,'');
@@ -1031,65 +1033,40 @@ function siteDomain(a){
   return d==='osn.com'?'osnplus.com':(d==='iq.oodi.com'||d==='oodi.com')?'oodi.iq':d} /* OSN+ أيقونتها من موقعها الحالي كاملة، وبلا رابط لا تقدير */
 /* v1.7.0 أيقونات: المصدر الناجح ينحفظ لكل نطاق فتظهر فوراً بعد أول مرة،
    والفاشل لا يعيد المحاولة كل رسم؛ وبطاقات الدفع تتحسس من النوع أو الرقم */
-/* v2.0.8 توازن الأيقونات: كاش جديد حتى فشل v2.0.7 المحفوظ (رفض الصغير
-   الرسمي) لا يحجب الأيقونات الحلوة أياماً؛ القديم كله ينمسح وتبدأ
-   المحاولة من جديد بالأوضح أولاً */
-try{localStorage.removeItem('subskeeper.icons');localStorage.removeItem('subskeeper.icons2')}catch(e){}
-let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons3')||'{}')||{}}catch(e){iconCache={}}
+/* v2.0.11 رجوع الأيقونات بالضبط للمستقر v2.0.6 بلا أي تحسين،
+   وكاش v2.0.7/2.0.8 ينمسح حتى يعاد الجلب بسرعة بالمفتاح القديم */
+try{localStorage.removeItem('subskeeper.icons2');localStorage.removeItem('subskeeper.icons3')}catch(e){}
+let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons')||'{}')||{}}catch(e){iconCache={}}
+/* أيقونة Google العامة المخزنة من قبل قد تكون كرة عامة أو غلطاً، تنمسح */
+/* v2.0.1 تنظيف كاش الأيقونات: يبقى فقط مصدر رسمي مؤكد أو من نطاق
+   البطاقة نفسه/جذره، وكل ما عداه (مجمعات/روابط غريبة) ينمسح */
+for(const k of Object.keys(iconCache)){const u=iconCache[k]&&iconCache[k].u;if(!u)continue;
+  let ok=false;try{const h=new URL(u).hostname.replace(/^www\./,'');
+    ok=u===OFFICIAL_ICONS[k]||u===OFFICIAL_ICONS[rootDomain(k)]||h===k||h===rootDomain(k)}catch(e){}
+  if(!ok)delete iconCache[k]}
 let iconCacheT=null;
-function persistIconCache(){clearTimeout(iconCacheT);iconCacheT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icons3',JSON.stringify(iconCache))}catch(e){}},800)}
-/* نطاقات استضافة مشتركة: أيقونة الجذر لغير صاحب البطاقة، فلا بديل جذري */
-const SHARED_HOST=['github.io','gitlab.io','bitbucket.io','wordpress.com','blogspot.com','netlify.app','vercel.app','web.app','firebaseapp.com','pages.dev','herokuapp.com','appspot.com','azurewebsites.net','cloudfront.net','s3.amazonaws.com'];
-/* v2.0.8 مرشحات رسمية من نطاق الموقع نفسه، الأوضح أولاً: apple-touch
-   غالباً 180px، ثم SVG المتجهي، ثم 192 و96، وfavicon.ico أخيراً.
-   الرسمي الصغير لا يُرفض: يُحفظ احتياطاً ويُجرَّب الأوضح بعده، فإن لم
-   يوجد أوضح قُبل هو — فالأيقونة الرسمية الحلوة ترجع ولا يبقى إلا
-   الغلط فعلاً (مصدر غريب) مرفوضاً، وبلا أي مصدر يبقى الحرف العادي */
-function iconCandidates(d){
-  const root=rootDomain(d),hosts=[d];
-  if(root!==d&&!SHARED_HOST.some(h=>d===h||d.endsWith('.'+h)))hosts.push(root);
-  if(!d.startsWith('www.')&&!SHARED_HOST.some(h=>d===h||d.endsWith('.'+h)))hosts.push('www.'+d);
-  const out=[],push=u=>{if(u&&!out.includes(u))out.push(u)};
-  push(OFFICIAL_ICONS[d]&&/oodi-icon192|_128dp/.test(OFFICIAL_ICONS[d])?OFFICIAL_ICONS[d]:'');
-  for(const h of hosts){push('https://'+h+'/apple-touch-icon.png');
-    push('https://'+h+'/apple-touch-icon-precomposed.png')}
-  for(const h of hosts)push('https://'+h+'/favicon.svg');
-  for(const h of hosts){push('https://'+h+'/favicon-192x192.png');
-    push('https://'+h+'/android-chrome-192x192.png');
-    push('https://'+h+'/favicon-96x96.png')}
-  push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
-  for(const h of hosts){push('https://'+h+'/favicon-32x32.png');
-    push('https://'+h+'/favicon.ico')}
-  return out}
-function iconAccept(img){
-  const d=img.dataset.dom;if(!d)return;
-  if(!(iconCache[d]&&iconCache[d].u===img.src)){
-    iconCache[d]={u:img.src,t:Date.now()};persistIconCache();chipCache.clear()}}
-function iconAdvance(img){
-  const d=img.dataset.dom,list=d?iconCandidates(d):[];
-  const nx=list[(+img.dataset.ix||0)+1];
-  if(nx){img.dataset.ix=(+img.dataset.ix||0)+1;img.src=nx;return}
-  /* نفدت المرشحات: الرسمي الصغير المحفوظ احتياطاً يُقبل كما هو */
-  if(img.dataset.fb){const fb=img.dataset.fb;delete img.dataset.fb;
-    img.dataset.ix=9999;img.src=fb;return}
-  if(d){iconCache[d]={f:Date.now()};persistIconCache();chipCache.clear()}
-  img.remove()}
-window.__iconOk=img=>{const d=img.dataset.dom;if(!d)return;
-  const w=img.naturalWidth||0;
-  /* واضح (SVG أو 64px فأكثر) يقبل فوراً؛ الرسمي الأصغر يحفظ احتياطاً
-     ويُجرَّب الأوضح التالي، فإن لم يوجد أوضح قبله iconAdvance */
-  if(/\.svg(\?|$)/i.test(img.src)||w>=64||(+img.dataset.ix||0)>=9999)
-    return iconAccept(img);
-  if(w>(+img.dataset.fbw||0)){img.dataset.fb=img.src;img.dataset.fbw=w}
-  iconAdvance(img)};
-window.__iconErr=img=>iconAdvance(img);
+function persistIconCache(){clearTimeout(iconCacheT);iconCacheT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icons',JSON.stringify(iconCache))}catch(e){}},800)}
+window.__iconOk=img=>{const d=img.dataset.dom;if(d&&!(iconCache[d]&&iconCache[d].u===img.src)){iconCache[d]={u:img.src,t:Date.now()};persistIconCache()}};
+window.__iconErr=img=>{const f=img.dataset.fb?img.dataset.fb.split('|'):[];
+  if(f.length){img.src=f.shift();img.dataset.fb=f.join('|')}
+  else{const d=img.dataset.dom;if(d){iconCache[d]={f:Date.now()};persistIconCache()}img.remove()}};
 function iconSrcs(a){
-  if(a.iconUrl)return[a.iconUrl];
-  const d=siteDomain(a);if(!d)return[];
-  const c=iconCache[d];
-  if(c&&c.u)return[c.u]; /* الناجح وحده، بلا سلسلة بدائل كل رسم */
-  if(c&&c.f&&Date.now()-c.f<864e5)return[]; /* الفشل يوم واحد لا ثلاثة */
-  return iconCandidates(d).slice(0,1)}
+  const out=[];const push=u=>{if(u&&!out.includes(u))out.push(u)};
+  if(a.iconUrl)push(a.iconUrl);
+  const d=siteDomain(a);
+  if(d){const c=iconCache[d];
+    if(c&&c.u&&!a.iconUrl)
+      return[c.u]; /* الناجح وحده، بلا سلسلة بدائل كل رسم */
+    if(c&&c.u)push(c.u);
+    else if(c&&c.f&&Date.now()-c.f<3*864e5&&!a.iconUrl)return out;
+    const root=rootDomain(d);
+    /* v2.0.1 رسمي مؤكد أو أيقونة النطاق نفسه فقط، بلا مجمعات قد ترجع
+       أيقونة عامة أو غلطاً؛ الفشل يبقي الحرف الأول العادي */
+    push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
+    push('https://'+d+'/favicon.ico');
+    if(root!==d)push('https://'+root+'/favicon.ico')}
+  /* بلا بديل Google: يرجع كرة عامة بنجاح للنطاق المجهول فتصير أيقونة غلط */
+  return out}
 const LETTER_COLORS=[['#0e7490','#155e75'],['#6d28d9','#4c1d95'],['#b45309','#92400e'],['#047857','#065f46'],['#1d4ed8','#1e3a8a'],['#be185d','#831843'],['#334155','#0f172a'],['#a16207','#713f12']];
 function letterChip(name){const t=String(name||'?').trim();const ch=(t.match(/[\p{L}\p{N}]/u)||['؟'])[0].toUpperCase();
   let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;
@@ -1163,7 +1140,7 @@ const accChipCalc=a=>{
   if(a.icon&&I[a.icon])return `<span class="chip accchip">${ic(a.icon)}</span>`;
   if(!a.iconUrl){const b=payBrand(a);if(b)return `<span class="chip accchip">${brandChip(b)}</span>`}
   const srcs=iconSrcs(a),d=siteDomain(a);
-  return `<span class="chip accchip">${letterChip(accName(a))}${srcs.length?`<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="${esc(srcs[0])}" data-dom="${esc(a.iconUrl?'':d)}" data-ix="0" onload="__iconOk(this)" onerror="__iconErr(this)">`:''}</span>`};
+  return `<span class="chip accchip">${letterChip(accName(a))}${srcs.length?`<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="${esc(srcs[0])}" data-dom="${esc(a.iconUrl?'':d)}" data-fb="${esc(srcs.slice(1).join('|'))}" onload="__iconOk(this)" onerror="__iconErr(this)">`:''}</span>`};
 const subCache=new Map();
 const accCard=(a,path,drag)=>{const st=status(a),f=folOf(a.folder);
   /* بالقائمة عنوان البطاقة فقط مثل الباقيات، وسطر تعريف قصير واحد إن وجد؛
@@ -1344,10 +1321,12 @@ function noteCard(n){const f=n.folder?nfolOf(n.folder):null;
 function notesBody(){
   const all=notesList(undefined,noteFolFilter);
   const nCounts={};for(const n of all)if(n.folder)nCounts[n.folder]=(nCounts[n.folder]||0)+1;
-  const chips=[['all',`كل الملاحظات (${all.length})`],
-    ...DB.noteFolders.slice().sort((a,b)=>((b.pinned?2:b.fav?1:0)-(a.pinned?2:a.fav?1:0))||((a.order??0)-(b.order??0))).map(f=>[f.id,`${f.pinned?'◆ ':''}${f.fav?'★ ':''}${f.name} (${nCounts[f.id]||0})`])];
+  const chips=[['all',`كل الملاحظات (${all.length})`,null],
+    ...DB.noteFolders.slice().sort((a,b)=>((b.pinned?2:b.fav?1:0)-(a.pinned?2:a.fav?1:0))||((a.order??0)-(b.order??0))).map(f=>[f.id,`${f.pinned?'◆ ':''}${f.fav?'★ ':''}${f.name} (${nCounts[f.id]||0})`,f])];
   const list=noteFolFilter==='all'?all:all.filter(n=>(n.folder||'')===noteFolFilter);
-  return `<div class="chips">${chips.map(([v,t])=>`<button data-a="noteFilter" data-id="${esc(v)}" class="${noteFolFilter===v?'on':''}">${esc(t)}</button>`).join('')}<button data-a="addNFol">${ic('plus')}مجلد</button></div>`+
+  /* v2.0.11 مجلدات الملاحظات ترتب بالسحب والإفلات: ضغط مطوّل وحركة أفقية،
+     وبلا حركة تفتح القائمة كما هي، والنقرة العادية تصفي كما هي */
+  return `<div class="chips">${chips.map(([v,t,f])=>`<button data-a="noteFilter" data-id="${esc(v)}" class="${noteFolFilter===v?'on':''}"${f?` data-dragitem="nfol" data-group="${f.pinned?2:(f.fav?1:0)}"`:''}>${esc(t)}</button>`).join('')}<button data-a="addNFol">${ic('plus')}مجلد</button></div>`+
     (batchOf('notes',list,noteCard)||'<small>لا توجد ملاحظات</small>');
 }
 function notesList(folderId,sortPlace){
@@ -2867,7 +2846,8 @@ function merge(d,applySettings){
     if((f.sortUpdated||0)>(m.sortUpdated||0)){m.sort=f.sort;m.sortUpdated=f.sortUpdated}});
   d.accounts.forEach(a=>{a.folder=fmap[a.folder];const m=accOf(a.id);if(!m)DB.accounts.push(a);else if((a.updated||0)>(m.updated||0))Object.assign(m,a)});
   (d.noteFolders||[]).forEach(f=>{const m=nfolOf(f.id);if(!m)DB.noteFolders.push(f);
-    else if((f.sortUpdated||0)>(m.sortUpdated||0)){m.sort=f.sort;m.sortUpdated=f.sortUpdated}});
+    else{if((f.sortUpdated||0)>(m.sortUpdated||0)){m.sort=f.sort;m.sortUpdated=f.sortUpdated}
+      if((f.orderUpdated||0)>(m.orderUpdated||0)){m.order=f.order;m.orderUpdated=f.orderUpdated}}});
   (d.notes||[]).forEach(n=>{const m=noteOf(n.id);if(!m)DB.notes.push(n);else if((n.updated||0)>(m.updated||0))Object.assign(m,n)});
   (d.remLists||[]).forEach(l=>{const m=remListOf(l.id);if(!m)DB.remLists.push(l);
     else{const keepSort=(m.sortUpdated||0)>(l.sortUpdated||0)?{sort:m.sort,sortUpdated:m.sortUpdated}:null;
@@ -4169,7 +4149,11 @@ function saveDragOrder(item,parent){
   const kind=item.dataset.dragitem;
   /* v2.0.6 مع الدفعات: غير المعروض من نفس المجموعة يبقى بعد المعروض
      بترتيبه النسبي، فلا تتداخل أرقام الترتيب ولا يضيع موضعه */
-  if(kind==='fol'){
+  if(kind==='nfol'){
+    const now=Date.now();
+    [...parent.querySelectorAll('[data-dragitem="nfol"]')].forEach((el,i)=>{const f=nfolOf(el.dataset.id);if(f&&f.order!==i){f.order=i;f.orderUpdated=now;f.updated=now}});
+    save();toast('حُفظ ترتيب المجلدات');
+  }else if(kind==='fol'){
     {const els=[...parent.querySelectorAll('[data-dragitem="fol"]')],seen=new Set(els.map(el=>el.dataset.id));
      els.forEach((el,i)=>{const f=folOf(el.dataset.id);if(f)f.order=i});
      DB.folders.filter(f=>f.sec===cur().id&&!f.system&&!seen.has(f.id))
@@ -4222,7 +4206,25 @@ function dragAutoScroll(clientY){
   const modalEl=document.querySelector('#modal.open #box, #box');
   if(modal&&modalEl&&modalEl.scrollHeight>modalEl.clientHeight){modalEl.scrollTop+=dy;return dy}
   scrollBy(0,dy);return dy}
-function dragMove(item,parent,startY,clientY){
+function dragMove(item,parent,startY,clientY,startX,clientX){
+  if(item.dataset.dragitem==='nfol'){ /* أزرار أفقية: السحب يميناً ويساراً */
+    item.style.transform=`translateX(${clientX-startX}px)`;
+    const r=item.getBoundingClientRect(),mid=r.left+r.width/2;
+    const list=[...parent.children].filter(x=>x.dataset.dragitem==='nfol');
+    const idx=list.indexOf(item);
+    for(const sib of list){
+      if(sib===item||sib.dataset.group!==item.dataset.group)continue;
+      const sr=sib.getBoundingClientRect(),smid=sr.left+sr.width/2,sibIdx=list.indexOf(sib);
+      if(sibIdx>idx&&mid<smid||sibIdx<idx&&mid>smid){
+        const before=item.offsetLeft;
+        if(sibIdx>idx)parent.insertBefore(item,sib.nextSibling);else parent.insertBefore(item,sib);
+        startX+=item.offsetLeft-before;
+        item.style.transform=`translateX(${clientX-startX}px)`;
+        break;
+      }
+    }
+    return startX;
+  }
   startY+=dragAutoScroll(clientY);
   item.style.transform=`translateY(${clientY-startY}px)`;
   const r=item.getBoundingClientRect(),mid=r.top+r.height/2;
@@ -4244,7 +4246,7 @@ function dragMove(item,parent,startY,clientY){
   return startY;
 }
 /* v1.9.8 لا سحب لحقول البطاقة: أزرار فوق/تحت فقط، والسحب للقوائم الخارجية */
-let lpT=null,lpFired=false,lpX=0,lpY=0,lpItem=null,lpBtn=null,lpArmed=false,lpDragging=false,lpStartY=0,lpMoved=false,dragLock=false,lpSuppressUntil=0;
+let lpT=null,lpFired=false,lpX=0,lpY=0,lpItem=null,lpBtn=null,lpArmed=false,lpDragging=false,lpStartY=0,lpStartX=0,lpMoved=false,dragLock=false,lpSuppressUntil=0;
 const dragEligible=item=>{if(!item)return false;const k=item.dataset.dragitem,g=item.dataset.group,c=cur();
   /* السحب شغال بأي قائمة بنفس المميزات وبأي فرز حالي؛ عند الحفظ يصير الفرز ترتيبياً
      ويبقى محفوظاً إن بدّل الفرز ورجع له. المكتمل لا يترتب.
@@ -4255,6 +4257,7 @@ const dragEligible=item=>{if(!item)return false;const k=item.dataset.dragitem,g=
   if(k==='acc')return c.s==='fol'||!!sysFolOf(c.id);
   if(k==='fol')return c.s==='sec'&&!['notes','reminders','mysubs','accounts'].includes(secKind);
   if(k==='note')return c.s==='notes'||c.s==='nfol'||secKind==='notes';
+  if(k==='nfol')return c.s==='notes'||c.s==='nfol'||secKind==='notes';
   if(k==='rem')return (c.s==='reminders'||secKind==='reminders')&&g!=='0';
   return false};
 $('#app').addEventListener('pointerdown',e=>{
@@ -4268,7 +4271,7 @@ $('#app').addEventListener('pointerdown',e=>{
     ||(lpBtn.dataset.a==='planFilter'&&!String(lpBtn.dataset.id).startsWith('list:'))))lpBtn=null;
   if(!lpBtn&&!lpItem)return;
   if(e.target.closest('button.i,.remcheck,.taskcheck')){lpBtn=null;lpItem=null;return}
-  lpFired=false;lpArmed=false;lpDragging=false;lpMoved=false;lpX=e.clientX;lpY=e.clientY;lpStartY=e.clientY;
+  lpFired=false;lpArmed=false;lpDragging=false;lpMoved=false;lpX=e.clientX;lpY=e.clientY;lpStartY=e.clientY;lpStartX=e.clientX;
   clearTimeout(lpT);
   lpT=setTimeout(()=>{lpFired=true;lpArmed=dragEligible(lpItem);
     if(lpArmed){dragLock=true;lpItem.classList.add('dragging');lpItem.style.touchAction='none';
@@ -4277,8 +4280,10 @@ $('#app').addEventListener('pointerdown',e=>{
 $('#app').addEventListener('pointermove',e=>{
   if(!lpBtn&&!lpItem)return;
   if(!lpArmed){if(Math.hypot(e.clientX-lpX,e.clientY-lpY)>12){clearTimeout(lpT);lpBtn=null;lpItem=null}return}
-  if(Math.abs(e.clientY-lpStartY)>6)lpMoved=true;
-  if(lpMoved){lpDragging=true;e.preventDefault();lpStartY=dragMove(lpItem,lpItem.parentNode,lpStartY,e.clientY)}
+  if(Math.hypot(e.clientX-lpStartX,e.clientY-lpStartY)>6)lpMoved=true;
+  if(lpMoved){lpDragging=true;e.preventDefault();
+    if(lpItem.dataset.dragitem==='nfol')lpStartX=dragMove(lpItem,lpItem.parentNode,lpStartY,e.clientY,lpStartX,e.clientX);
+    else lpStartY=dragMove(lpItem,lpItem.parentNode,lpStartY,e.clientY)}
 });
 /* ضغطة متواصلة وحركة = سحب وترتيب؛ ضغطة متواصلة بلا حركة = خيارات.
    الإلغاء من النظام لا يفتح خيارات ولا يحفظ ترتيباً نصف مكتمل. */
