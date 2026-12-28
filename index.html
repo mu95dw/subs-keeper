@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.5', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.6', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -851,8 +851,8 @@ const cur=()=>stack[stack.length-1];
 addEventListener('scroll',()=>{if(!modal){const c=cur();if(c)c.y=scrollY}},{passive:true});
 async function go(s,id){if(s!=='settings'&&!await leaveSettingsGuard())return;
   if(s==='settings'){setDraft=null;setDirty=false;syncEdit=false}
-  if(!(s==='note'&&cur().s==='note'&&cur().id===id)&&!await leaveNoteGuard())return;cur().y=scrollY;if(!(cur().s===s&&cur().id===id))stack.push({s,id,y:0});shown.clear();searchOpen=false;selMode=false;selIds.clear();if(s==='fol'){folQ='';folType='all'}render();scrollTo(0,0)}
-async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(cur().s==='remNoteEdit')return remNoteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard(true))return;stack.pop();shown.clear();searchOpen=false;selMode=false;selIds.clear();render()}
+  if(!(s==='note'&&cur().s==='note'&&cur().id===id)&&!await leaveNoteGuard())return;cur().y=scrollY;if(!(cur().s===s&&cur().id===id))stack.push({s,id,y:0});shown.clear();searchOpen=false;selMode=false;selIds.clear();listShown={};if(s==='fol'){folQ='';folType='all'}render();scrollTo(0,0)}
+async function back(){if(cur().s==='noteEdit')return noteCancelEdit();if(cur().s==='remNoteEdit')return remNoteCancelEdit();if(stack.length<=1)return onBack();if(!await leaveSettingsGuard())return;if(!await leaveNoteGuard(true))return;stack.pop();shown.clear();searchOpen=false;selMode=false;selIds.clear();listShown={};render()}
 const shown=new Set();
 let exiting=false;
 async function onBack(){
@@ -886,6 +886,27 @@ function selBar(){if(!selMode)return '';
   return `<div class="selbar on"><button class="selbtn ghost" data-a="selCancel">${ic('x')}إلغاء</button><span class="selcount" id="selCount">المحدد ${selIds.size}</span><button class="selbtn" data-a="selAll">الكل</button><button class="i c-dots selmenu" data-a="selMenu" aria-label="خيارات التحديد">${ic('dots')}</button></div>`}
 function selExit(){selMode=false;selIds.clear();document.body.classList.remove('selmode');render()}
 function selCountUpd(){const e=$('#selCount');if(e)e.textContent='المحدد '+selIds.size}
+/* v2.0.6 سرعة قصوى: كل القوائم الكبيرة ترسم على دفعات 60 مثل المخطط،
+   فلا يثقل الأمر مهما كثرت الحسابات؛ المزيد يظهر عند التمرير أو الضغط،
+   والتحديد «الكل» والسحب يشملان غير المعروض بعد حتى لا يضيع شيء */
+const LIST_BATCH=60;let listShown={};
+const batchOf=(key,list,fn)=>{const n=listShown[key]||LIST_BATCH;
+  return list.slice(0,n).map(fn).join('')+(list.length>n?`<button class="card listsentinel" data-a="listMore" data-id="${key}"><span>عرض المزيد (${list.length-n} متبقية)</span></button>`:'')};
+let listObs=null;
+function listObserve(){const els=document.querySelectorAll('.listsentinel');
+  if(!els.length||!window.IntersectionObserver)return;
+  if(!listObs)listObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&document.body.contains(e.target))A.listMore(e.target.dataset.id)},{rootMargin:'400px'});
+  listObs.disconnect();els.forEach(el=>listObs.observe(el))}
+/* تحديث موضعي: يرسم حاوية القائمة فقط لا الشاشة كلها، ويبقي موضع التمرير */
+function refreshList(){
+  const map=[['#folres',()=>folBody(folOf(cur().id)||sysFolOf(cur().id))],['#noteres',notesBody],
+    ['#remres',remindersBody],['#archres',archiveBody],['#res',homeBody],
+    ['#planres',()=>{const h=plannerBody();setTimeout(planObserve,0);return h}]];
+  for(const [sel,fn] of map){const el=$(sel);if(el){el.innerHTML=fn();listObserve();
+    if(sel==='#folres'){const t=document.querySelector('#app header .tag.account');
+      if(t)t.textContent=DB.accounts.filter(a=>a.folder===(folOf(cur().id)||sysFolOf(cur().id)||{}).id&&!a.archived).length}
+    return true}}
+  cur().y=scrollY;render();return false}
 const SEC_ICONS=['layers','wifi','phone','tv','film','user','key','mail','chat','game','music','book','cart','bank','health','work','home','car','plane','gift','lock','cloud','camera','code','sport','food','news','wallet','globe','cal','shield','star','note','nest'];
 const secIcon=s=>s.icon&&I[s.icon]?s.icon:s.kind==='mysubs'?'nest':s.kind==='accounts'?'key':s.kind==='notes'?'note':s.kind==='reminders'?'bell':s.kind==='bitwarden'?'lock':(()=>{const n=s.name.replace(/[إأآ]/g,'ا');return /انترنت|wifi/i.test(n)?'wifi':/اتصال|هاتف|موبايل/.test(n)?'phone':/iptv|تلفز|قنوات/i.test(n)?'tv':/ترفيه|افلام|مسلسل/.test(n)?'film':/اشتراك|شخصي/.test(n)?'user':'layers'})();
 /* v1.7.3 أيقونات: بلا رابط حقيقي لا أيقونة تقديرية من الاسم أو المجلد
@@ -1170,12 +1191,12 @@ function homeBody(){
     const nq=norm(q);
     const fols=nq?DB.folders.filter(f=>!f.system&&(!filt.sec||f.sec===filt.sec)&&norm(f.name+' '+secOf(f.sec).name).includes(nq)):[];
     const folCounts={};for(const a of DB.accounts)if(!a.archived)folCounts[a.folder]=(folCounts[a.folder]||0)+1;
-    const folCards=fols.map(f=>{const n=folCounts[f.id]||0;
-      return `<button class="card${selCls('fol',f.id)}" data-a="fol" data-id="${f.id}"${selAttr('fol',f.id)}>${selBox()}<span><b class="val">${esc(f.name)}</b><small>${esc(secOf(f.sec).name)}</small></span><span class="tag account">${n}</span></button>`}).join('');
+    const folCards=batchOf('homeFol',fols,f=>{const n=folCounts[f.id]||0;
+      return `<button class="card${selCls('fol',f.id)}" data-a="fol" data-id="${f.id}"${selAttr('fol',f.id)}>${selBox()}<span><b class="val">${esc(f.name)}</b><small>${esc(secOf(f.sec).name)}</small></span><span class="tag account">${n}</span></button>`});
     const noteRes=nq?DB.notes.filter(n=>!n.archived&&noteSearchText(n).includes(nq)):[];
     const remRes=nq?DB.reminders.filter(r=>remSearchText(r).includes(nq)):[];
-    return (folCards?`<h2>المجلدات (${fols.length})</h2>${folCards}`:'')+(noteRes.length?`<h2>الملاحظات (${noteRes.length})</h2>${noteRes.map(noteCard).join('')}`:'')+(remRes.length?`<h2>التذكيرات (${remRes.length})</h2>${remRes.map(remCard).join('')}`:'')+
-      `<h2>النتائج (${r.length})</h2>${r.map(a=>accCard(a,true)).join('')||'<small>لا توجد نتائج</small>'}`;
+    return (folCards?`<h2>المجلدات (${fols.length})</h2>${folCards}`:'')+(noteRes.length?`<h2>الملاحظات (${noteRes.length})</h2>${batchOf('homeNote',noteRes,noteCard)}`:'')+(remRes.length?`<h2>التذكيرات (${remRes.length})</h2>${batchOf('homeRem',remRes,x=>remCard(x))}`:'')+
+      `<h2>النتائج (${r.length})</h2>${batchOf('homeAcc',r,a=>accCard(a,true))||'<small>لا توجد نتائج</small>'}`;
   }
   const soon=[];let exp=0;const secCounts={};
   for(const a of DB.accounts){if(a.archived)continue;
@@ -1243,7 +1264,7 @@ function folBody(f){
   const grp=new Map(list.map(x=>[x.id,x.pinned?2:(x.fav?1:0)]));
   list.sort((a,b)=>{const ga=grp.get(a.id),gb=grp.get(b.id);
     return (gb-ga)||(ga>0?(((ga===2?(a.pinOrder||0):(a.favOrder||0))-(gb===2?(b.pinOrder||0):(b.favOrder||0)))||cmp(a,b)):cmp(a,b))});
-  return list.map(a=>accCard(a,false,true)).join('')||'<small>لا توجد بطاقات</small>';
+  return batchOf('fol',list,a=>accCard(a,false,true))||'<small>لا توجد بطاقات</small>';
 }
 function folSeg(f){return ''}
 
@@ -1279,7 +1300,7 @@ function notesBody(){
     ...DB.noteFolders.slice().sort((a,b)=>((b.pinned?2:b.fav?1:0)-(a.pinned?2:a.fav?1:0))||((a.order??0)-(b.order??0))).map(f=>[f.id,`${f.pinned?'◆ ':''}${f.fav?'★ ':''}${f.name} (${nCounts[f.id]||0})`])];
   const list=noteFolFilter==='all'?all:all.filter(n=>(n.folder||'')===noteFolFilter);
   return `<div class="chips">${chips.map(([v,t])=>`<button data-a="noteFilter" data-id="${esc(v)}" class="${noteFolFilter===v?'on':''}">${esc(t)}</button>`).join('')}<button data-a="addNFol">${ic('plus')}مجلد</button></div>`+
-    (list.map(noteCard).join('')||'<small>لا توجد ملاحظات</small>');
+    (batchOf('notes',list,noteCard)||'<small>لا توجد ملاحظات</small>');
 }
 function notesList(folderId,sortPlace){
   const nq=norm(noteQ);
@@ -1420,8 +1441,8 @@ function archiveBody(){
   if(nq){accs=accs.filter(a=>accSearchText(a).includes(nq)||norm(placeAcc(a)).includes(nq));
     notes=notes.filter(n=>noteSearchText(n).includes(nq)||norm(placeNote(n)).includes(nq))}
   accs.sort((a,b)=>(b.updated||0)-(a.updated||0));notes.sort((a,b)=>(b.updated||0)-(a.updated||0));
-  const accCards=accs.map(a=>`<div class="card${selCls('acc',a.id)}"${selAttr('acc',a.id)}>${selBox()}<b class="val">${a.fav?markFav():''}${esc(accName(a))}</b><small class="archplace">مكانه: ${esc(placeAcc(a))}</small>${a.end?`<small>ينتهي ${a.end}</small>`:''}<div class="grid4"><button data-a="acc" data-id="${a.id}">فتح</button><button data-a="editArchAcc" data-id="${a.id}">تعديل</button><button class="p" data-a="restoreAcc" data-id="${a.id}">استعادة</button><button class="d" data-a="delAcc" data-id="${a.id}">حذف</button></div></div>`).join('');
-  const noteCards=notes.map(n=>`<div class="card${selCls('note',n.id)}"${selAttr('note',n.id)}>${selBox()}<b class="val">${n.pinned?markPin():''}${n.fav?markFav():''}${esc(n.title||(n.body||'').split('\n')[0]||'بدون عنوان')}</b><small class="archplace">مكانها: ${esc(placeNote(n))}</small><div class="grid4"><button data-a="note" data-id="${n.id}">فتح</button><button data-a="editArchNote" data-id="${n.id}">تعديل</button><button class="p" data-a="restoreNote" data-id="${n.id}">استعادة</button><button class="d" data-a="delNote" data-id="${n.id}">حذف</button></div></div>`).join('');
+  const accCards=batchOf('archAcc',accs,a=>`<div class="card${selCls('acc',a.id)}"${selAttr('acc',a.id)}>${selBox()}<b class="val">${a.fav?markFav():''}${esc(accName(a))}</b><small class="archplace">مكانه: ${esc(placeAcc(a))}</small>${a.end?`<small>ينتهي ${a.end}</small>`:''}<div class="grid4"><button data-a="acc" data-id="${a.id}">فتح</button><button data-a="editArchAcc" data-id="${a.id}">تعديل</button><button class="p" data-a="restoreAcc" data-id="${a.id}">استعادة</button><button class="d" data-a="delAcc" data-id="${a.id}">حذف</button></div></div>`);
+  const noteCards=batchOf('archNote',notes,n=>`<div class="card${selCls('note',n.id)}"${selAttr('note',n.id)}>${selBox()}<b class="val">${n.pinned?markPin():''}${n.fav?markFav():''}${esc(n.title||(n.body||'').split('\n')[0]||'بدون عنوان')}</b><small class="archplace">مكانها: ${esc(placeNote(n))}</small><div class="grid4"><button data-a="note" data-id="${n.id}">فتح</button><button data-a="editArchNote" data-id="${n.id}">تعديل</button><button class="p" data-a="restoreNote" data-id="${n.id}">استعادة</button><button class="d" data-a="delNote" data-id="${n.id}">حذف</button></div></div>`);
   if(!accs.length&&!notes.length)return '<small>الأرشيف فارغ. البطاقة أو الملاحظة المؤرشفة تظهر هنا بمكانها الأصلي مكتوباً، وتقدر تعدلها هنا وترجعها لمكانها بالضبط.</small>';
   return (accs.length?`<h2>بطاقات مؤرشفة (${accs.length})</h2>${accCards}`:'')+(notes.length?`<h2>ملاحظات مؤرشفة (${notes.length})</h2>${noteCards}`:'');
 }
@@ -1576,14 +1597,13 @@ function remindersBody(){
     (r.doneLog||[]).forEach((e,i)=>logRows.push({r,e,last:i===r.doneLog.length-1}))}
   logRows.sort((a,b)=>(b.e.doneAt||0)-(a.e.doneAt||0));
   const doneTotal=doneN+logRows.length;
-  const logHtml=showDoneRem&&logRows.length?logRows.slice(0,100).map(({r,e,last})=>
-    `<div class="donelog"><span class="grow"><b>${esc(r.title)}</b><small>موعد ${fmtDate.format(new Date(e.at))} ${fmtTime.format(new Date(e.at))} • أُكمل ${fmtDate.format(new Date(e.doneAt))}</small></span>${last?`<button data-a="remUndoLog" data-id="${r.id}:${e.id}">تراجع</button>`:''}<button class="d" data-a="remDelLog" data-id="${r.id}:${e.id}">حذف</button></div>`).join('')+
-    (logRows.length>100?`<small>ويظهر أحدث 100 سجل من ${logRows.length}</small>`:'')+
+  const logHtml=showDoneRem&&logRows.length?batchOf('remLog',logRows,({r,e,last})=>
+    `<div class="donelog"><span class="grow"><b>${esc(r.title)}</b><small>موعد ${fmtDate.format(new Date(e.at))} ${fmtTime.format(new Date(e.at))} • أُكمل ${fmtDate.format(new Date(e.doneAt))}</small></span>${last?`<button data-a="remUndoLog" data-id="${r.id}:${e.id}">تراجع</button>`:''}<button class="d" data-a="remDelLog" data-id="${r.id}:${e.id}">حذف</button></div>`)+
     `<div class="grid"><button class="d" data-a="remClearLog">مسح سجل المكتملة (${logRows.length})</button></div>`:'';
   const lst=remListFilter!=='all'?remListOf(remListFilter):null;
   return `<div class="grid"><button class="p" data-a="planner">${ic('cal')}المخطط — كل التذكيرات والانتهاء بمكان واحد</button></div>`+
     (lst?`<small>قائمة: ${esc(lst.name)} — من زر القوائم فوق تبدل أو ترجع للكل</small>`:'')+
-    (list.map(r=>remCard(r,true)).join('')||'<small>لا توجد تذكيرات</small>')+
+    (batchOf('rems',list,r=>remCard(r,true))||'<small>لا توجد تذكيرات</small>')+
     (doneTotal?`<div class="grid"><button data-a="togDoneRem">${showDoneRem?'إخفاء المكتملة':'المكتملة ('+doneTotal+')'}</button></div>`:'')+logHtml;
 }
 /* قوائم التذكيرات اختيارية ومخفية خلف زر فوق؛ لا تظهر إن لم توجد */
@@ -1937,10 +1957,10 @@ const V={
     const direct=onlyAcc?DB.accounts.filter(a=>a.folder===sysFolOf(id).id&&!a.archived).sort((a,b)=>AR_COLL.compare(accName(a),accName(b))):[];
     return head(s.name,searchBtn()+sortBtn()+((list.length||direct.length)?selBtn():'')+(fixed||selMode?'':`<button class="i c-dots" data-a="secMenu" aria-label="خيارات">${ic('dots')}</button>`))+searchRow('fq','ابحث عن أي شيء',folQ)+selBar()+
     (onlyAcc?'<small>أضف بطاقة مباشرة، أو مجلداً اختيارياً تسمّيه كما تشاء. الانتهاء والتذكير اختياريان لكل بطاقة.</small>':'')+
-    (onlyAcc?`<h2>بطاقات مباشرة (${direct.length})</h2>${direct.map(a=>accCard(a)).join('')||'<small>لا توجد بطاقات مباشرة</small>'}
+    (onlyAcc?`<h2>بطاقات مباشرة (${direct.length})</h2>${batchOf('secDirect',direct,a=>accCard(a))||'<small>لا توجد بطاقات مباشرة</small>'}
     <div class="grid"><button class="p" data-a="addDirect">${ic('plus')}بطاقة جديدة</button><button data-a="tplDirect">تعديل القالب</button></div><h2>مجلدات اختيارية (${list.length})</h2>`:'')+
-    (list.map(f=>{const n=folCounts[f.id]||0;
-      return `<div class="card${selCls('fol',f.id)}" data-dragitem="fol" data-id="${f.id}" data-group="${f.pinned?2:(f.fav?1:0)}"${selAttr('fol',f.id)} style="display:flex;align-items:center;gap:6px">${selBox()}<button data-a="fol" data-id="${f.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:space-between;text-align:start"><span><b class="val">${f.pinned?markPin():''}${f.fav?markFav():''}${esc(f.name)}</b></span><span class="tag account">${n}</span></button></div>`}).join('')||'<small>لا توجد مجلدات</small>')+
+    (batchOf('secFol',list,f=>{const n=folCounts[f.id]||0;
+      return `<div class="card${selCls('fol',f.id)}" data-dragitem="fol" data-id="${f.id}" data-group="${f.pinned?2:(f.fav?1:0)}"${selAttr('fol',f.id)} style="display:flex;align-items:center;gap:6px">${selBox()}<button data-a="fol" data-id="${f.id}" style="flex:1;min-width:0;background:transparent;border:0;padding:0;justify-content:space-between;text-align:start"><span><b class="val">${f.pinned?markPin():''}${f.fav?markFav():''}${esc(f.name)}</b></span><span class="tag account">${n}</span></button></div>`})||'<small>لا توجد مجلدات</small>')+
     `<button class="fab" data-a="addFol" aria-label="مجلد جديد">${ic('plus')}</button>`},
   notes(){
     return head('الملاحظات',searchBtn()+sortBtn()+(DB.notes.some(n=>!n.archived)?selBtn():''))+
@@ -1952,7 +1972,7 @@ const V={
     `<button class="fab" data-a="addRem" aria-label="تذكير جديد">${ic('plus')}</button>`},
   expired(){
     const list=DB.accounts.filter(a=>!a.archived&&status(a).k==='expired').sort((a,b)=>(a.end<b.end?-1:a.end>b.end?1:0));
-    return head('المنتهية')+`<small>كل الاشتراكات المنتهية بمكان واحد، الأقدم انتهاءً أولاً.</small>`+(list.map(a=>accCard(a,true)).join('')||'<small>لا توجد اشتراكات منتهية</small>')},
+    return head('المنتهية')+`<small>كل الاشتراكات المنتهية بمكان واحد، الأقدم انتهاءً أولاً.</small>`+(batchOf('expired',list,a=>accCard(a,true))||'<small>لا توجد اشتراكات منتهية</small>')},
   planner(){
     return head('المخطط',searchBtn()+sortBtn())+
     searchRow('pq','بحث في المخطط',planQ)+`<div id="planres">${plannerBody()}</div>`+
@@ -2080,7 +2100,7 @@ function render(){
   document.body.dataset.kind=c.s==='notes'||c.s==='nfol'||c.s==='note'||c.s==='noteEdit'?'notes':c.s==='reminders'||c.s==='remNoteEdit'?'reminders':c.s==='planner'?'planner':c.s==='fol'?(secOf(folOf(c.id).sec)||{}).kind||'':c.s==='sec'?(secOf(c.id)||{}).kind||'':'';
   if(searchOpen){const inp=$('#app .searchrow input');if(inp&&document.activeElement!==inp){inp.focus();const v=inp.value;inp.setSelectionRange(v.length,v.length)}}
   if(c.s==='acc'&&accOf(c.id)&&accOf(c.id).totp){const el=$('#totpVal');totpCode(accOf(c.id).totp).then(v=>{if(el&&document.body.contains(el))el.textContent=v}).catch(()=>{if(el)el.textContent='غير صالح'})}
-  render._k=key;scrollTo(0,c.y||0);if(c.s==='planner')planObserve();
+  render._k=key;scrollTo(0,c.y||0);if(c.s==='planner')planObserve();listObserve();
 }
 
 /* التعرف التلقائي على الرابط: رابط متجر بلاي يصير رابط التطبيق نفسه */
@@ -3231,17 +3251,23 @@ async function syncNow(opts={}){
   const btn=$('#syncBtn');if(btn){btn.disabled=true;btn.textContent='جارٍ المزامنة…'}
   try{
     const secret=await syncSecret(pass);
-    let rev=0,pushed=false,skipped=false;
-    /* v1.5.8: منع تعارض جهازين؛ إن زامن جهاز آخر بين السحب والدفع نعيد السحب والدمج مرة */
+    let rev=0,pushed=false,skipped=false,mergedChange=false;
+    /* v2.0.6 مزامنة أخف: نرسل رقم النسخة المعروف، فالسكربت المحدث يرد
+       «بلا تغيير» دون إرسال البيانات كلها؛ وإن لم يتغير رقم السحابة
+       لا فك ولا دمج ولا تنظيف ولا رسم، والدفع المحلي وحده إن وجد.
+       السكربت القديم يتجاهل الرقم ويرسل البيانات، فيبقى العمل صحيحاً
+       ونوفر الفك والدمج والرسم على الأقل. تغيير الرابط/الكلمة يجبر سحباً كاملاً. */
     for(let attempt=0;attempt<2&&!pushed;attempt++){
-      const beforeMerge=JSON.stringify(DB);
-      const pulled=await syncCall(url,{action:'pull',secret});
+      const pulled=await syncCall(url,{action:'pull',secret,knownRev:(attempt===0&&!cfgChanged)?c.rev:-1});
       rev=+pulled.rev||0;
-      if(pulled.payload){
+      const remoteSame=rev>0&&rev===c.rev&&attempt===0&&!cfgChanged;
+      if(pulled.payload&&!remoteSame){
+        const beforeMerge=JSON.stringify(DB);
         const remote=await syncDecrypt(pass,pulled.payload);
         if(remote&&remote.db&&validData(remote.db)){migrate(remote.db);merge(remote.db,true)}
+        mergedChange=JSON.stringify(DB)!==beforeMerge;
       }
-      if(auto&&attempt===0&&rev>0&&rev===c.rev&&!(DB.settings.sync&&DB.settings.sync.pending)&&JSON.stringify(DB)===beforeMerge){pushed=true;skipped=true;break} /* v1.9.5 لا تغيير: لا دفع ولا حفظ ولا رسم */
+      if(attempt===0&&remoteSame&&!(DB.settings.sync&&DB.settings.sync.pending)){pushed=true;skipped=true;break} /* لا تغيير: لا دفع ولا حفظ ولا رسم */
       const clean=JSON.parse(JSON.stringify(DB));
       clean.settings.pin='';clean.settings.bioLock=false;clean.settings.sync={last:'',rev:0,auto:c.auto};
       const payload=await syncEncrypt(pass,{rev:rev+1,updatedAt:Date.now(),db:clean});
@@ -3250,7 +3276,8 @@ async function syncNow(opts={}){
     }
     if(!skipped){DB.settings.sync={url,pass,auto:c.auto,last:new Date().toLocaleString('ar'),rev,failed:false,pending:false};save()}
     /* التلقائية لا تقاطع الكتابة ولا الإعدادات ولا النوافذ؛ اليدوية ترسم كالمعتاد */
-    if(!skipped&&(!auto||(!modal&&cur().s!=='settings'&&cur().s!=='noteEdit'&&cur().s!=='remNoteEdit'&&!isTextField(document.activeElement)&&!focusHidden&&!focusFrozen)))render();
+    /* لا رسم بعد مزامنة لم تغير شيئاً على الشاشة، ولا مقاطعة للاستعمال النشط */
+    if(mergedChange&&(!auto||(!modal&&cur().s!=='settings'&&cur().s!=='noteEdit'&&cur().s!=='remNoteEdit'&&!isTextField(document.activeElement)&&!focusHidden&&!focusFrozen)))render();
     if(!auto)toast('تمت المزامنة');
     return true;
   }catch(e){
@@ -3262,6 +3289,9 @@ async function syncNow(opts={}){
 }
 /* v1.7.5 تلقائية: عند الفتح وبعد التعديل بمهلة قصيرة تجمع التعديلات
    المتتالية بمزامنة واحدة، بلا ثقل ولا مقاطعة، وتتوقف إن عطّلها */
+let lastInteract=0;
+addEventListener('pointerdown',()=>{lastInteract=Date.now()},{passive:true});
+addEventListener('keydown',()=>{lastInteract=Date.now()});
 function scheduleAutoSync(){
   clearTimeout(autoSyncT);autoSyncT=null;
   if(syncBusy||loadFailed)return;
@@ -3269,6 +3299,8 @@ function scheduleAutoSync(){
   if(sy.auto===false||!sy.url||!sy.pass)return;
   autoSyncT=setTimeout(()=>{autoSyncT=null;
     if(document.hidden||syncBusy)return;
+    /* v2.0.6 لا تقاطع الاستعمال النشط: نافذة مفتوحة أو كتابة أو لمس حديث يؤجلها */
+    if(modal||isTextField(document.activeElement)||Date.now()-lastInteract<4000){scheduleAutoSync();return}
     const c=DB.settings.sync||{};
     if(c.auto!==false&&c.url&&c.pass)syncNow({auto:true})},8000)}
 function autoSyncOnOpen(){
@@ -3321,9 +3353,12 @@ const SYNC_SCRIPT=[
 "      return out_({ok: false, error: 'secret'});",
 "    }",
 "    if (body.action === 'pull') {",
-"      return out_({ok: true,",
-"        rev: Number(props.getProperty('rev') || 0),",
-"        payload: readPayload_(props)});",
+"      var curRev2 = Number(props.getProperty('rev') || 0);",
+"      // بلا تغيير: لا نرسل البيانات كلها، رقم النسخة يكفي",
+"      if (curRev2 > 0 && Number(body.knownRev) === curRev2) {",
+"        return out_({ok: true, rev: curRev2, unchanged: true});",
+"      }",
+"      return out_({ok: true, rev: curRev2, payload: readPayload_(props)});",
 "    }",
 "    if (body.action === 'clear') {",
 "      writePayload_(props, '');",
@@ -3750,17 +3785,38 @@ function accMenu(id){const a=accOf(id);if(!a)return;
     menuHead(accChip(a),accName(a),sub),id)}
 /* ---------- الأحداث ---------- */
 /* v1.7.0 سرعة: إكمال/إخفاء التذكير يرسم القائمة فقط لا الصفحة كلها */
-function refreshRemList(){const r=$('#remres');if(r){r.innerHTML=remindersBody();return}
+/* v2.0.6 «الكل» يحدد القائمة كاملة لا المعروض بالدفعة فقط */
+function currentSelKeys(){const c=cur(),keys=[];
+  if(c.s==='home'){const r=results();if(!r)return keys;const nq=norm(q);
+    if(nq){DB.folders.filter(f=>!f.system&&(!filt.sec||f.sec===filt.sec)&&norm(f.name+' '+secOf(f.sec).name).includes(nq)).forEach(f=>keys.push('fol:'+f.id));
+      DB.notes.filter(n=>!n.archived&&noteSearchText(n).includes(nq)).forEach(n=>keys.push('note:'+n.id));
+      DB.reminders.filter(x=>remSearchText(x).includes(nq)).forEach(x=>keys.push('rem:'+x.id))}
+    r.forEach(a=>keys.push('acc:'+a.id));return keys}
+  if(c.s==='fol'||sysFolOf(c.id)){const f=folOf(c.id)||sysFolOf(c.id);if(f)folList(f).forEach(a=>keys.push('acc:'+a.id));return keys}
+  if(c.s==='sec'){const nq2=norm(folQ);
+    DB.folders.filter(f=>f.sec===c.id&&!f.system&&(!nq2||norm(f.name).includes(nq2)||DB.accounts.some(a=>a.folder===f.id&&norm(accName(a)).includes(nq2)))).forEach(f=>keys.push('fol:'+f.id));return keys}
+  if(c.s==='notes'||c.s==='nfol'){const all=notesList(undefined,noteFolFilter);
+    (noteFolFilter==='all'?all:all.filter(n=>(n.folder||'')===noteFolFilter)).forEach(n=>keys.push('note:'+n.id));return keys}
+  if(c.s==='reminders'||(c.s==='sec'&&(secOf(c.id)||{}).kind==='reminders')){
+    const nq=norm(remQ);
+    DB.reminders.filter(r=>(showDoneRem||!r.done)&&(remListFilter==='all'||(r.list||'')===remListFilter)&&(!nq||remSearchText(r).includes(nq))).forEach(r=>keys.push('rem:'+r.id));return keys}
+  if(c.s==='archive'){const nq=norm(archQ);
+    DB.accounts.filter(a=>a.archived&&(!nq||accSearchText(a).includes(nq)||norm(placeAcc(a)).includes(nq))).forEach(a=>keys.push('acc:'+a.id));
+    DB.notes.filter(n=>n.archived&&(!nq||noteSearchText(n).includes(nq)||norm(placeNote(n)).includes(nq))).forEach(n=>keys.push('note:'+n.id));return keys}
+  return[...document.querySelectorAll('#app [data-sel]')].map(el=>el.dataset.sel)}
+function refreshRemList(){const r=$('#remres');if(r){r.innerHTML=remindersBody();listObserve();return}
   const p=$('#planres');if(p){p.innerHTML=plannerBody();planObserve();return}render()}
 const A={
   back,
   selStart:()=>{selMode=true;selIds.clear();render();
     if(!document.querySelector('#app [data-sel]')){selMode=false;render();toast('لا شيء قابل للتحديد هنا')}},
   selCancel:()=>selExit(),
-  selAll:()=>{const els=[...document.querySelectorAll('#app [data-sel]')];
-    const all=els.length&&els.every(el=>selIds.has(el.dataset.sel));
-    els.forEach(el=>{if(all)selIds.delete(el.dataset.sel);else selIds.add(el.dataset.sel);
-      el.classList.toggle('selon',!all)});selCountUpd()},
+  listMore:key=>{listShown[key]=(listShown[key]||LIST_BATCH)+LIST_BATCH;refreshList()},
+  selAll:()=>{const keys=currentSelKeys();
+    const all=keys.length&&keys.every(k=>selIds.has(k));
+    keys.forEach(k=>{if(all)selIds.delete(k);else selIds.add(k)});
+    document.querySelectorAll('#app [data-sel]').forEach(el=>el.classList.toggle('selon',selIds.has(el.dataset.sel)));
+    selCountUpd()},
   selMenu:()=>selMenu(),selDel:()=>selDel(),selClone:()=>selClone(),
   selMove:()=>selMove(),selArchive:()=>selArchive(),
   settings:()=>go('settings'),
@@ -3772,7 +3828,7 @@ const A={
     if(c.s==='fol'||(c.s==='sec'&&(secOf(c.id)||{}).kind!=='notes'&&sysFolOf(c.id))){
       const f=folOf(c.id)||sysFolOf(c.id);if(!f)return;
       opts=[['manual',(secOf(f.sec)||{}).kind==='bitwarden'?'بترتيب Bitwarden':'ترتيبي بالسحب'],['expiry','الأقرب انتهاء'],['far','الأبعد انتهاء'],['name','بالاسم'],['new','الأحدث']];
-      curVal=folSortOf(f);apply=v=>{f.sort=v;f.sortUpdated=Date.now();f.updated=f.sortUpdated;render();save()};
+      curVal=folSortOf(f);apply=v=>{f.sort=v;f.sortUpdated=Date.now();f.updated=f.sortUpdated;listShown={};refreshList();save()};
     }else if(c.s==='notes'||c.s==='nfol'||(c.s==='sec'&&(secOf(c.id)||{}).kind==='notes')){
       opts=[['manual','ترتيبي بالسحب'],['new','الأحدث'],['old','الأقدم'],['title','بالعنوان']];
       /* v2.0.4 فرز مجلد الملاحظات وحده، و«كل الملاحظات» بفرزها */
@@ -3781,20 +3837,20 @@ const A={
       apply=v=>{const now=Date.now();
         if(!nfid||nfid==='all'){DB.settings.noteSort=v;DB.settings.noteSortUpdated=now}
         else{const nf=nfolOf(nfid);if(nf){nf.sort=v;nf.sortUpdated=now;nf.updated=now}}
-        render();save()};
+        listShown={};refreshList();save()};
     }else if(c.s==='reminders'||(c.s==='sec'&&(secOf(c.id)||{}).kind==='reminders')){
       opts=[['manual','ترتيبي بالسحب'],['due','الأقرب موعداً'],['far','الأبعد موعداً'],['name','بالاسم'],['new','الأحدث']];
       curVal=remSortOf(); /* v2.0.4 فرز قائمة التذكيرات وحدها */
       apply=v=>{const now=Date.now();
         if(remListFilter==='all'){DB.settings.remSort=v;DB.settings.remSortUpdated=now}
         else{const l=remListOf(remListFilter);if(l){l.sort=v;l.sortUpdated=now;l.updated=now}}
-        render();save()};
+        listShown={};refreshList();save()};
     }else if(c.s==='planner'){
       opts=[['due','الأقرب أولاً'],['far','الأبعد أولاً'],['name','بالاسم']];
       curVal=DB.settings.planSort||'due';apply=v=>{DB.settings.planSort=v;DB.settings.planSortUpdated=Date.now();render();save()};
     }else if(c.s==='sec'){
       const sec=secOf(c.id);opts=[['manual','ترتيبي بالسحب'],['name','بالاسم'],['count','الأكثر بطاقات']];
-      curVal=sec.folSort||'manual';apply=v=>{sec.folSort=v;sec.folSortUpdated=Date.now();sec.updated=sec.folSortUpdated;render();save()};
+      curVal=sec.folSort||'manual';apply=v=>{sec.folSort=v;sec.folSortUpdated=Date.now();sec.updated=sec.folSortUpdated;listShown={};cur().y=0;render();save()};
     }else return;
     openModal(`<div class="sheetmenu"><div class="mhead"><span class="chip" style="background:#ede9fe;color:#6d28d9">${ic('sort')}</span><div><b>${title}</b></div></div><div class="mgroup"><div class="mgrid">${opts.map(([v,t])=>`<button data-sv="${v}" class="${v===curVal?'p':''}">${t}${v===curVal?' ✓':''}</button>`).join('')}</div></div></div>`,{pos:'top'});
     $('#box').onclick=e=>{const b=e.target.closest('[data-sv]');if(!b)return;const v=b.dataset.sv;closeModal();
@@ -3871,13 +3927,13 @@ const A={
   cloneSec:()=>{const s=secOf(cur().id);if(!s||isFixedSec(s))return;const c=cloneSection(s);go('sec',c.id);toast('استُنسخ القسم هيكلاً وقوالب بلا بيانات')},
   cloneNFol:()=>{const f=nfolOf(cur().id);if(!f)return;const c={id:uid(),name:uniqueCopyName(f.name,takenKeys(DB.noteFolders,x=>x.name)),order:nextOrder(DB.noteFolders),sort:f.sort,sortUpdated:Date.now(),updated:Date.now()};
     DB.noteFolders.push(c);save();go('nfol',c.id);toast('استُنسخ المجلد فارغاً')},
-  folType:id=>{folType=id;render()},
+  folType:id=>{folType=id;listShown={};refreshList()},
   archive:()=>{archQ='';go('archive')},
-  restoreAcc:id=>{const a=accOf(id);if(!a)return;a.archived=false;a.updated=Date.now();save();render();toast('رُجع إلى '+placeAcc(a))},
-  restoreNote:id=>{const n=noteOf(id);if(!n)return;n.archived=false;n.updated=Date.now();save();render();toast('رُجعت إلى '+placeNote(n))},
+  restoreAcc:id=>{const a=accOf(id);if(!a)return;a.archived=false;a.updated=Date.now();save();refreshList();toast('رُجع إلى '+placeAcc(a))},
+  restoreNote:id=>{const n=noteOf(id);if(!n)return;n.archived=false;n.updated=Date.now();save();refreshList();toast('رُجعت إلى '+placeNote(n))},
   editArchAcc:id=>{const a=accOf(id);if(a)accForm(a.folder,id)},
   editArchNote:id=>noteForm(id),
-  archiveAcc:id=>{const a=accOf(id||cur().id);if(!a)return;a.archived=!a.archived;a.updated=Date.now();save();render();toast(a.archived?'تمت الأرشفة، تلقاه بالأرشيف المركزي':'رُجع إلى '+placeAcc(a))},
+  archiveAcc:id=>{const a=accOf(id||cur().id);if(!a)return;a.archived=!a.archived;a.updated=Date.now();save();if(cur().s==='acc')render();else refreshList();toast(a.archived?'تمت الأرشفة، تلقاه بالأرشيف المركزي':'رُجع إلى '+placeAcc(a))},
   renew:id=>renewForm(accOf(id||cur().id)),
   repeatRenew:id=>renewRepeat(accOf(id||cur().id)),
   histTgl:(id,b)=>{const a=accOf(cur().id),box=$('#histBox');if(!a||!box)return;
@@ -3899,7 +3955,7 @@ const A={
   share:id=>shareForm(accOf(id||cur().id)),
   ics:id=>ics(accOf(id||cur().id)),
   stop:id=>{const a=accOf(id||cur().id);if(!a)return;a.stopped=!a.stopped;a.updated=Date.now();save();render()},
-  delAcc:async id=>{const aid=id||cur().id;if(!await yes('حذف هذه البطاقة نهائياً؟','حذف'))return;tomb(aid,'acc');DB.accounts=DB.accounts.filter(a=>a.id!==aid);save();if(cur().s==='acc'&&cur().id===aid)back();else render()},
+  delAcc:async id=>{const aid=id||cur().id;if(!await yes('حذف هذه البطاقة نهائياً؟','حذف'))return;tomb(aid,'acc');DB.accounts=DB.accounts.filter(a=>a.id!==aid);save();if(cur().s==='acc'&&cur().id===aid)back();else refreshList()},
   eye:id=>{shown.has(id)?shown.delete(id):shown.add(id);render()},
   copy:id=>copy(fieldsOf(accOf(cur().id)).find(f=>f.id===id).value),
   copyv:(id,b)=>copy(b.dataset.v),
@@ -3955,7 +4011,7 @@ const A={
   export:()=>{exportData();render();toast('تم تنزيل النسخة')},
   import:()=>{window.__picking=true;const i=$('#file');i.value='';i.click()},
   bwImport:()=>{window.__picking=true;const i=$('#bwFile');i.value='';i.click()},
-  noteFilter:id=>{noteFolFilter=id;const el=$('#noteres');if(el)el.innerHTML=notesBody();else render()},
+  noteFilter:id=>{noteFolFilter=id;listShown={};const el=$('#noteres');if(el){el.innerHTML=notesBody();listObserve()}else render()},
   addNote:()=>newNotePrompt(''),
   addNoteFol:()=>newNotePrompt(cur().id),
   editNote:id=>{const nid=id||cur().id;if((pendingTasks.get(nid)||new Set()).size)return toast('توجد مهام منجزة مخفية، اخرج أولاً واختر حفظ الإنجاز أو الإلغاء');noteForm(nid)},
@@ -3967,18 +4023,18 @@ const A={
   addNFol:()=>prompt2('اسم المجلد','',n=>{DB.noteFolders.push({id:uid(),name:n,order:nextOrder(DB.noteFolders)});save();render()}),
   renNFol:()=>prompt2('اسم المجلد',nfolOf(cur().id).name,n=>{nfolOf(cur().id).name=n;save();render()}),
   delNFol:async()=>{const id=cur().id;if(!await yes('حذف المجلد؟ ملاحظاته تبقى في كل الملاحظات.','حذف'))return;DB.notes.forEach(n=>{if(n.folder===id)n.folder=''});tomb(id,'nfol');DB.noteFolders=DB.noteFolders.filter(f=>f.id!==id);save();back()},
-  pinNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.pinned=!n.pinned;n.updated=Date.now();save();render()},
-  favNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.fav=!n.fav;n.updated=Date.now();save();render()},
-  archiveNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.archived=!n.archived;n.updated=Date.now();save();render();toast(n.archived?'تمت الأرشفة، تلقاها بالأرشيف المركزي':'رُجعت إلى '+placeNote(n))},
+  pinNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.pinned=!n.pinned;n.updated=Date.now();save();refreshList()},
+  favNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.fav=!n.fav;n.updated=Date.now();save();refreshList()},
+  archiveNote:id=>{const n=noteOf(id||cur().id);if(!n)return;n.archived=!n.archived;n.updated=Date.now();save();if(cur().s==='note')render();else refreshList();toast(n.archived?'تمت الأرشفة، تلقاها بالأرشيف المركزي':'رُجعت إلى '+placeNote(n))},
   copyNote:id=>{const n=noteOf(id||cur().id);if(n)copy(noteText(n))},
   copyNoteField:id=>copy(noteOf(cur().id).fields[+id].value),
   noteUp:()=>{const n=noteOf(cur().id);n.order=(n.order??0)-1.5;save();render()},
   noteDown:()=>{const n=noteOf(cur().id);n.order=(n.order??0)+1.5;save();render()},
-  delNote:async id=>{const nid=id||cur().id;if(!await yes('حذف هذه الملاحظة نهائياً؟','حذف'))return;pendingTasks.delete(nid);tomb(nid,'note');DB.notes=DB.notes.filter(n=>n.id!==nid);save();if(cur().s==='note'&&cur().id===nid)back();else render()},
-  favAcc:id=>{const a=accOf(id||cur().id);if(!a)return;a.fav=!a.fav;a.updated=Date.now();save();render()},
-  pinAcc:id=>{const a=accOf(id||cur().id);if(!a)return;a.pinned=!a.pinned;a.updated=Date.now();save();render()},
-  pinFol:id=>{const f=folOf(id||cur().id);if(!f||f.system)return;f.pinned=!f.pinned;f.updated=Date.now();save();render()},
-  favFol:id=>{const f=folOf(id||cur().id);if(!f||f.system)return;f.fav=!f.fav;f.updated=Date.now();save();render()},
+  delNote:async id=>{const nid=id||cur().id;if(!await yes('حذف هذه الملاحظة نهائياً؟','حذف'))return;pendingTasks.delete(nid);tomb(nid,'note');DB.notes=DB.notes.filter(n=>n.id!==nid);save();if(cur().s==='note'&&cur().id===nid)back();else refreshList()},
+  favAcc:id=>{const a=accOf(id||cur().id);if(!a)return;a.fav=!a.fav;a.updated=Date.now();save();if(cur().s==='acc')render();else refreshList()},
+  pinAcc:id=>{const a=accOf(id||cur().id);if(!a)return;a.pinned=!a.pinned;a.updated=Date.now();save();if(cur().s==='acc')render();else refreshList()},
+  pinFol:id=>{const f=folOf(id||cur().id);if(!f||f.system)return;f.pinned=!f.pinned;f.updated=Date.now();save();refreshList()},
+  favFol:id=>{const f=folOf(id||cur().id);if(!f||f.system)return;f.fav=!f.fav;f.updated=Date.now();save();refreshList()},
   pinNFol:()=>{const f=nfolOf(cur().id);if(!f)return;f.pinned=!f.pinned;save();render()},
   favNFol:()=>{const f=nfolOf(cur().id);if(!f)return;f.fav=!f.fav;save();render()},
   gen:()=>generatorForm(),
@@ -4060,8 +4116,14 @@ const A={
    مقبض الحقول داخل نموذج التعديل يبقى لترتيب الحقول. */
 function saveDragOrder(item,parent){
   const kind=item.dataset.dragitem;
+  /* v2.0.6 مع الدفعات: غير المعروض من نفس المجموعة يبقى بعد المعروض
+     بترتيبه النسبي، فلا تتداخل أرقام الترتيب ولا يضيع موضعه */
   if(kind==='fol'){
-    [...parent.querySelectorAll('[data-dragitem="fol"]')].forEach((el,i)=>{const f=folOf(el.dataset.id);if(f)f.order=i});
+    {const els=[...parent.querySelectorAll('[data-dragitem="fol"]')],seen=new Set(els.map(el=>el.dataset.id));
+     els.forEach((el,i)=>{const f=folOf(el.dataset.id);if(f)f.order=i});
+     DB.folders.filter(f=>f.sec===cur().id&&!f.system&&!seen.has(f.id))
+       .sort((a,b)=>((a.pinned?2:a.fav?1:0)-(b.pinned?2:b.fav?1:0))||((a.order??0)-(b.order??0)))
+       .forEach((f,i)=>{f.order=els.length+i})}
     const sec=secOf(cur().id);if(sec){sec.folSort='manual';sec.folSortUpdated=Date.now();sec.updated=sec.folSortUpdated}
     save();toast('حُفظ ترتيب المجلدات');
   }else if(kind==='note'){
@@ -4070,22 +4132,33 @@ function saveDragOrder(item,parent){
      if(!nfid||nfid==='all'){DB.settings.noteSort='manual';DB.settings.noteSortUpdated=now}
      else{const nf=nfolOf(nfid);if(nf){nf.sort='manual';nf.sortUpdated=now;nf.updated=now}}}
     const grp=item.dataset.group;
-    [...parent.querySelectorAll(`[data-dragitem="note"][data-group="${grp}"]`)]
-      .forEach((el,i)=>{const n=noteOf(el.dataset.id);if(n)n.order=(grp==='2'?0:grp==='1'?100000:200000)+i*10});
+    {const els=[...parent.querySelectorAll(`[data-dragitem="note"][data-group="${grp}"]`)],seen=new Set(els.map(el=>el.dataset.id)),base=grp==='2'?0:grp==='1'?100000:200000;
+     els.forEach((el,i)=>{const n=noteOf(el.dataset.id);if(n)n.order=base+i*10});
+     if(!noteQ){const all=notesList(undefined,noteFolFilter);
+       (noteFolFilter==='all'?all:all.filter(n=>(n.folder||'')===noteFolFilter))
+       .filter(n=>String(n.pinned?2:(n.fav?1:0))===grp&&!seen.has(n.id))
+       .forEach((n,i)=>{n.order=base+(els.length+i)*10})}}
     save();toast('حُفظ الترتيب');
   }else if(kind==='acc'){
     const c=cur(),f=folOf(c.id)||sysFolOf(c.id);if(f){f.sort='manual';f.sortUpdated=Date.now();f.updated=f.sortUpdated}
     const grp=item.dataset.group;
-    [...parent.querySelectorAll(`[data-dragitem="acc"][data-group="${grp}"]`)]
-      .forEach((el,i)=>{const a=accOf(el.dataset.id);if(a){if(grp==='2')a.pinOrder=i;else if(grp==='1')a.favOrder=i;else a.manOrder=i}});
+    {const els=[...parent.querySelectorAll(`[data-dragitem="acc"][data-group="${grp}"]`)],seen=new Set(els.map(el=>el.dataset.id));
+     const setO=(a,i)=>{if(grp==='2')a.pinOrder=i;else if(grp==='1')a.favOrder=i;else a.manOrder=i};
+     els.forEach((el,i)=>{const a=accOf(el.dataset.id);if(a)setO(a,i)});
+     if(f&&!folQ)DB.accounts.filter(a=>a.folder===f.id&&!a.archived&&String(a.pinned?2:(a.fav?1:0))===grp&&!seen.has(a.id))
+       .sort((a,b)=>(((grp==='2'?a.pinOrder:grp==='1'?a.favOrder:(a.manOrder??a.bwOrder))??1e9)-((grp==='2'?b.pinOrder:grp==='1'?b.favOrder:(b.manOrder??b.bwOrder))??1e9)))
+       .forEach((a,i)=>setO(a,els.length+i))}
     save();toast(grp==='2'?'حُفظ ترتيب المثبتات':grp==='1'?'حُفظ ترتيب المفضلات':'حُفظ الترتيب');
   }else if(kind==='rem'){
     {const now=Date.now();
      if(remListFilter==='all'){DB.settings.remSort='manual';DB.settings.remSortUpdated=now}
      else{const l=remListOf(remListFilter);if(l){l.sort='manual';l.sortUpdated=now;l.updated=now}}}
     const grp=item.dataset.group;
-    [...parent.querySelectorAll(`[data-dragitem="rem"][data-group="${grp}"]`)]
-      .forEach((el,i)=>{const r=remOf(el.dataset.id);if(r)r.order=(grp==='2'?0:100000)+i*10});
+    {const els=[...parent.querySelectorAll(`[data-dragitem="rem"][data-group="${grp}"]`)],seen=new Set(els.map(el=>el.dataset.id)),base=grp==='2'?0:100000;
+     els.forEach((el,i)=>{const r=remOf(el.dataset.id);if(r)r.order=base+i*10});
+     if(!remQ)DB.reminders.filter(r=>!r.done&&(remListFilter==='all'||(r.list||'')===remListFilter)&&String(r.pinned?2:1)===grp&&!seen.has(r.id))
+       .sort((a,b)=>((a.order??1e9)-(b.order??1e9))||((a.at||9e15)-(b.at||9e15)))
+       .forEach((r,i)=>{r.order=base+(els.length+i)*10})}
     save();toast(grp==='2'?'حُفظ ترتيب المثبتات':'حُفظ الترتيب');
   }
 }
@@ -4202,16 +4275,16 @@ $('#app').addEventListener('input',e=>{if(cur().s==='settings'){const d=draft(),
   const id=e.target.id,val=e.target.value;
   if(!['q','fq','nq','rq','archq','pq'].includes(id))return;
   clearTimeout(searchT);searchT=setTimeout(()=>{ /* تأخير بحث بسيط أثناء الكتابة */
-  if(id==='q'){q=val;const r=$('#res');if(r)r.innerHTML=homeBody()}
+  if(id==='q'){q=val;listShown={};const r=$('#res');if(r){r.innerHTML=homeBody();listObserve()}}
   if(id==='fq'){folQ=val;
-    if(cur().s==='sec'&&!sysFolOf(cur().id)){const inp0=$('#fq'),pos=inp0?inp0.selectionStart:val.length;render();const inp=$('#fq');if(inp){inp.focus();inp.setSelectionRange(pos,pos)}}
-    else{const f=folOf(cur().id)||sysFolOf(cur().id);const r=$('#folres');if(r&&f)r.innerHTML=folBody(f)}}
-  if(id==='nq'){noteQ=val;const r=$('#noteres');if(r)r.innerHTML=notesBody()}
-  if(id==='rq'){remQ=val;const r=$('#remres');if(r)r.innerHTML=remindersBody()}
-  if(id==='archq'){archQ=val;const r=$('#archres');if(r)r.innerHTML=archiveBody()}
+    if(cur().s==='sec'&&!sysFolOf(cur().id)){listShown={};const inp0=$('#fq'),pos=inp0?inp0.selectionStart:val.length;render();const inp=$('#fq');if(inp){inp.focus();inp.setSelectionRange(pos,pos)}}
+    else{const f=folOf(cur().id)||sysFolOf(cur().id);listShown={};const r=$('#folres');if(r&&f){r.innerHTML=folBody(f);listObserve()}}}
+  if(id==='nq'){noteQ=val;listShown={};const r=$('#noteres');if(r){r.innerHTML=notesBody();listObserve()}}
+  if(id==='rq'){remQ=val;listShown={};const r=$('#remres');if(r){r.innerHTML=remindersBody();listObserve()}}
+  if(id==='archq'){archQ=val;listShown={};const r=$('#archres');if(r){r.innerHTML=archiveBody();listObserve()}}
   if(id==='pq'){planQ=val;planShown=PLAN_BATCH;const r=$('#planres');if(r){r.innerHTML=plannerBody();planObserve()}}},120)});
 $('#app').addEventListener('change',e=>{const x=e.target;
-  if(x.dataset.f){filt[x.dataset.f]=x.value;if(x.dataset.f==='sec')filt.fol='';render()}
+  if(x.dataset.f){filt[x.dataset.f]=x.value;if(x.dataset.f==='sec')filt.fol='';listShown={};refreshList()}
 });
 document.addEventListener('change',e=>{const x=e.target;
   if(x.id==='file'&&x.files[0]){const f=x.files[0];x.value='';window.__picking=false;importFile(f)}
