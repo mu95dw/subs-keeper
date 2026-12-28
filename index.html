@@ -94,7 +94,7 @@ details.bwsec summary{cursor:pointer;font-weight:700;padding:10px 0 4px;color:va
 .seg button{font-size:14px}
 textarea.note{font-size:19px;line-height:1.9;min-height:55dvh}.notepage{font-size:21px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;padding:18px 4px;min-height:60dvh}.menu button{width:100%;justify-content:flex-start;margin:4px 0}
 .fab{position:fixed;bottom:calc(22px + var(--sab));inset-inline-end:calc(20px + var(--sal));width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--onac);border:0;box-shadow:var(--shadow);z-index:6}.fab svg{width:28px;height:28px}
-.accchip{position:relative;overflow:hidden}.accchip img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:9px;object-fit:contain;background:#fff;opacity:0;transition:opacity .15s}.accchip img.ok{opacity:1}.letterchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1;color:#fff}.brandchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#fff}.planbtn{display:flex;align-items:center;gap:10px}.planbtn .grow{flex:1;min-width:0;text-align:start}.planbtn .todaytag{flex:none;background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
+.accchip{position:relative;overflow:hidden}.accchip img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:9px;object-fit:contain;background:#fff}.letterchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1;color:#fff}.brandchip{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#fff}.planbtn{display:flex;align-items:center;gap:10px}.planbtn .grow{flex:1;min-width:0;text-align:start}.planbtn .todaytag{flex:none;background:#dc2626;color:#fff;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
 .iconpick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.iconpick button{min-height:56px}.iconpick button.on{outline:2px solid var(--ac)}
 .noterow{padding:14px}.noterow b{font-size:17px}
 .dragrow{cursor:grab}.dragrow.dragging{opacity:.9;box-shadow:0 10px 26px #0004}
@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.16', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.17', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -393,6 +393,9 @@ const normVal=s=>normAr(s);
 const exactKey=(label,value)=>normLabel(label)+'\u0001'+normVal(value);
 function dedupeExactFields(list){const seen=new Set();return list.filter(x=>{const v=normVal(x.value);
   if(!v||x.id==='name')return true;const k=exactKey(x.label,x.value);
+  /* v2.0.17 حقول Bitwarden المستوردة تبقى كلها مثل الأصل حتى لو تكرر
+     الاسم (بقيم مختلفة أو حتى متطابقة)، فلا يختفي أي حقل بالعرض */
+  if(x.bw){seen.add(k);return true}
   if(seen.has(k))return false;seen.add(k);return true})}
 /* v1.9.2 تنظيف شامل بلا بوابة مرة واحدة: تكرار تام (اسم مطبّع+قيمة) داخل القالب،
    وبين الخاصات، وبين القالب والخاص؛ نفس الاسم بقيمة مختلفة يبقى، ولا تضيع قيمة:
@@ -401,6 +404,24 @@ function dedupeExactFields(list){const seen=new Set();return list.filter(x=>{con
 function cleanupDupAll(d){let changed=0;const now=Date.now();
   const folMap=new Map((d.folders||[]).map(f=>[f.id,f]));
   const accs=d.accounts||[];
+  /* v2.0.17 إصلاح معرفات الحقول الخاصة المكررة: استيراد Bitwarden كان
+     يعطي الحقول بنفس الاسم نفس المعرف فتطغى بالعرض والتعديل ويختفي
+     بعضها (رقم هاتف/تاريخ انتهاء مكرر الاسم بقيم مختلفة). البيانات
+     موجودة أصلاً، فكل مكرر يأخذ معرفاً فريداً بلاحقة وتبقى كل الحقول
+     بقيمها وترتيبها، وfieldOrder يمتد بالمعرف الجديد خلف أصله. */
+  accs.forEach(a=>{if(!Array.isArray(a.extra))return;
+    const t=tplOf(folMap.get(a.folder));
+    const seen=new Set(t&&Array.isArray(t.fields)?t.fields.map(x=>x.id):[]);
+    let touched=false;const renames=[];
+    a.extra.forEach(x=>{if(!x.id||seen.has(x.id)){const base=x.id||'c-field';
+        let n=2,id=base+'-'+n;
+        while(seen.has(id)||a.extra.some(y=>y.id===id)){n++;id=base+'-'+n}
+        renames.push([base,id]);x.id=id;touched=true}
+      seen.add(x.id)});
+    if(touched&&Array.isArray(a.fieldOrder))renames.forEach(([base,id])=>{
+      const i=a.fieldOrder.indexOf(base);
+      if(i>=0&&!a.fieldOrder.includes(id))a.fieldOrder.splice(i+1,0,id)});
+    if(touched){a.updated=now;changed++}});
   /* 1) داخل قالب كل مجلد: اسم مطبّع واحد يبقى مرة، وقيم البطاقات تندمج بأمان */
   (d.folders||[]).forEach(f=>{ensureTpls(f);const t=tplOf(f);if(!t||!Array.isArray(t.fields))return;
     const keep=new Map(),drop=[];
@@ -437,6 +458,7 @@ function cleanupDupAll(d){let changed=0;const now=Date.now();
     tplEntries.forEach(e=>{const v=normVal(e.value);if(v)seen.set(exactKey(e.label,e.value),e)});
     const keptExtra=[];
     a.extra.forEach(e=>{const v=normVal(e.value),k=exactKey(e.label,e.value);
+      if(e.bw){keptExtra.push(e);if(v)seen.set(k,e);return} /* v2.0.17 مستورد Bitwarden يبقى كله مثل الأصل */
       if(v&&seen.has(k)){touched=true;return} /* تام مع قالب/خاص قبله */
       if(!v){const sameTpl=tplEntries.find(x=>normLabel(x.label)===normLabel(e.label));
         if(sameTpl){touched=true;return} /* خاص فارغ وقالب بنفس الاسم موجود */
@@ -1034,26 +1056,30 @@ function siteDomain(a){
   return d==='osn.com'?'osnplus.com':(d==='iq.oodi.com'||d==='oodi.com')?'oodi.iq':d} /* OSN+ أيقونتها من موقعها الحالي كاملة، وبلا رابط لا تقدير */
 /* v1.7.0 أيقونات: المصدر الناجح ينحفظ لكل نطاق فتظهر فوراً بعد أول مرة،
    والفاشل لا يعيد المحاولة كل رسم؛ وبطاقات الدفع تتحسس من النوع أو الرقم */
-/* v2.0.14 أيقونات كبيرة واضحة بأحسن ما يمكن: مرشحات رسمية من نطاق
-   الموقع نفسه/جذره فقط (apple-touch وicon-192/512 وsvg/png وico)،
-   والناتيف يجربها كلها ويختار الأكبر مقاساً لا أول ناجح، وإن بقي
-   الأكبر صغيراً يقرأ أيقونات صفحة الموقع وmanifest كملاذ أخير.
-   الناجحة تنحفظ ببيانات الهاتف بمقاسها (s) فتظهر فوراً وكبيرة تملأ
-   المربع بلا حشوة بيضاء تصغرها، والمحفوظة الصغيرة من قبل يعاد جلبها
-   مرة للترقية للأكبر ثم لا تتكرر إلا بعد أسبوع إن لم يوجد أكبر.
-   لا يمس الحفظ المزامنة ولا بيانات البطاقات، وبلا رابط حرف عادي. */
+/* v2.0.17 الأيقونات بالضبط مثل v2.0.3 (الملف الذي أرسله مصطفى):
+   رسمي مؤكد أو favicon.ico من نطاق الموقع نفسه/جذره فقط، بنفس
+   السلسلة ونفس كاش subskeeper.icons وتنظيفه وفشل 3 أيام، بلا أي
+   مرشحات إضافية وبلا اختيار أكبر وبلا قراءة صفحة الموقع.
+   التغيير الوحيد عن v2.0.3: الأيقونة الناجحة تنحفظ ببيانات الهاتف
+   (subskeeper.icondata) فتظهر فوراً بلا جلب كل دخول، وحفظها لا يمس
+   المزامنة ولا بيانات البطاقات. المحفوظة من محاولات v2.0.12–v2.0.16
+   (v<4) وكاش روابطها غير v2.0.3 ينمسحان مرة واحدة حتى يرجع الجلب
+   والعرض كما كانا بالضبط، ثم تنحفظ الناجحة من جديد. */
 try{localStorage.removeItem('subskeeper.icons2');localStorage.removeItem('subskeeper.icons3')}catch(e){}
 let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons')||'{}')||{}}catch(e){iconCache={}}
 let iconData={};try{iconData=JSON.parse(localStorage.getItem('subskeeper.icondata')||'{}')||{}}catch(e){iconData={}}
 /* أيقونة Google العامة المخزنة من قبل قد تكون كرة عامة أو غلطاً، تنمسح */
 /* v2.0.1 تنظيف كاش الأيقونات: يبقى فقط مصدر رسمي مؤكد أو من نطاق
    البطاقة نفسه/جذره، وكل ما عداه (مجمعات/روابط غريبة) ينمسح */
+/* v2.0.17 ويبقى فقط ما كانت v2.0.3 تجلبه: الرسمي المؤكد أو
+   favicon.ico من النطاق/جذره، فتنمسح روابط apple-touch وغيرها
+   من المحاولات اللاحقة ويعاد الجلب بسلسلة v2.0.3 نفسها */
 for(const k of Object.keys(iconCache)){const u=iconCache[k]&&iconCache[k].u;if(!u)continue;
-  let ok=false;try{const h=new URL(u).hostname.replace(/^www\./,'');
-    ok=u===OFFICIAL_ICONS[k]||u===OFFICIAL_ICONS[rootDomain(k)]||h===k||h===rootDomain(k)}catch(e){}
+  const ok=u===OFFICIAL_ICONS[k]||u===OFFICIAL_ICONS[rootDomain(k)]
+    ||u==='https://'+k+'/favicon.ico'||u==='https://'+rootDomain(k)+'/favicon.ico';
   if(!ok)delete iconCache[k]}
-for(const k of Object.keys(iconData)){const d=iconData[k]&&iconData[k].d;
-  if(!d||!/^data:image\//.test(d)||d.length>220000)delete iconData[k]}
+for(const k of Object.keys(iconData)){const e=iconData[k];
+  if(!e||!e.d||!/^data:image\//.test(e.d)||e.d.length>220000||(e.v||0)<4)delete iconData[k]}
 let iconCacheT=null,iconDataT=null;
 function persistIconCache(){clearTimeout(iconCacheT);iconCacheT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icons',JSON.stringify(iconCache))}catch(e){}},800)}
 function persistIconData(){clearTimeout(iconDataT);iconDataT=setTimeout(()=>{try{localStorage.setItem('subskeeper.icondata',JSON.stringify(iconData))}
@@ -1061,89 +1087,62 @@ function persistIconData(){clearTimeout(iconDataT);iconDataT=setTimeout(()=>{try
     const ks=Object.keys(iconData).sort((a,b)=>(iconData[a].t||0)-(iconData[b].t||0));
     ks.slice(0,Math.ceil(ks.length/2)).forEach(k=>delete iconData[k]);
     try{localStorage.setItem('subskeeper.icondata',JSON.stringify(iconData))}catch(_){}}},800)}
-const iconQueue=[],iconQueued=new Set();let iconActive=0;
-function iconCandidates(d){ /* v2.0.14 الأكبر أولاً، وكلها من نطاق الموقع/جذره */
-  const out=[];const push=u=>{if(u&&!out.includes(u))out.push(u)};
-  const root=rootDomain(d),hosts=[d];if(root!==d)hosts.push(root);
-  push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
-  for(const h of hosts)for(const f of['apple-touch-icon.png','apple-touch-icon-precomposed.png','icon-192.png','icon-512.png','favicon.svg','favicon.png','favicon.ico'])
-    push('https://'+h+'/'+f);
-  if(!hosts.some(h=>h.startsWith('www.')))push('https://www.'+root+'/apple-touch-icon.png');
-  return out}
-function queueIconFetch(d){
-  if(!d||iconQueued.has(d))return;
-  const have=iconData[d];
-  /* v2.0.15 المحفوظة قبل v3 قد تكون صغيرة داخل لوحة بيضاء 96
-     بمقاس مسجل 96 فلا تُرقّى أبداً؛ كل محفوظة v<3 تُجلب مرة
-     واحدة للترقية للأكبر المقصوص الحواف، ثم v3 لا تتكرر إلا
-     بعد أسبوع إن بقيت صغيرة، وفشل الشبكة يعاد بعد يوم. */
-  if(have&&have.f&&Date.now()-have.f<864e5)return;
-  if(have&&have.v>=3&&((have.s||0)>=96||Date.now()-(have.t||0)<7*864e5))return;
-  const c=iconCache[d];
-  if(!have&&c&&c.f&&Date.now()-c.f<864e5)return;
-  iconQueued.add(d);iconQueue.push(d);pumpIconQueue()}
-function pumpIconQueue(){
-  while(iconActive<4&&iconQueue.length){
-    const d=iconQueue.shift();iconActive++;
-    const done=()=>{iconActive--;iconQueued.delete(d);pumpIconQueue()};
-    if(window.AndroidBridge&&AndroidBridge.fetchIcon){
-      try{AndroidBridge.fetchIcon(d,JSON.stringify(iconCandidates(d)));iconPending[d]=done;continue}catch(e){}
-    }
-    /* موقع/متصفح: الصورة نفسها تجلب، وعند النجاح نحاول حفظها ببيانات
-       الجهاز عبر canvas إن سمح الموقع، وإلا ينحفظ رابطها الناجح */
-    done()}}
-const iconPending={};
+/* حفظ الأيقونة الناجحة ببيانات الهاتف: الرابط الذي نجح فعلاً بسلسلة
+   v2.0.3 وحده يُجلب مرة واحدة للحفظ، بلا تغيير مصدرها ولا مقاسها */
+const iconStoreQueue=[],iconStoreTried=new Set(),iconStorePending={};let iconStoreActive=0;
+function queueIconStore(d,url,img){
+  if(!d||!url||url.startsWith('data:'))return;
+  if(iconData[d]&&iconData[d].u===url)return;
+  const key=d+'|'+url;if(iconStoreTried.has(key))return;iconStoreTried.add(key);
+  if(window.AndroidBridge&&AndroidBridge.fetchIcon){
+    iconStoreQueue.push([d,url]);pumpIconStore();return}
+  /* موقع/متصفح: محاولة حفظ خفيفة إن سمح الموقع، وإلا يبقى رابطها
+     الناجح بالكاش مثل v2.0.3 */
+  if(img)try{const nw=img.naturalWidth||0,nh=img.naturalHeight||0;
+    if(!nw||!nh)return;
+    const sc=Math.min(1,192/Math.max(nw,nh));
+    const cv=document.createElement('canvas');
+    cv.width=Math.max(1,Math.round(nw*sc));cv.height=Math.max(1,Math.round(nh*sc));
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    const data=cv.toDataURL('image/png');
+    if(data.length<=220000){iconData[d]={d:data,t:Date.now(),u:url,v:4};persistIconData();chipCache.clear()}
+  }catch(e){}}
+function pumpIconStore(){
+  while(iconStoreActive<4&&iconStoreQueue.length){
+    const [d,url]=iconStoreQueue.shift();iconStoreActive++;
+    iconStorePending[d]=()=>{iconStoreActive--;pumpIconStore()};
+    try{AndroidBridge.fetchIcon(d,JSON.stringify([url]))}
+    catch(e){const done=iconStorePending[d];delete iconStorePending[d];if(done)done()}}}
 window.__iconData=(d,data,url,size)=>{
-  const done=iconPending[d];delete iconPending[d];
-  const have=iconData[d];
-  if(data&&/^data:image\//.test(data)&&data.length<=220000&&(!have||have.v<3||(size||0)>=(have.s||0))){
-    iconData[d]={d:data,t:Date.now(),u:url||'',s:size||0,v:3};delete iconCache[d];
-    persistIconData();persistIconCache();chipCache.clear();
-    document.querySelectorAll('img[data-dom="'+CSS.escape(d)+'"]').forEach(img=>{img.src=data;img.classList.add('ok')});
-  }else if(have&&data){ /* الموقع رد ولم يوجد أكبر: تبقى المحفوظة، لا إعادة إلا بعد أسبوع */
-    have.v=3;have.t=Date.now();delete have.f;persistIconData();
-  }else if(have){ /* فشل شبكة: تبقى المحفوظة وتُعاد المحاولة بعد يوم لا أسبوع */
-    have.f=Date.now();persistIconData();
-  }else if(!iconData[d]){
-    iconCache[d]={f:Date.now()};persistIconCache();chipCache.clear();
-    document.querySelectorAll('img[data-dom="'+CSS.escape(d)+'"]').forEach(img=>img.remove());
-  }
+  const done=iconStorePending[d];delete iconStorePending[d];
+  if(data&&/^data:image\//.test(data)&&data.length<=220000){
+    iconData[d]={d:data,t:Date.now(),u:url||'',v:4};persistIconData();chipCache.clear();
+    document.querySelectorAll('img[data-dom="'+CSS.escape(d)+'"]').forEach(img=>{img.src=data})}
+  /* فشل الحفظ وحده لا يمس الأيقونة: تبقى تظهر برابطها الناجح كما
+     بـv2.0.3، ويعاد الحفظ عند دخول قادم */
   if(done)done()};
-window.__iconOk=img=>{img.classList.add('ok');const d=img.dataset.dom;
-  if(d&&img.src.startsWith('data:'))return;
-  if(d&&!(iconCache[d]&&iconCache[d].u===img.src)){iconCache[d]={u:img.src,t:Date.now()};persistIconCache()}
-  if(d&&!iconData[d]){queueIconFetch(d);
-    /* محاولة حفظ خفيفة بالمتصفح إن لم يكن التطبيق */
-    if(!(window.AndroidBridge&&AndroidBridge.fetchIcon)){try{
-      const nw=img.naturalWidth||0,nh=img.naturalHeight||0;
-      const sc=Math.min(1,192/Math.max(nw,nh,1));
-      const cv=document.createElement('canvas');
-      cv.width=Math.max(1,Math.round(nw*sc));cv.height=Math.max(1,Math.round(nh*sc));
-      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-      const data=cv.toDataURL('image/png');
-      const have=iconData[d];
-      if(data.length<=220000&&(!have||have.v<3||Math.min(nw,nh)>=(have.s||0))){iconData[d]={d:data,t:Date.now(),u:img.src,s:Math.min(nw,nh),v:3};persistIconData();chipCache.clear()}
-    }catch(e){}}}};
+window.__iconOk=img=>{const d=img.dataset.dom;if(d&&!(iconCache[d]&&iconCache[d].u===img.src)){iconCache[d]={u:img.src,t:Date.now()};persistIconCache()}
+  if(d)queueIconStore(d,img.src,img)};
 window.__iconErr=img=>{const f=img.dataset.fb?img.dataset.fb.split('|'):[];
   if(f.length){img.src=f.shift();img.dataset.fb=f.join('|')}
-  else{const d=img.dataset.dom;
-    if(d&&!(window.AndroidBridge&&AndroidBridge.fetchIcon)){iconCache[d]={f:Date.now()};persistIconCache();chipCache.clear()}
-    img.remove()}};
+  else{const d=img.dataset.dom;if(d){iconCache[d]={f:Date.now()};persistIconCache()}img.remove()}};
 function iconSrcs(a){
   const out=[];const push=u=>{if(u&&!out.includes(u))out.push(u)};
   if(a.iconUrl)push(a.iconUrl);
   const d=siteDomain(a);
   if(d){
-    if(iconData[d]&&!a.iconUrl){queueIconFetch(d);return[iconData[d].d]} /* محفوظة: فوراً، وترقية للأكبر إن كانت صغيرة قديمة */
+    if(iconData[d]&&!a.iconUrl)return[iconData[d].d]; /* محفوظة بالهاتف: فوراً بلا جلب */
     const c=iconCache[d];
-    if(c&&c.u&&!a.iconUrl){queueIconFetch(d); /* لحفظها بالهاتف إن لم تنحفظ بعد */
-      return[c.u]} /* الناجح وحده، بلا سلسلة بدائل كل رسم */
+    if(c&&c.u&&!a.iconUrl)
+      return[c.u]; /* الناجح وحده، بلا سلسلة بدائل كل رسم */
     if(c&&c.u)push(c.u);
-    else if(c&&c.f&&Date.now()-c.f<864e5&&!a.iconUrl)return out;
-    queueIconFetch(d);
+    else if(c&&c.f&&Date.now()-c.f<3*864e5&&!a.iconUrl)return out;
+    const root=rootDomain(d);
     /* v2.0.1 رسمي مؤكد أو أيقونة النطاق نفسه فقط، بلا مجمعات قد ترجع
        أيقونة عامة أو غلطاً؛ الفشل يبقي الحرف الأول العادي */
-    iconCandidates(d).forEach(push)}
+    push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
+    push('https://'+d+'/favicon.ico');
+    if(root!==d)push('https://'+root+'/favicon.ico')}
   /* بلا بديل Google: يرجع كرة عامة بنجاح للنطاق المجهول فتصير أيقونة غلط */
   return out}
 const LETTER_COLORS=[['#0e7490','#155e75'],['#6d28d9','#4c1d95'],['#b45309','#92400e'],['#047857','#065f46'],['#1d4ed8','#1e3a8a'],['#be185d','#831843'],['#334155','#0f172a'],['#a16207','#713f12']];
@@ -2782,6 +2781,16 @@ function ics(a){
 const bwSec=()=>DB.sections.find(x=>x.kind==='bitwarden');
 const bwHash=t=>{let h=5381;for(const c of String(t))h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
 const bwFieldId=label=>'bw-f'+bwHash(String(label).trim().toLowerCase());
+/* v2.0.17 كل حقل مستورد بمعرف فريد: تكرار الاسم (رقم هاتف/تاريخ
+   انتهاء بقيم مختلفة) يبقى كله مثل Bitwarden، الأول بمعرفه الأساسي
+   والمكرر بلاحقة -2 و-3 بترتيب الملف نفسه، فلا يطغى حقل على آخر
+   بالعرض أو التعديل أو النسخ، وإعادة الاستيراد ثابتة بلا تكرار */
+function uniqFieldIds(list){const seen=new Set();
+  list.forEach(x=>{if(seen.has(x.id)){const base=x.id;let n=2,id=base+'-'+n;
+      while(seen.has(id)||list.some(y=>y.id===id)){n++;id=base+'-'+n}
+      x.id=id}
+    seen.add(x.id)});
+  return list}
 function bwItemFields(it){
   /* حقول العنصر بلا تصنيفات أنواع: دخول/هوية/ملاحظة آمنة كلها بطاقة عامة */
   const out=[];const L=it.login||{};
@@ -2800,11 +2809,12 @@ function bwItemFields(it){
    ['postalCode','الرمز البريدي'],['country','الدولة']].forEach(([k,label])=>{
     if(ID[k])out.push({id:bwFieldId(label),label,value:String(ID[k]),secret:/ssn|passport|license/.test(k)})});
   (it.fields||[]).forEach(f=>{
-    if(f.value===null||f.value===undefined||f.value==='')return;
     const label=String(f.name||'حقل').trim()||'حقل';
-    /* نوع الحقل بـBitwarden: 0 نص، 1 مخفي، 2 منطقي، 3 مرتبط */
-    out.push({id:bwFieldId(label),label,value:String(f.value),secret:f.type===1})});
-  return out;
+    /* نوع الحقل بـBitwarden: 0 نص، 1 مخفي، 2 منطقي، 3 مرتبط.
+       v2.0.17 حتى الفارغ يبقى مثل الأصل، فلا يختفي أي حقل */
+    out.push({id:bwFieldId(label),label,
+      value:f.value===null||f.value===undefined?'':String(f.value),secret:f.type===1})});
+  return uniqFieldIds(out);
 }
 function bwTotp(v){
   v=String(v||'').trim();if(!v)return'';
@@ -2864,6 +2874,7 @@ async function bwImportFile(file){
     const uris=((it.login&&it.login.uris)||[]).map(u=>u&&u.uri).filter(Boolean);
     a.uri=uris.length?normUri(uris[0]):''; /* v2.0.4 رابط ممسوح هناك ينمسح هنا */
     uris.slice(1).forEach((u,i)=>bwExtra.push({id:'bw-uri'+(i+2),label:'رابط إضافي',value:normUri(u),secret:false,kind:'link',bw:true}));
+    uniqFieldIds(bwExtra);
     a.extra=[...bwExtra,...ownExtra];
     a.totp=(it.login&&it.login.totp)?bwTotp(it.login.totp):''; /* وTOTP الممسوح ينعكس */
     a.details=it.notes?String(it.notes):''; /* والملاحظات الممسوحة تنعكس، وإضافاته الحرة بحقولها الخاصة تبقى */
