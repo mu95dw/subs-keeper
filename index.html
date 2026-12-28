@@ -311,7 +311,7 @@ body[data-kind=planner] .fab{background:linear-gradient(135deg,#ea580c,#f59e0b);
 <input type="file" id="bwFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VER='2.0.12', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
+const VER='2.0.13', RENEW_DEF='السلام عليكم، تذكير: اشتراكك ({الاسم} - {القسم}) ينتهي بتاريخ {تاريخ الانتهاء}. للتجديد تواصل معنا، وشكراً.', SITE='https://mu95dw.github.io/md-subnest/', APK_URL='https://github.com/mu95dw/md-subnest/releases/download/latest/MD-SubNest.apk', KEY='subskeeper.v1';
 const $=s=>document.querySelector(s);
 const ESC_MAP={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>ESC_MAP[c]);
@@ -1033,20 +1033,20 @@ function siteDomain(a){
   return d==='osn.com'?'osnplus.com':(d==='iq.oodi.com'||d==='oodi.com')?'oodi.iq':d} /* OSN+ أيقونتها من موقعها الحالي كاملة، وبلا رابط لا تقدير */
 /* v1.7.0 أيقونات: المصدر الناجح ينحفظ لكل نطاق فتظهر فوراً بعد أول مرة،
    والفاشل لا يعيد المحاولة كل رسم؛ وبطاقات الدفع تتحسس من النوع أو الرقم */
-/* v2.0.12 أيقونات: جلب واسع مثل المستقر القديم وأكثر (رسمي مؤكد،
-   favicon بأنواعه، apple-touch، وأيقونة صفحة الموقع نفسها عند الحاجة)
-   من الرابط الرئيسي ونطاقه فقط، والأيقونة الناجحة تنحفظ ببيانات الهاتف
-   نفسها (data خفيفة مصغرة) فتظهر فوراً بلا جلب وبلا مربعات فارغة،
-   ولا تنجلب مرة ثانية كل دخول. الفشل لا يحجب إلا يوماً واحداً،
-   وفشل النسخ السابقة انمسح حتى ترجع الأيقونات المفقودة. */
+/* v2.0.13 أيقونات: الجلب رجع بالضبط للمستقر أمس (v2.0.5/v2.0.6):
+   رسمي مؤكد أو favicon.ico من نطاق الموقع نفسه/جذره فقط، بلا مرشحات
+   إضافية وبلا قراءة صفحة الموقع. الحفظ ببيانات الهاتف يبقى كما هو:
+   الأيقونة الناجحة تنحفظ خفيفة مصغرة فتظهر فوراً بلا جلب كل دخول
+   وبلا مربعات فارغة، ولا يمس الحفظ المزامنة ولا بيانات البطاقات. */
 try{localStorage.removeItem('subskeeper.icons2');localStorage.removeItem('subskeeper.icons3')}catch(e){}
 let iconCache={};try{iconCache=JSON.parse(localStorage.getItem('subskeeper.icons')||'{}')||{}}catch(e){iconCache={}}
 let iconData={};try{iconData=JSON.parse(localStorage.getItem('subskeeper.icondata')||'{}')||{}}catch(e){iconData={}}
-for(const k of Object.keys(iconCache)){const c=iconCache[k]||{};
-  if(c.f&&!c.u){delete iconCache[k];continue} /* فشل قديم لا يحجب بعد */
-  const u=c.u;if(!u)continue;
+/* أيقونة Google العامة المخزنة من قبل قد تكون كرة عامة أو غلطاً، تنمسح */
+/* v2.0.1 تنظيف كاش الأيقونات: يبقى فقط مصدر رسمي مؤكد أو من نطاق
+   البطاقة نفسه/جذره، وكل ما عداه (مجمعات/روابط غريبة) ينمسح */
+for(const k of Object.keys(iconCache)){const u=iconCache[k]&&iconCache[k].u;if(!u)continue;
   let ok=false;try{const h=new URL(u).hostname.replace(/^www\./,'');
-    ok=u===OFFICIAL_ICONS[k]||u===OFFICIAL_ICONS[rootDomain(k)]||h===k||h===rootDomain(k)||h==='www.'+k||h==='www.'+rootDomain(k)}catch(e){}
+    ok=u===OFFICIAL_ICONS[k]||u===OFFICIAL_ICONS[rootDomain(k)]||h===k||h===rootDomain(k)}catch(e){}
   if(!ok)delete iconCache[k]}
 for(const k of Object.keys(iconData)){const d=iconData[k]&&iconData[k].d;
   if(!d||!/^data:image\//.test(d)||d.length>220000)delete iconData[k]}
@@ -1058,19 +1058,17 @@ function persistIconData(){clearTimeout(iconDataT);iconDataT=setTimeout(()=>{try
     ks.slice(0,Math.ceil(ks.length/2)).forEach(k=>delete iconData[k]);
     try{localStorage.setItem('subskeeper.icondata',JSON.stringify(iconData))}catch(_){}}},800)}
 const iconQueue=[],iconQueued=new Set();let iconActive=0;
-function iconCandidates(d){
+function iconCandidates(d){ /* بالضبط مصادر المستقر v2.0.6 */
   const out=[];const push=u=>{if(u&&!out.includes(u))out.push(u)};
   const root=rootDomain(d);
   push(OFFICIAL_ICONS[d]||OFFICIAL_ICONS[root]);
-  for(const h of [d,root]){if(!h)continue;
-    push('https://'+h+'/favicon.ico');push('https://'+h+'/favicon.png');
-    push('https://'+h+'/apple-touch-icon.png');push('https://'+h+'/apple-touch-icon-precomposed.png');
-    push('https://'+h+'/icon-192.png');push('https://'+h+'/favicon.svg')}
+  push('https://'+d+'/favicon.ico');
+  if(root!==d)push('https://'+root+'/favicon.ico');
   return out}
 function queueIconFetch(d){
   if(!d||iconData[d]||iconQueued.has(d))return;
   const c=iconCache[d];
-  if(c&&c.f&&Date.now()-c.f<864e5)return;
+  if(c&&c.f&&Date.now()-c.f<3*864e5)return;
   iconQueued.add(d);iconQueue.push(d);pumpIconQueue()}
 function pumpIconQueue(){
   while(iconActive<4&&iconQueue.length){
@@ -1112,15 +1110,20 @@ window.__iconErr=img=>{const f=img.dataset.fb?img.dataset.fb.split('|'):[];
     img.remove()}};
 function iconSrcs(a){
   const out=[];const push=u=>{if(u&&!out.includes(u))out.push(u)};
-  if(a.iconUrl){push(a.iconUrl);return out}
+  if(a.iconUrl)push(a.iconUrl);
   const d=siteDomain(a);
   if(d){
-    if(iconData[d])return[iconData[d].d]; /* محفوظة بالهاتف: فوراً بلا جلب */
-    queueIconFetch(d);
+    if(iconData[d]&&!a.iconUrl)return[iconData[d].d]; /* محفوظة بالهاتف: فوراً بلا جلب */
     const c=iconCache[d];
+    if(c&&c.u&&!a.iconUrl){queueIconFetch(d); /* لحفظها بالهاتف إن لم تنحفظ بعد */
+      return[c.u]} /* الناجح وحده، بلا سلسلة بدائل كل رسم */
     if(c&&c.u)push(c.u);
-    if(c&&c.f&&Date.now()-c.f<864e5)return out;
+    else if(c&&c.f&&Date.now()-c.f<3*864e5&&!a.iconUrl)return out;
+    queueIconFetch(d);
+    /* v2.0.1 رسمي مؤكد أو أيقونة النطاق نفسه فقط، بلا مجمعات قد ترجع
+       أيقونة عامة أو غلطاً؛ الفشل يبقي الحرف الأول العادي */
     iconCandidates(d).forEach(push)}
+  /* بلا بديل Google: يرجع كرة عامة بنجاح للنطاق المجهول فتصير أيقونة غلط */
   return out}
 const LETTER_COLORS=[['#0e7490','#155e75'],['#6d28d9','#4c1d95'],['#b45309','#92400e'],['#047857','#065f46'],['#1d4ed8','#1e3a8a'],['#be185d','#831843'],['#334155','#0f172a'],['#a16207','#713f12']];
 function letterChip(name){const t=String(name||'?').trim();const ch=(t.match(/[\p{L}\p{N}]/u)||['؟'])[0].toUpperCase();
@@ -4216,8 +4219,10 @@ function saveDragOrder(item,parent){
     const now=Date.now();
     [...parent.querySelectorAll('[data-dragitem="nfol"]')].forEach((el,i)=>{const f=nfolOf(el.dataset.id);if(f&&f.order!==i){f.order=i;f.orderUpdated=now;f.updated=now}});
     save();toast('حُفظ ترتيب المجلدات');
-    const ch=$('#notechips');if(ch)noteChipsX=ch.scrollLeft;
-    const nr=$('#noteres');if(nr){nr.innerHTML=notesBody();listObserve();restoreNoteChips()}
+    /* v2.0.13 بلا إعادة رسم بعد سحب مجلد الملاحظات: الترتيب الجديد
+       ظاهر أصلاً بالشريط، وإعادة الرسم كانت طفرة ترجع الشريط وربما
+       تبدّل المجلد المختار. يبقى المختار وموضع الشريط كما هما. */
+    const ch=$('#notechips');if(ch)noteChipsX=ch.scrollLeft
   }else if(kind==='fol'){
     {const els=[...parent.querySelectorAll('[data-dragitem="fol"]')],seen=new Set(els.map(el=>el.dataset.id));
      els.forEach((el,i)=>{const f=folOf(el.dataset.id);if(f)f.order=i});
@@ -4360,7 +4365,9 @@ function lpEnd(cancelled){
     &&Date.now()-lpDownAt<650&&!lpMoved?lpBtn.dataset.id:null;
   if(lpItem){lpItem.classList.remove('dragging');dragClearLine(lpItem.parentNode)}
   if(lpFired||lpDragging||tapFol!==null){lpSuppressUntil=Date.now()+600;
-    lpSuppressKey=lpBtn?(lpBtn.dataset.a+'|'+(lpBtn.dataset.id||'')):''} /* نفس الزر فقط، لا نقرة مجلد آخر */
+    /* بعد سحب فعلي تُمنع النقرة التالية أينما وقعت حتى لا تبدّل المجلد
+       (كانت تقع أحياناً على «كل الملاحظات»)؛ وغير السحب لنفس الزر فقط */
+    lpSuppressKey=lpDragging?'*':(lpBtn?(lpBtn.dataset.a+'|'+(lpBtn.dataset.id||'')):'')}
   if(!cancelled&&lpDragging&&lpItem){lpItem.style.transform='';lpItem.style.touchAction='';saveDragOrder(lpItem,lpItem.parentNode)}
   else if(lpItem){lpItem.style.transform='';lpItem.style.touchAction=''}
   if(!cancelled&&!lpDragging&&lpFired&&lpBtn){
@@ -4384,7 +4391,8 @@ $('#app').addEventListener('contextmenu',e=>{if(selMode||e.target.closest('[data
 document.addEventListener('touchmove',e=>{if(dragLock)e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 $('#app').addEventListener('click',e=>{if(Date.now()<sortGuardUntil)return;
-  if(Date.now()<lpSuppressUntil){const sb=e.target.closest('[data-a]');
+  if(Date.now()<lpSuppressUntil){if(lpSuppressKey==='*')return;
+    const sb=e.target.closest('[data-a]');
     if(sb&&(sb.dataset.a+'|'+(sb.dataset.id||''))===lpSuppressKey)return}
   if(selMode){const b=e.target.closest('[data-a]');
     if(b&&['selCancel','selAll','selMenu'].includes(b.dataset.a)){A[b.dataset.a]();return}
